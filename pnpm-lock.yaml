@@ -9,7 +9,7 @@ patchedDependencies:
     hash: a34b5f057e5681e021bbac139a15ce2df61c25720d163c60a0c7fcffc8c09a15
     path: patches/rhachet-roles-bhrain@0.44.1.patch
   rhachet-roles-ehmpathy@1.43.0:
-    hash: 283fad59725596b1888fa2d272fcbde77b4655b412db3c0cea6a2d84d85eb15f
+    hash: 0bddde5faf5099964084b9412626d926fb669f3a81004b3b619b8868c81586f9
     path: patches/rhachet-roles-ehmpathy@1.43.0.patch
 
 importers:
