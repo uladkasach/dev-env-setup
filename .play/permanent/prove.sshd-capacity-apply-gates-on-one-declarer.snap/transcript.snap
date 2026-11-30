@@ -1,0 +1,200 @@
+
+## no declarer → the gate passes, the apply runs
+rc=0 applied=yes
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✔ gate: no file but this repo's drop-in declares MaxSessions or MaxStartups
+
+🐚 3. the apply
+stub: the apply ran
+
+🌊 the apply exited 0
+
+## ours alone → the gate passes, the apply runs
+rc=0 applied=yes
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✔ gate: no file but this repo's drop-in declares MaxSessions or MaxStartups
+
+🐚 3. the apply
+stub: the apply ran
+
+🌊 the apply exited 0
+
+## a foreign declarer → no apply, the line named
+rc=2 applied=no
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✋ gate: another file declares a cap, so this repo's drop-in would not be the one declarer
+      <fixture>/ssh.c/sshd_config.d/50-other.conf:1   MaxSessions 16
+      fix: remove the line at its owner, then re-run
+
+✋ ConstraintError: the gate stopped the apply; no file was written
+   fix: read the gate above, fix at its owner, then re-run
+
+## a foreign declarer beside ours → no apply
+rc=2 applied=no
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✋ gate: another file declares a cap, so this repo's drop-in would not be the one declarer
+      <fixture>/ssh.d/sshd_config.d/50-other.conf:1   MaxSessions 16
+      fix: remove the line at its owner, then re-run
+
+✋ ConstraintError: the gate stopped the apply; no file was written
+   fix: read the gate above, fix at its owner, then re-run
+
+## a foreign MaxStartups alone → no apply
+rc=2 applied=no
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✋ gate: another file declares a cap, so this repo's drop-in would not be the one declarer
+      <fixture>/ssh.e/sshd_config.d/50-other.conf:1   MaxStartups 10:30:100
+      fix: remove the line at its owner, then re-run
+
+✋ ConstraintError: the gate stopped the apply; no file was written
+   fix: read the gate above, fix at its owner, then re-run
+
+## an unread dir → no apply
+rc=2 applied=no
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✋ gate: a file under <fixture>/ssh.f could not be read, so the declarers are unknown
+      grep: <fixture>/ssh.f/sshd_config: No such file or directory
+
+✋ ConstraintError: the gate stopped the apply; no file was written
+   fix: read the gate above, fix at its owner, then re-run
+
+## a plan that never reached the bundle → no apply
+rc=2 applied=no
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+stub: the plan ran
+
+🐚 2. the gate
+   ✋ gate: the plan never reached 2.10.sshd, so it says naught of the declarers
+
+✋ ConstraintError: the gate stopped the apply; no file was written
+   fix: read the gate above, fix at its owner, then re-run
+
+## plan mode, a clean gate → no apply, the plan's exit
+rc=1 applied=no
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode plan
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✔ gate: no file but this repo's drop-in declares MaxSessions or MaxStartups
+
+🌊 plan mode: no write. the plan exited 1; the gate exited 0
+
+## no --mode → plan mode
+rc=1 applied=no
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode plan
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✔ gate: no file but this repo's drop-in declares MaxSessions or MaxStartups
+
+🌊 plan mode: no write. the plan exited 1; the gate exited 0
+
+## a failed apply → its exit
+rc=1 applied=yes
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+   ✔ gate: no file but this repo's drop-in declares MaxSessions or MaxStartups
+
+🐚 3. the apply
+stub: the apply ran
+
+🌊 the apply exited 1
+
+## --mode with no value → refused
+rc=2 applied=no
+✋ ConstraintError: --mode takes plan or apply
+   fix: --mode plan, or --mode apply
+
+## --help → usage, an example
+rc=0 applied=no
+grove.sshd.capacity.apply — plan 2.10.sshd, then apply it only where no other file declares the caps
+  usage:   bash <clone>/.agent/repo=.this/role=any/skills/grove.sshd.capacity.apply.sh [--mode plan|apply]
+  inputs:  --mode plan (default: plan + the gate's verdict, no write) · apply (plan, gate, apply)
+  example: bash $d/.agent/repo=.this/role=any/skills/grove.sshd.capacity.apply.sh --mode apply
+
+## the bite: gate cut → a foreign declarer gets the apply
+rc=0 applied=yes
+🐢 heres the wave...
+
+🐚 grove.sshd.capacity.apply --mode apply
+   ├─ checkout: <fixture>/repo
+   └─ 1. the plan
+├─ 2.10.sshd.configure.verify
+stub: the plan ran
+
+🐚 2. the gate
+
+🐚 3. the apply
+stub: the apply ran
+
+🌊 the apply exited 0
+
