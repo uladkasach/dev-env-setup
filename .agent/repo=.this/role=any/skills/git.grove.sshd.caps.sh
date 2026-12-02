@@ -4,7 +4,7 @@
 #         declare them, and the connections that predate them — with a verdict
 #
 # .why  = the acceptance read for the 2.10.sshd bundle. a director asks one
-#         question of a grove: does its sshd take 64 sessions per connection, from
+#         question of a grove: does its sshd take 32 sessions per connection, from
 #         a file this repo writes? this answers it from the laptop, in one call
 #
 # .why it rides the GROUND seat

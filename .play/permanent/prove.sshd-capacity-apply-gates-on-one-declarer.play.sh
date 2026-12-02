@@ -92,7 +92,7 @@ claim() {
   failed=1
 }
 
-ours='00-grove-capacity.conf=MaxSessions 64'
+ours='00-grove-capacity.conf=MaxSessions 32'
 theirs='50-other.conf=MaxSessions 16'
 
 claim label="no declarer → the gate passes, the apply runs" want=0 applied=yes \

@@ -13,7 +13,7 @@
 #
 # 🛑 .a failed live test or reload RESTORES the prior file, then fails loud
 #   - `sshd -T` reads files, never the live daemon
-#   - ⇒ a file the daemon never loaded would read 64 forever while the box runs 10
+#   - ⇒ a file the daemon never loaded would read 32 forever while the box runs 10
 #   - and the next apply would find the file current, and skip the reload
 #   - ⇒ the file on disk must always be the config the daemon runs
 #   - a rollback that itself fails says so, as a 💥 with the hand fix; never "rolled back"

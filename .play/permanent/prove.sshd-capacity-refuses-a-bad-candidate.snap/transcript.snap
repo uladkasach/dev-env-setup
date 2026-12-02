@@ -10,7 +10,7 @@ rc=2
 rc=0
    • candidate passes sshd -t ✔
    • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf placed (0644 root)
-   • ssh.service reloaded — new connections take MaxSessions 64 ✔
+   • ssh.service reloaded — new connections take MaxSessions 32 ✔
       ⇒ open connections keep their old cap until they close; the verify counts them
 
 ## second apply → no write
@@ -95,9 +95,9 @@ rc=1
         rhx git.grove.send <host>.ground --reply --within 900 \
           --what 'bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode apply'
    ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 10:30:100 for 'ground';
-      this repo declares 64 and 64:30:128
+      this repo declares 32 and 64:30:128
    ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 10:30:100 for 'camper';
-      this repo declares 64 and 64:30:128
+      this repo declares 32 and 64:30:128
       ⇒ files that declare MaxSessions or MaxStartups:
         none — the box runs the compiled default
       ⇒ sshd takes the first value it reads; this repo writes only its own drop-in
@@ -106,11 +106,11 @@ rc=1
         rhx git.grove.send <host>.ground --reply --within 900 \
           --what 'bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode apply'
 
-## verify after apply → effective 64 for each seat
+## verify after apply → effective 32 for each seat
 rc=0
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'ground' ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'camper' ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
    • no other file declares MaxSessions or MaxStartups ✔
    ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
       ⇒ a reload applies to new connections only; an old master refuses
@@ -120,9 +120,9 @@ rc=0
 
 ## verify after apply → counts the one old connection, never the listener
 rc=0
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'ground' ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'camper' ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
    • no other file declares MaxSessions or MaxStartups ✔
    ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
       ⇒ a reload applies to new connections only; an old master refuses
@@ -130,18 +130,18 @@ rc=0
       fix: close each old master from its client (ssh -O exit <host>), or let it
         close on its own; the next connection takes the new cap
 
-## verify on the drift → ✋ names 16 and 64
+## verify on the drift → ✋ names 16 and 32
 rc=1
-   ✋ ConstraintError: this grove's drop-in declares MaxSessions 16; this repo declares 64
+   ✋ ConstraintError: this grove's drop-in declares MaxSessions 16; this repo declares 32
       ⇒ <fixture>/ssh/sshd_config.d/00-grove-capacity.conf differs from this repo's copy
       fix: from the laptop, push the checkout, then apply on the ground seat —
         rhx git.grove.push <host>.ground --from . --into git/more/dev-env-setup --mode apply
         rhx git.grove.send <host>.ground --reply --within 900 \
           --what 'bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode apply'
    ✋ ConstraintError: sshd runs maxsessions 16, maxstartups 10:30:100 for 'ground';
-      this repo declares 64 and 64:30:128
+      this repo declares 32 and 64:30:128
    ✋ ConstraintError: sshd runs maxsessions 16, maxstartups 10:30:100 for 'camper';
-      this repo declares 64 and 64:30:128
+      this repo declares 32 and 64:30:128
       ⇒ files that declare MaxSessions or MaxStartups:
         <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:1   MaxSessions 16   (this repo)
       ⇒ sshd takes the first value it reads; this repo writes only its own drop-in
@@ -157,9 +157,9 @@ rc=1
 
 ## dead declarer behind ours → ⚠️ names its owner, exit 0
 rc=0
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'ground' ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'camper' ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
    ⚠️ another file declares a cap; the box runs this repo's value today
       ⇒ <fixture>/ssh/sshd_config.d/00-grove.conf:1   MaxSessions 10
       ⇒ the other line is dead while ours is read first; a rename that
@@ -173,13 +173,13 @@ rc=0
 
 ## declarer in a later Match block → ✋ for that seat alone
 rc=1
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'ground' ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
    ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 64:30:128 for 'camper';
-      this repo declares 64 and 64:30:128
+      this repo declares 32 and 64:30:128
       ⇒ files that declare MaxSessions or MaxStartups:
-        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:6   MaxSessions 64   (this repo)
-        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:7   MaxStartups 64:30:128   (this repo)
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:10   MaxSessions 32   (this repo)
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:11   MaxStartups 64:30:128   (this repo)
         <fixture>/ssh/sshd_config.d/00-grove.conf:5   MaxSessions 10
       ⇒ sshd takes the first value it reads; this repo writes only its own drop-in
       fix: remove the other line at its owner; this repo never edits a file it does not own
@@ -193,15 +193,15 @@ rc=1
 
 ## declarer ahead of ours → ✋ runs 10, lists it
 rc=1
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
    ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 64:30:128 for 'ground';
-      this repo declares 64 and 64:30:128
+      this repo declares 32 and 64:30:128
    ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 64:30:128 for 'camper';
-      this repo declares 64 and 64:30:128
+      this repo declares 32 and 64:30:128
       ⇒ files that declare MaxSessions or MaxStartups:
         <fixture>/ssh/sshd_config:1   MaxSessions 10
-        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:6   MaxSessions 64   (this repo)
-        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:7   MaxStartups 64:30:128   (this repo)
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:10   MaxSessions 32   (this repo)
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:11   MaxStartups 64:30:128   (this repo)
       ⇒ sshd takes the first value it reads; this repo writes only its own drop-in
       fix: remove the other line at its owner; this repo never edits a file it does not own
         ⇒ a line in sshd_config: a hand edit is the usual cause
@@ -214,7 +214,7 @@ rc=1
 
 ## a config sshd refuses → ✋ with sshd's words, never 🌙
 rc=1
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
    ✋ ConstraintError: sshd -T refused this box's config for 'ground'
       ⇒ it said: <fixture>/ssh/sshd_config.d/zz-broken.conf: line 1: Bad configuration option: BogusKeyword
       ⇒ it said: <fixture>/ssh/sshd_config.d/zz-broken.conf: terminating, 1 bad configuration options
@@ -229,7 +229,7 @@ rc=1
 
 ## no root, host key unread → 🌙 with sshd's words, claims 1 3 4 still run
 rc=0
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
    🌙 effective caps for 'ground' unread — this seat has no root, and sshd -T needs the host keys
       ⇒ it said: Unable to load host key: <fixture>/ssh/host_key
       ⇒ it said: sshd: no hostkeys available -- exiting.
@@ -243,17 +243,17 @@ rc=0
 
 ## no old connection → ✔
 rc=0
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'ground' ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'camper' ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
    • no other file declares MaxSessions or MaxStartups ✔
    • no ssh connection predates the cap change ✔
 
 ## ps fails → ⚠️ unread, never ✔
 rc=0
-   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 64, MaxStartups 64:30:128 — current ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'ground' ✔
-   • sshd runs maxsessions 64, maxstartups 64:30:128 for 'camper' ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
    • no other file declares MaxSessions or MaxStartups ✔
    ⚠️ claim 4 unread — ps failed, so old connections are uncounted
       ⇒ it said: ps: cannot read /proc

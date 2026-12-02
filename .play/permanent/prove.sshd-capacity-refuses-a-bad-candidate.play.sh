@@ -155,7 +155,7 @@ claim label="refused candidate → no file placed" want=2 contains="sshd refused
 
 reset_fixture
 out="$(phase which=upsert)" && rc=0 || rc=$?
-claim label="good candidate → placed + reloaded" want=0 contains="ssh.service reloaded — new connections take MaxSessions 64" check='cmp -s "$asset" "$live"' out="$out" rc="$rc"
+claim label="good candidate → placed + reloaded" want=0 contains="ssh.service reloaded — new connections take MaxSessions 32" check='cmp -s "$asset" "$live"' out="$out" rc="$rc"
 
 out="$(phase which=upsert)" && rc=0 || rc=$?
 claim label="second apply → no write" want=0 contains="current — no write, no reload" check='cmp -s "$asset" "$live"' out="$out" rc="$rc"
@@ -207,12 +207,12 @@ claim label="verify, no drop-in → ✋ with the apply" want=1 contains="this gr
 
 cp "$asset" "$live"
 out="$(phase which=verify)" && rc=0 || rc=$?
-claim label="verify after apply → effective 64 for each seat" want=0 contains="sshd runs maxsessions 64, maxstartups 64:30:128 for 'camper' ✔" out="$out" rc="$rc"
+claim label="verify after apply → effective 32 for each seat" want=0 contains="sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔" out="$out" rc="$rc"
 claim label="verify after apply → counts the one old connection, never the listener" want=0 contains="⚠️ 1 ssh connection(s) predate" out="$out" rc="$rc"
 
 printf '%s\n' 'MaxSessions 16' > "$live"
 out="$(phase which=verify)" && rc=0 || rc=$?
-claim label="verify on the drift → ✋ names 16 and 64" want=1 contains="drop-in declares MaxSessions 16; this repo declares 64" out="$out" rc="$rc"
+claim label="verify on the drift → ✋ names 16 and 32" want=1 contains="drop-in declares MaxSessions 16; this repo declares 32" out="$out" rc="$rc"
 
 # a dead top-level declarer in infra's drop-in (it sorts after ours) — warn, never fail
 cp "$asset" "$live"
@@ -226,7 +226,7 @@ cp "$fixture/clean.infra.conf" "$infra"
 printf '%s\n' '  MaxSessions 10' >> "$infra"
 out="$(phase which=verify)" && rc=0 || rc=$?
 claim label="declarer in a later Match block → ✋ for that seat alone" want=1 contains="sshd runs maxsessions 10, maxstartups 64:30:128 for 'camper'" \
-  check='[[ "$out" == *"maxsessions 64, maxstartups 64:30:128 for '"'"'ground'"'"' ✔"* ]]' out="$out" rc="$rc"
+  check='[[ "$out" == *"maxsessions 32, maxstartups 64:30:128 for '"'"'ground'"'"' ✔"* ]]' out="$out" rc="$rc"
 cp "$fixture/clean.infra.conf" "$infra"
 
 # a declarer read ahead of ours, above the Include — the box runs 10, so ✋
