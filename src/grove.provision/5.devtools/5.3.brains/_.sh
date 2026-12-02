@@ -596,14 +596,15 @@ _grove_provision_5_3_brains_keybindings_chord() {
     end' "$1"
 }
 
-# .what = print whether every Chat block that names <key> binds it to the action <want>:
-#   `held`, `absent` (no Chat block names it, so claude's default stays), or `differs`
-# .why  = claude merges every Chat block, so one block with the declared action beside a second
-#         that binds the key elsewhere is not held; `all` over the blocks that name the key
+# .what = print whether every <context> block that names <key> binds it to the action <want>:
+#   `held`, `absent` (no such block names it, so claude's default stays), or `differs`
+# .why  = claude merges every block of a context, so one block with the declared action beside a
+#         second that binds the key elsewhere is not held; `all` over the blocks that name the key
+# usage: _grove_provision_5_3_brains_keybindings_bind <file> <context> <key> <want>
 # guarantee: exits nonzero where jq cannot read <file>, so "held" is never inferred from a failure
 _grove_provision_5_3_brains_keybindings_bind() {
-  jq -r --arg key "$2" --arg want "$3" '
-    [(.bindings // [])[] | objects | select(.context == "Chat") | .bindings | objects
+  jq -r --arg ctx "$2" --arg key "$3" --arg want "$4" '
+    [(.bindings // [])[] | objects | select(.context == $ctx) | .bindings | objects
      | select(has($key)) | .[$key]] as $v
     | if ($v | length) == 0 then "absent"
       elif ($v | all(. == $want)) then "held"

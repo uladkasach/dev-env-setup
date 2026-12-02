@@ -56,13 +56,35 @@ one human, one day, however many seats.
 # this laptop
 rhx grove.provision --what 5.18.openhours --mode apply
 
-# each grove SEAT — ground first, then the camper
-rhx git.grove.push <grove>.ground --from . --into git/more/dev-env-setup --mode apply
-rhx git.grove.send <grove>.ground --reply --within 900 \
-  --what 'bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 5.18.openhours --mode apply'
+# each grove seat that SHIPS — the camper
+rhx git.grove.push <grove> --from . --into git/more/dev-env-setup.wip --mode apply
+rhx git.grove.send <grove> --what 'rhx grove.provision --what 5.18.openhours --mode apply'
 ```
 
+🛑 **never the ground seat.** ground is the admin seat and never ships, so it holds no gate
+worth a fence — and a push there overwrites its checkout for no gain.
+
 that is the whole procedure.
+
+## .a day the human is around — lift the window for that day
+
+the window marks when robots work but never ship: no human can answer on short notice, so
+a defect would sit. a weekday off inverts that, so register it in `GROVE_OPENHOURS_AROUND`
+(`5.18.openhours/_.sh`), then re-apply each fenced box:
+
+```sh
+GROVE_OPENHOURS_AROUND=(
+  "2026-11-27"               # the full day
+  "2026-12-24 08:00-13:00"   # those hours; a span must touch FROM or TILL
+)
+```
+
+- **one entry per day, by hand.** never a holiday calendar: the holiday itself is family
+  time and stays gated; a day off beside it is the usual entry
+- **a span touches an edge**, so the vouched time joins the time already open. a mid-window
+  island is refused at the check
+- **a past date matches no day**, so a stale entry can never open the gate again
+- the apply converges at once: a box inside a registered day opens on that run
 
 | you want to | do |
 |---|---|

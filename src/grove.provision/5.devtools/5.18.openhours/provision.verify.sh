@@ -103,6 +103,7 @@ grove_provision_5_18_openhours_provision_verify() {
     failed=1
   elif diff -q <(printf '%s\n' "$want_schedule") "$GROVE_OPENHOURS_SCHEDULE" >/dev/null 2>&1; then
     echo "   • schedule matches the tree ✔ — days $GROVE_OPENHOURS_DAYS, ${GROVE_OPENHOURS_FROM}–${GROVE_OPENHOURS_TILL} $GROVE_OPENHOURS_ZONE"
+    echo "     around: ${GROVE_OPENHOURS_AROUND[*]:-none registered}"
   else
     echo "   ✋ the installed schedule DIFFERS from what the tree declares" >&2
     echo "      ⇒ the gate enforces a window no declaration holds" >&2

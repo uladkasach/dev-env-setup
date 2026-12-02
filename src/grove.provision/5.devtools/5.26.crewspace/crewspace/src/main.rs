@@ -954,14 +954,16 @@ fn main() {
     let code = match args.get(1).map(String::as_str) {
         // get / set, never list / move: rhx claims `list` as its own command,
         // so `rhx git.crew.space list` would run rhx's list rather than this
-        // every get also records where each crew sits, so a crash loses at
-        // most the moves made since the last get
+        //
+        // 🛑 get writes naught. only a deliberate `set` updates the record.
+        //    📜 measured 2026-12-02: get used to record every live crew. after
+        //    a crash the crews came back on new workspaces, and the first get
+        //    wrote that layout over the record a restore needed. a read must
+        //    never be able to destroy what it reads
         Some("get") | None => {
             // --order: print the recorded crews, one tree per line, in the order
             // of the workspace each last sat on. a restore walks this list so
-            // the crews come back in the same left-to-right order. it reads the
-            // record BEFORE this run's record pass, since after a crash no crew
-            // window is live and a fresh pass would record naught anyway.
+            // the crews come back in the same left-to-right order.
             if args.iter().any(|a| a == "--order") {
                 let mut rows: Vec<(u64, String)> = store_read()
                     .into_iter()
@@ -974,14 +976,11 @@ fn main() {
                 for (_, tree) in rows { println!("{tree}"); }
                 std::process::exit(0);
             }
-            // --capture: print the live view as capture lines, and write naught.
-            // it sits BEFORE the record pass, so a caller that polls (a terminal
-            // snapshot, every few minutes) reads the compositor and mutates no file
+            // --capture: print the live view as capture lines
             if args.iter().any(|a| a == "--capture") {
                 print!("{}", render_capture(&view_of(&app)));
                 std::process::exit(0);
             }
-            let seen = record_crews(&app);
             // --active: print only the active workspace name, so a caller can
             // return the human to it after a crew window is placed elsewhere
             if args.iter().any(|a| a == "--active") {
@@ -996,9 +995,7 @@ fn main() {
             if args.iter().any(|a| a == "--quiet") {
                 0
             } else {
-                let code = cmd_list(&app, filter_of(&args).as_ref());
-                println!("   🗂️  recorded {} crew window(s) → {}", seen, store_path().display());
-                code
+                cmd_list(&app, filter_of(&args).as_ref())
             }
         }
         Some("set") => cmd_move(&mut app, &args, &conn, &mut queue),

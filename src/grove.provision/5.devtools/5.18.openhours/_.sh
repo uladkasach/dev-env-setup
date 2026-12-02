@@ -35,6 +35,20 @@ GROVE_OPENHOURS_FROM="08:00"           # inclusive
 GROVE_OPENHOURS_TILL="20:00"           # exclusive
 GROVE_OPENHOURS_ZONE="America/Chicago"
 
+# .what = the days the human is AROUND inside the window — able to answer on short notice
+# .why  = the window is when robots work but never ship: the human cannot be reached fast,
+#         so a defect would sit. a weekday off lifts that, for the span registered here
+# shape: one entry per line, each registered by hand for that one day
+#   "2026-11-27"              → the full day
+#   "2026-11-27 13:00-20:00"  → those hours alone; the span must touch FROM or TILL,
+#                               so the time a human vouches for joins the time already open
+# 🛑 never a holiday calendar. the holiday itself is family time and stays gated; a day
+#    off beside it is the usual entry. a day nobody registers stays under the window
+# ⚠️ a past date matches no day, so a stale entry can never open the gate again
+GROVE_OPENHOURS_AROUND=(
+  "2026-11-27"   # full day around
+)
+
 # the rendered copy the PAYLOAD reads. it runs from `~/.local/bin`, outside any
 # checkout, so it cannot source this file — see the render below
 GROVE_OPENHOURS_SCHEDULE="$HOME/.local/state/machine_openhours/schedule.env"
@@ -68,6 +82,32 @@ grove_provision_5_18_openhours_schedule_check() {
     echo "zone '$GROVE_OPENHOURS_ZONE' names no file under /usr/share/zoneinfo"
     return 1
   }
+
+  # ⚠️ `date -d` round-trips each date, so `2026-02-30` is refused, not rolled into march
+  local entry day span lo hi
+  for entry in "${GROVE_OPENHOURS_AROUND[@]}"; do
+    [[ "$entry" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})(\ ([0-9]{2}:[0-9]{2})-([0-9]{2}:[0-9]{2}))?$ ]] || {
+      echo "around '$entry' is neither 'YYYY-MM-DD' nor 'YYYY-MM-DD HH:MM-HH:MM'"
+      return 1
+    }
+    day="${BASH_REMATCH[1]}" span="${BASH_REMATCH[2]}" lo="${BASH_REMATCH[3]}" hi="${BASH_REMATCH[4]}"
+    [[ "$(date -d "$day" +%F 2>/dev/null)" == "$day" ]] || {
+      echo "around '$entry' names no real date"
+      return 1
+    }
+    [[ -z "$span" ]] && continue
+
+    # a span sits inside the window and touches one of its edges
+    [[ $((10#${lo//:/})) -lt $((10#${hi//:/})) ]] || {
+      echo "around '$entry' — its span does not run forward"; return 1; }
+    [[ $((10#${lo//:/})) -ge $((10#${GROVE_OPENHOURS_FROM//:/})) \
+       && $((10#${hi//:/})) -le $((10#${GROVE_OPENHOURS_TILL//:/})) ]] || {
+      echo "around '$entry' — its span leaves the window ${GROVE_OPENHOURS_FROM}–${GROVE_OPENHOURS_TILL}"; return 1; }
+    [[ "$lo" == "$GROVE_OPENHOURS_FROM" || "$hi" == "$GROVE_OPENHOURS_TILL" ]] || {
+      echo "around '$entry' — its span touches neither $GROVE_OPENHOURS_FROM nor $GROVE_OPENHOURS_TILL, so it opens an island mid-window"
+      return 1
+    }
+  done
 }
 
 # .what = the schedule as the payload reads it
@@ -81,6 +121,7 @@ OPENHOURS_DAYS=$GROVE_OPENHOURS_DAYS
 OPENHOURS_FROM=$GROVE_OPENHOURS_FROM
 OPENHOURS_TILL=$GROVE_OPENHOURS_TILL
 OPENHOURS_ZONE=$GROVE_OPENHOURS_ZONE
+OPENHOURS_AROUND="$(IFS=,; echo "${GROVE_OPENHOURS_AROUND[*]}")"
 EOF
 }
 

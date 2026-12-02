@@ -10,7 +10,7 @@ the why behind every key `5.3.brains/configure.upsert.sh` declares. the phase ci
 |---|---|
 | `~/.claude/settings.json` | declared settings — env, permissions, model, hooks |
 | `~/.claude.json` | global config — the `/config` panel's toggles |
-| `~/.claude/keybindings.json` | keymaps — a third file, which owns one declared chord (see `the send-now chord`) |
+| `~/.claude/keybindings.json` | keymaps — a third file, which owns the declared binds (see `the declared binds`) |
 
 the first two are not interchangeable, and a wrong pick fails silent. `settings.json` validates against a zod schema that accepts and stores an unknown key, then no caller reads it. a grep-based verify reports ✔ forever. settle which file claude reads a key from before you add it.
 
@@ -19,6 +19,13 @@ the first two are not interchangeable, and a wrong pick fails silent. `settings.
 - `yo(key, default)` reads every settings source first; it falls back to the global config only for keys in `nSe` (2.1.280).
 - claude drops a global-config value equal to its default on every save (`Ls(config, (v, k) => S(v) !== S(Rx[k]))`, `Rx.verbose = false`). measured: `verbose: false` written, verified, read absent seconds later.
 - the settings file is never filtered against `Rx`, so `false` there survives every save and outranks a stale `true` in a lower source.
+
+## `autoScrollEnabled: false` — a submit leaves the view where it sits
+
+- on, a submit calls `repin(!1, "onSubmit")`, which yanks a scrolled-up view to the bottom. off, the unforced repin returns early, so the view stays.
+- a reply still follows while the view sits at the bottom: the viewport stays sticky there on its own. measured 2026-12-02 on 2.1.330, via the `/config` Auto-scroll toggle.
+- it lives in settings: `ll()` reads every settings source first, and falls back to the global config only for `b9e` keys whose value differs from the default (2.1.330). the settings value also survives claude's saves (see `verbose`).
+- `ctrl+down → scroll:bottom` is the way back down (see `the declared binds`).
 
 ## `diffSidebarOpen` — why the global config half exists
 
@@ -65,12 +72,19 @@ the subagent tool is allowed (see `subagents are allowed`), so the subagent mode
 
 both sat on the live box and were adopted to keep a fresh box like it (see `keys adopted from the live file`). neither row cites a read site, so neither has passed the shelf test in `one home for every brain knob`. 📌 the read site of each is owed at the next pin bump; a flag found with none is deleted, per that section.
 
-## the send-now chord
+## the declared binds
 
-`~/.claude/keybindings.json` carries one declared bind: a `Chat` block sets `ctrl+x ctrl+s` to `null`, which unbinds claude's send-now chord.
+`~/.claude/keybindings.json` carries one declared set per context:
 
-- claude merges every `Chat` block, so the verify reads it unbound only where each block that names the chord sets it `null` — one null beside a second bind still leaves it bound.
-- the apply merges the one block in and keeps every other keymap. it refuses a `.bindings` that is present and not a list, rather than drop a human's own keymaps; an absent `.bindings` it creates.
+| context | key | action |
+|---|---|---|
+| `Chat` | `ctrl+x ctrl+s` | `null` — unbinds claude's send-now chord |
+| `Chat` | `enter` | `chat:submit` — queues, never cuts the turn |
+| `Chat` | `ctrl+enter` | `chat:sendNow` |
+| `Scroll` | `ctrl+down` | `scroll:bottom` — the way down, since a submit no longer jumps there |
+
+- claude merges every block of a context, so the verify reads a key as bound only where each block that names it agrees — one `null` beside a second bind still leaves the chord bound.
+- the apply merges each set into its context's blocks, or appends a block, and keeps every other keymap. it refuses a `.bindings` that is present and not a list, rather than drop a human's own keymaps; an absent `.bindings` it creates.
 
 ## `disableClaudeAiConnectors`
 
@@ -131,6 +145,14 @@ claude deletes a session transcript N days after its last activity. N defaults t
 - user or managed scope only; a project or local value is ignored.
 - the env twin `CLAUDE_CODE_SEND_FEEDBACK=0` is not declared — the settings shelf is the one home.
 - .ref = https://code.claude.com/docs/en/tools-reference (SendFeedback)
+
+## `skillOverrides."auto-mode-setup": "off"` — the environment-setup popup, gone
+
+`off` turns off the auto-mode environment setup: the *"Teach auto mode about your environment?"* popup and the setup offer on a mode switch.
+
+- measured in the 2.1.330 binary: the popup's gate returns early unless `KJ()`, and `KJ()` reads `skillOverrides["auto-mode-setup"] !== "off"`. the mode-switch offer reads the same gate.
+- the global config's `autoModeEnvSetup.dismissed` also hides it, but that file is mutable state claude rewrites; the settings shelf is the one declared home.
+- the cost: `/auto-mode-setup` is gone too. to run it once, drop the key from the patch and re-apply.
 
 ## subagents are allowed
 

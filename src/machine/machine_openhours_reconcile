@@ -178,6 +178,34 @@ if [[ "$dow" -ge "$DAYS_LO" && "$dow" -le "$DAYS_HI" \
   want="block"
 fi
 
+# ── the days the human registered as AROUND
+#
+# the window marks when no human can answer on short notice, so robots work but never
+# ship. an entry for TODAY lifts it: a bare date for the full day, a span for its hours.
+# ⚠️ absent from a schedule an older apply rendered, so it defaults to none, never fails
+# ⚠️ a malformed entry is SKIPPED and named, never read as open: the safe direction is closed
+rc=0
+today="$(TZ="$TZ_POLICY" date +%F 2>/dev/null)"
+around=""
+IFS=',' read -r -a AROUND_ENTRIES <<< "${OPENHOURS_AROUND:-}"
+for entry in "${AROUND_ENTRIES[@]}"; do
+  [[ -z "$entry" ]] && continue
+  if [[ ! "$entry" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})(\ ([0-9]{2}:[0-9]{2})-([0-9]{2}:[0-9]{2}))?$ ]]; then
+    say "✋ around entry '$entry' is malformed — skipped; $APPLY"
+    rc=1
+    continue
+  fi
+  [[ "${BASH_REMATCH[1]}" == "$today" ]] || continue
+  if [[ -z "${BASH_REMATCH[2]}" ]]; then
+    around="$entry (full day)"
+    continue
+  fi
+  span_lo=$((10#${BASH_REMATCH[3]//:/}))
+  span_hi=$((10#${BASH_REMATCH[4]//:/}))
+  [[ "$now" -ge "$span_lo" && "$now" -lt "$span_hi" ]] && around="$entry"
+done
+[[ -n "$around" ]] && want="allow"
+
 # ── what IS true right now
 #
 # ⚠️ it reads the STATE FILE, not `<skill> get --global`. to parse another
@@ -196,8 +224,6 @@ state_of() {
   if [[ "$v" == "true" ]]; then echo "block"; else echo "allow"; fi
 }
 
-rc=0
-
 # ── converge each gate, and only where it has drifted
 #
 # each gate is named with the form ITS OWN skill documents. both parsers accept
@@ -213,7 +239,7 @@ converge() {
   # ⚠️ __I_AM_HUMAN carries the human's declared instruction past the tty guard.
   #    scoped to this one call, never exported. trigger named in the header.
   if __I_AM_HUMAN=true "$@" >/dev/null 2>&1; then
-    say "$label: $have -> $want  (dow=$dow ${hhmm} ${TZ_POLICY})"
+    say "$label: $have -> $want  (dow=$dow ${hhmm} ${TZ_POLICY}${around:+  around=$around})"
   else
     say "✋ $label: could not converge $have -> $want"
     rc=1
@@ -230,5 +256,6 @@ converge "radio"  "$RADIO_METER"  rhx radio.uses --global "$want"
 # nulls stdout, so this line reaches a terminal alone and never the journal.
 echo "🕰️ openhours: want=$want  commit=$(state_of "$COMMIT_METER")  radio=$(state_of "$RADIO_METER")"
 echo "   dow=$dow  ${hhmm}  ${TZ_POLICY}  ·  window: days ${OPENHOURS_DAYS}, ${OPENHOURS_FROM}–${OPENHOURS_TILL}"
+[[ -n "$around" ]] && echo "   around: $around — the human registered it, so the window is lifted"
 
 exit "$rc"

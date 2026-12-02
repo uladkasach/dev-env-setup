@@ -1,20 +1,21 @@
-# rule.require.ctrl-enter-interrupts
+# rule.require.ctrl-enter-sends-now
 
 ## .what
 
-**in claude, enter never waits on a tool, and ctrl+enter cuts the turn — in every window:
+**in claude, enter only queues and never interrupts; ctrl+enter sends now — in every window:
 plain kitty, kitty → tmux, and kitty → ssh → a grove's tmux.**
 
 | key | action | while claude works |
 |---|---|---|
-| enter | `chat:sendNow` | a live tool moves to the background and keeps its work; the message reaches claude in the same turn. idle: it submits |
-| ctrl+enter | `chat:cancel` (the esc action) | the turn stops — a reply, a Stop hook, a step that cannot move to the background — and what is queued goes out |
+| enter | `chat:submit` (claude's default, pinned) | the message queues for the turn's end. the turn is never cut |
+| ctrl+enter | `chat:sendNow` | a live tool moves to the background and the message lands this turn; with no tool to move, the turn is interrupted |
+| esc | (default) | the plain interrupt |
 | ctrl+x ctrl+s | unbound | claude's default send-now chord; kitty maps ctrl+x to `^C`, so it cannot be typed here |
 
-📜 measured 2026-11-24 on claude-code 2.1.330, via `rhx term.keys.probe`: enter mid-tool moved a
-90s loop to the background and claude answered at once; ctrl+enter mid-reply printed
-`Interrupted`. from 2.1.281 the default send-now backgrounds a tool rather than stop the turn,
-which made a long turn impossible to cut without esc — the reason ctrl+enter is the interrupt.
+🛑 **never `chat:sendNow` on enter.** with no tool to move to the background — mid-reply,
+mid-thought — send-now INTERRUPTS. 📜 bound to enter 2026-11-24, every plain enter mid-reply cut
+the turn; reverted 2026-11-29. claude has no "background a tool, else queue" action, so the
+deliberate key carries the interrupt risk and the habitual one carries none.
 
 ## .why it breaks by default
 
@@ -35,11 +36,10 @@ advertised a key that interrupts the turn the wrong way.
 |---|---|---|
 | the marker | `2.8.tmux/tmux.conf` hooks | attach sets the kitty user var `in_tmux`, detach clears it — written to the CLIENT tty, so it crosses ssh too |
 | the encode | `4.3.2.emulator/kitty.conf` | `map --when-focus-on var:in_tmux ctrl+enter send_text all \x1b[13;5u` — tmux parses it as C-Enter and relays it |
-| the binds | `5.3.brains` → `~/.claude/keybindings.json` | Chat block: `"enter": "chat:sendNow"`, `"ctrl+enter": "chat:cancel"`, `"ctrl+x ctrl+s": null` |
+| the binds | `5.3.brains` → `~/.claude/keybindings.json` | Chat block: `"enter": "chat:submit"`, `"ctrl+enter": "chat:sendNow"`, `"ctrl+x ctrl+s": null` |
 
 measured after all three: inside tmux, ctrl+enter arrived as `^[[13;5u` while enter,
-shift+enter, and ctrl+j stayed `^M`; a live claude in tmux backgrounded a tool on enter and
-interrupted on ctrl+enter.
+shift+enter, and ctrl+j stayed `^M` — so claude tells the two keys apart in every window.
 
 ⚠️ an enrolled clone reads `keybindings.json` from its actor dir (`CLAUDE_CONFIG_DIR`), which
 rhachet does not yet link to `~/.claude/` (rhachet #579), so a clone keeps claude's default keys.

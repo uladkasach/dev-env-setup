@@ -21,9 +21,13 @@
 //!     under `tailscale debug`, which carries no stability promise. one local
 //!     socket read every 3s is cheap, and a switch shows within 3s
 
-use std::{process::Command, thread, time::Duration};
+use std::{
+    process::Command,
+    thread,
+    time::{Duration, Instant},
+};
 
-use ksni::blocking::TrayMethods;
+use ksni::blocking::{Handle, TrayMethods};
 
 #[derive(Clone, PartialEq)]
 enum Route {
@@ -169,15 +173,37 @@ impl VpnTray {
     }
 }
 
-fn main() {
-    let mut last = read_route();
-    let handle = match (VpnTray { route: last.clone() }).spawn() {
-        Ok(handle) => handle,
-        Err(err) => {
-            eprintln!("💥 MalfunctionError: no StatusNotifierWatcher answered — is a panel tray up? ({err})");
-            std::process::exit(1);
+/// how long the shield waits for the panel's tray watcher at login
+const WATCHER_WAIT: Duration = Duration::from_secs(180);
+const WATCHER_POLL: Duration = Duration::from_secs(2);
+
+/// .what = spawn the shield once the panel's StatusNotifierWatcher answers
+/// .why  = xdg autostart can fire before the COSMIC panel puts its watcher on
+///         the bus, and ksni's `spawn` fails outright when the watcher is
+///         absent — it only rides out a watcher that leaves AFTER spawn
+///         📜 measured 2026-12-02: login at 04:03:05, one spawn, "the name is
+///         not activatable", exit 1 — no shield all morning
+///         ⇒ retry, bounded; a panel still absent after the wait fails loud
+fn spawn_when_the_panel_answers() -> (Handle<VpnTray>, Route) {
+    let began = Instant::now();
+    loop {
+        let route = read_route();
+        match (VpnTray { route: route.clone() }).spawn() {
+            Ok(handle) => return (handle, route),
+            Err(_) if began.elapsed() < WATCHER_WAIT => thread::sleep(WATCHER_POLL),
+            Err(err) => {
+                eprintln!(
+                    "💥 MalfunctionError: no StatusNotifierWatcher answered within {}s — is a panel tray up? ({err})",
+                    WATCHER_WAIT.as_secs()
+                );
+                std::process::exit(1);
+            }
         }
-    };
+    }
+}
+
+fn main() {
+    let (handle, mut last) = spawn_when_the_panel_answers();
 
     // redraw only on a change, so an idle tray sends the panel no signal
     loop {
