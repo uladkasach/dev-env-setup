@@ -229,24 +229,30 @@ _grove_provision_5_3_brains_unjudged_hooks_verify() {
 
 ####################################################################
 # .what = the KEYBINDINGS claim — `ctrl+x ctrl+s` is UNBOUND in every Chat block that names it
-# .why  = the chord is untypeable here (kitty maps ctrl+x to ^C); enter sends now and
-#         ctrl+enter interrupts (`rule.require.ctrl-enter-interrupts`). an explicit `null` is the
+# .why  = the chord is untypeable here (kitty maps ctrl+x to ^C); enter only queues and
+#         ctrl+enter sends now (`rule.require.ctrl-enter-sends-now`). an explicit `null` is the
 #         unbind; a key merely ABSENT leaves claude's default chord bound, so absent is a ✋
+#       - ctrl+down jumps to the bottom (`Scroll` block): the settings half turns
+#         `autoScrollEnabled` off, so a submit no longer jumps there on its own
 ####################################################################
 _grove_provision_5_3_brains_keybindings_binds_verify() {
-  local keys="$1" pair key want bound failed=0
-  for pair in 'enter=chat:sendNow' 'ctrl+enter=chat:cancel'; do
-    key="${pair%%=*}" want="${pair#*=}"
-    if ! bound="$(_grove_provision_5_3_brains_keybindings_bind "$keys" "$key" "$want")"; then
+  local keys="$1" bind ctx key want why bound failed=0
+  local -a binds=(
+    'Chat|enter|chat:submit|enter only queues (it never cuts the turn)'
+    'Chat|ctrl+enter|chat:sendNow|ctrl+enter sends now (a live tool moves to the background, the message goes in now)'
+    'Scroll|ctrl+down|scroll:bottom|ctrl+down jumps to the bottom (a submit no longer does, since auto-scroll is off)'
+  )
+  for bind in "${binds[@]}"; do
+    IFS='|' read -r ctx key want why <<< "$bind"
+    if ! bound="$(_grove_provision_5_3_brains_keybindings_bind "$keys" "$ctx" "$key" "$want")"; then
       echo "   ✋ jq could not read $keys, so the $key bind is unproven" >&2
       echo "      read why: jq . $keys" >&2
       failed=1
       continue
     fi
     [[ "$bound" == held ]] && continue
-    echo "   ✋ $key is not bound to $want in $keys (it reads $bound)" >&2
-    echo "      ⇒ enter is send now (a live tool moves to the background, the message goes in now);" >&2
-    echo "        ctrl+enter is interrupt (it cuts the turn, a Stop hook included, and sends what is queued)" >&2
+    echo "   ✋ $key is not bound to $want in the $ctx block of $keys (it reads $bound)" >&2
+    echo "      ⇒ $why" >&2
     echo "      fix: rhx grove.provision --what 5.3.brains --mode apply" >&2
     failed=1
   done
@@ -268,7 +274,8 @@ _grove_provision_5_3_brains_keybindings_verify() {
   fi
   if [[ "$chord" == unbound ]]; then
     _grove_provision_5_3_brains_keybindings_binds_verify "$keys" || return 1
-    echo "   • enter = send now, ctrl+enter = interrupt, ctrl+x ctrl+s unbound ✔"
+    echo "   • enter = queue, ctrl+enter = send now, ctrl+x ctrl+s unbound ✔"
+    echo "   • ctrl+down = jump to the bottom ✔"
     # the gap is named where the human reads the ✔, never buried in a brief: the cure is upstream
     echo "      ⇒ a bare session reads this file; an ENROLLED clone reads its actor dir's copy until"
     echo "        rhachet links it there (ehmpathy/rhachet#579), so an enrolled clone keeps claude's default keys"
@@ -355,9 +362,11 @@ _grove_provision_5_3_brains_settings_claims() {
     '[.modelSettings[]?.effortLevel | select(. != null)] | length' '0' 'the default effort, unshadowed by a per-model override' \
     '.skipAutoPermissionPrompt' 'true' 'the auto-permission prompt skip' \
     '.tui' '"fullscreen"' 'the fullscreen tui' \
+    '.autoScrollEnabled' 'false' 'the submit-time jump to the bottom, off (a reply still follows while the view sits at the bottom; ctrl+down jumps there)' \
     '.verbose' 'false' 'the verbose output default' \
     '.feedbackDrafts' '"off"' 'the claude-drafted feedback queue' \
     '.enabledPlugins["cc-plugin-diff@builtin"]' 'false' 'the built-in diff panel mod, off (it auto-opens beside the transcript and polls git; /diff still works without it)' \
+    '.skillOverrides["auto-mode-setup"]' '"off"' 'the auto-mode environment setup, off (its "teach auto mode about your environment?" popup and its mode-switch offer both gate on this)' \
     '.cleanupPeriodDays' '36500' 'the never-prune transcript retention'
 }
 

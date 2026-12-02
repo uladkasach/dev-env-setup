@@ -1,0 +1,19 @@
+{
+  "key": "38fea2f235e154b3",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet"
+  },
+  "exid": null,
+  "title": "feat(enroll): link keybindings.json into the actor brain dir, so clones get the human keys",
+  "description": "## .what\n\nlink `keybindings.json` into an enrolled actor's brain dir, beside the settings link:\n\n```\n<actor>/brain/.claude/keybindings.json -> ~/.claude/keybindings.json\n```\n\n## .why\n\nclaude-code reads `keybindings.json` from `$CLAUDE_CONFIG_DIR`. an enrolled clone sets that to its actor dir, and rhachet links only `settings.json` there. so the human's keybindings never reach a clone, and every enrolled session runs with claude's default keys.\n\nmeasured 2026-11-24 on claude-code 2.1.330. the machine binds `enter = chat:sendNow` and `ctrl+enter = chat:cancel`. a bare `claude` honors both. an enrolled session keeps the defaults: enter waits on an active tool, and ctrl+enter does naught.\n\n⚠️ keybindings cannot move into settings.json. claude reads them from the separate file only.\n\n## .where\n\n`src/domain.operations/actor/enrolled/setBrainDirSettingsLayout.ts`. it already writes the `settings.of.grove.json -> ~/.claude/settings.json` arrow; this adds a peer arrow.\n\n## .shape of the fix\n\n- findsert the symlink, same as the settings arrow (idempotent; repoint a stale link)\n- if `~/.claude/keybindings.json` is absent, skip with no error, since claude treats an absent file as defaults\n- never copy the file: a copy goes stale the moment the human edits the source\n\n## .relates\n\n#579 (actor dirs do not see `~/.claude` config)",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": null,
+  "heldSeq": 20,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "839"
+}
