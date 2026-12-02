@@ -83,6 +83,25 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME/bin:$PATH" ;;   # last prepend wins → /bin is first
 esac
 
+# the env other bundles owe to every zsh — one file per bundle, its own, sorted by
+# name. this file names no bundle's layout: a bundle writes `<slug>.zsh` here and
+# owns its bytes. sourced AFTER every node dir above, so a PATH prepend there wins
+# ⚠️ the dir is declared by `grove_env_zshenv_dir` in `src/grove.env.sh`; this file
+#    runs outside any checkout, so it restates the path, and the two must match
+# ⚠️ `find`, never a glob: bash sources this file too (`grove.provision._.sh`), and
+#    zsh aborts on a glob that matches no file (`rule.forbid.bare-globs-in-dual-shell-files`).
+#    the `-d` test first, so a box with no such dir pays no fork
+ZSHENV_D="$HOME/.local/share/grove/zshenv.d"
+if [ -d "$ZSHENV_D" ]; then
+  while IFS= read -r ZSHENV_D_FILE; do
+    [ -r "$ZSHENV_D_FILE" ] && . "$ZSHENV_D_FILE"
+  done <<ZSHENV_D_LIST
+$(find "$ZSHENV_D" -maxdepth 1 -type f -name '*.zsh' 2>/dev/null | sort)
+ZSHENV_D_LIST
+  unset ZSHENV_D_FILE
+fi
+unset ZSHENV_D
+
 # aws — let an sdk read ~/.aws/config. ⚠️ v2 then opens ~/.aws/credentials
 # UNCONDITIONALLY, so `5.6.aws` findserts an empty one on a grove (m8)
 export AWS_SDK_LOAD_CONFIG=1

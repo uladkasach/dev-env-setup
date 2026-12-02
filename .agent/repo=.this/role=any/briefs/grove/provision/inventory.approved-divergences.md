@@ -49,6 +49,18 @@ absent. no divergence exists to approve, so it takes no row above. the ownership
 choice (`nurture`, in the nature/nurture sense: chosen, never forced by the box), recorded in
 `define.invariant.grove-tailscale-has-one-owner`.
 
+⚠️ `1.6.8.testbound` is the one **director-approved nurture divergence**: it declines on every
+box outside `cloud@*`, and its subject is the PREMISES, never the hardware. a cloud grove is
+where crews share one box, so the bound keeps one crew's jest run from taking every core from
+the rest. a laptop seat is not that premises: the human there runs jest at its default worker
+count. the bundle could run on a laptop, so this is a choice (`nurture`), never forced by the
+box, and the test below would read it as a miss. the director ruled it approved (fulcrum F3,
+arm b, seed S16). its decline names the scope: `the bound is scoped to cloud groves (fulcrum F3)`.
+
+| absent from | the unit | the bundle that declines it | the subject it names |
+|---|---|---|---|
+| local, house | `test.slice`, the slot table, the jest preload | `1.6.8.testbound` | the premises: crews share a cloud grove (nurture, director-approved) |
+
 ## 🛑 .the test — approved, or a miss?
 
 > **what does the decline NAME, and can that subject exist on the other kind?**

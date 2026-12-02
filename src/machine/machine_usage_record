@@ -36,6 +36,11 @@
 # usage:
 #   machine_usage_record            # one sample (the timer's call)
 #   machine_usage_record --dir D    # write under D (a test fixture)
+#   machine_usage_record --columns P   # a line kind's column names, tab-separated
+#   machine_usage_record --record-dir  # the dir it writes under, then exit
+#
+# .the contract a reader consumes — a reader asks for the columns by name, never
+#   by position: `--columns P` and `--record-dir` print them and sample naught
 #
 # guarantee:
 #   - reads /proc and `ps` only; signals no process, sets no option
@@ -50,9 +55,22 @@ KEEP_DAYS=30
 FLOOR_CPU_S=0.5   # a P row needs this many cpu-seconds over dt (self + kids) ...
 FLOOR_RSS_MB=300  # ... or this much resident memory
 
+# .what = the two line shapes, declared once: the writer below prints in this order,
+#         and `--columns` hands the names to a reader
+USAGE_COLUMNS_B="kind ts dt load1 mem_avail_mb swap_used_mb forks ctxsw busy_s psi_cpu psi_mem"
+USAGE_COLUMNS_P="kind ts dt pid ppid self_s kids_s rss_mb swap_mb where comm args"
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dir) DIR="$2"; shift 2 ;;
+    --columns)
+      case "${2:-}" in
+        B) tr ' ' '\t' <<< "$USAGE_COLUMNS_B" ;;
+        P) tr ' ' '\t' <<< "$USAGE_COLUMNS_P" ;;
+        *) echo "✋ ConstraintError: --columns takes B or P, not '${2:-}'" >&2; exit 2 ;;
+      esac
+      exit 0 ;;
+    --record-dir) printf '%s\n' "$DIR"; exit 0 ;;
     --repo|--role|--skill) shift 2 ;;
     -h|--help) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print } !/^#/ && NR > 1 { exit }' "$0"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown arg: $1" >&2; exit 2 ;;

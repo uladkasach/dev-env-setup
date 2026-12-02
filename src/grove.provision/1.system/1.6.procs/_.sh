@@ -23,4 +23,5 @@ grove_provision_1_6_procs() {
   bundle.upgrade 1.6.4.keyrackd
   bundle.upgrade 1.6.6.abandoned
   bundle.upgrade 1.6.7.grepsafe
+  bundle.upgrade 1.6.8.testbound
 }

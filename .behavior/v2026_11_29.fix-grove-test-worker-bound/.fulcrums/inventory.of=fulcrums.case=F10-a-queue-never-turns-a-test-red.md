@@ -1,0 +1,25 @@
+# F10 — a run past every slot: wait, more slots, or run at once
+
+- fork: before the bound, a crew test run always started. under the 5m wait (F6), a run that found no slot in 5m stopped ✋, so a busy box turned into red tests. the director left the call to the driver (seed S10):
+  - (a) more slots — a cap still, only higher; the run past it still waits or fails
+  - (b) a longer or unbounded wait — the wait can outlast the caller: a claude Bash call stops at 2m by default, 10m at most, and that kill is a red test
+  - (c) run past the wait, unbound — the 35-worker run the bound exists to stop
+  - (d) no wait: a run past every slot starts at once in an overflow scope (`<slot>-o<pid>`), still in `test.slice`, pinned to the cores of the slot with the fewest live runs
+- taken: **(d)**
+- the read (`rhx testbound.runs.peak.get`, the usage record, 12 days, 14994 minute samples, a lower bound):
+  - peak: **5 jest runs at once** (2026-11-29 22:00 UTC)
+  - minutes with jest at all: 4090; with 3+ runs at once: 97 (2.4%); with 4+: 6
+  - a run's life: p50 1m · p90 2m · p99 5m · max 31m — so a third run behind two long ones could wait past 5m, and past any caller timeout
+  - ram: one run peaked at 42399M with 35 workers (1211M each) — the shape the bound stops. across runs, a worker is p50 140M · p90 188M
+- why (d):
+  - a queue never stops a run: overlap is rare (2.4% of busy minutes), so share is cheaper than wait, and costs speed, never a red test
+  - the bounds that matter stay: every run is still in `test.slice` (CPUQuota 800%, MemoryHigh 12G, MemoryMax 16G) and still pinned to 4 cores, so 3 workers, on cores 28-35 alone. the seats keep every core (0-35), and their ram resident
+  - ram at the peak: 5 runs × 4 processes × 188M (p90) ≈ 3.8G, far under MemoryHigh 12G. the heaviest suite seen, at 3 workers, ≈ 4.8G
+  - fewer paths: the wait loop, its timer, and its ✋ are gone; a slot whose 20 names are all left to strays overflows too, so that 💥 is gone
+- what it changes in the wish: the clause "a third concurrent run waits for a slot" becomes "a third concurrent run starts at once on a shared slot, inside test.slice". the other wish clauses stand: two runs still take disjoint cores
+- what still stops a run: a config fault only (an absent or empty slot table, a mute user manager, an unloaded slice, a systemd refusal). each names its fix; none is a queue
+- rework: clean — one preload path; the wait constants are gone
+- confidence: 85% — the peak is a lower bound (a run that cleared no floor in a minute is not seen); a 6th run would still start, so the worker bound stays true per run, not per box
+- proof: `prove.testbound-queues-turn-no-test-red` — 6 claims ✔ on the checkout preload; with overflow mutated to refuse as the old wait did, 4 claims go red (third and fourth rc 2, the strays case rc 2); restored, green
+- where: `testbound.preload.cjs` `setOverflowTaken`, `getOneRunCount`, the main take
+- verdict: settled by the driver (d); the worker count it implies is ruled by the director (seed S16). the slice caps cpu at 800% and ram at 16G, the load the wish guards; each run past two slots adds 3 workers inside that cap. the peak read stands at 5 runs at once over 12 days

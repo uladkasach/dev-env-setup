@@ -337,6 +337,13 @@ grove_env_probe_hetzner_hetzbot() {
 #   override a human could set by accident
 grove_env_platform_file() { printf '/etc/grove/platform'; }
 
+# .what = the dir whose `*.zsh` files every zsh sources from `~/.zshenv`, sorted
+# .why  = a bundle that owes an env line to every zsh writes ONE file here, its own;
+#   `2.5.zsh` owns `~/.zshenv` and sources the dir, so no bundle writes into that
+#   file and `~/.zshenv` names no other bundle's layout
+# ⚠️ `~/.zshenv` runs outside any checkout, so it restates this path; the two must match
+grove_env_zshenv_dir() { printf '%s/.local/share/grove/zshenv.d' "$HOME"; }
+
 ######################################################################
 # .what = is this a DESKTOP — a screen with a human at its own keyboard?
 #

@@ -13,7 +13,7 @@ one file per case:
 ```
 
 - `$surface` = the thing the human touches — `nvim`, `kitty`, `tmux`, `shell`,
-  `firefox`, `machine`
+  `firefox`, `machine`, `jest`
 - `$slug` = the behavior case — `diff-boundary-nav`, `copy-forward`, `half-page-scroll`
 - `$cluster` = the brief cluster that owns that surface, per `briefs/.readme.md`:
 
@@ -23,6 +23,7 @@ one file per case:
 | `kitty`, `tmux` | `desktop/term/` |
 | `firefox`, `machine` | `desktop/system/` |
 | `shell` | `shell/` |
+| `jest` — a crew's test run, as a grove bounds it | `grove/provision/` |
 
 ⚠️ the `via=$surface` segment stays in the FILENAME even though the cluster already
 implies it. a brief is cited by NAME, and a name that carries its own surface survives a

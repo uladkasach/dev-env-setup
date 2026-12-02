@@ -4,14 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-patchedDependencies:
-  rhachet-roles-bhrain@0.44.1:
-    hash: a34b5f057e5681e021bbac139a15ce2df61c25720d163c60a0c7fcffc8c09a15
-    path: patches/rhachet-roles-bhrain@0.44.1.patch
-  rhachet-roles-ehmpathy@1.43.0:
-    hash: add0e100f2a5b975be601a8a4a814ce58c847056b715e9b1ad2b4dfa42f5d5eb
-    path: patches/rhachet-roles-ehmpathy@1.43.0.patch
-
 importers:
 
   .:
@@ -20,35 +12,35 @@ importers:
         specifier: 1.60.0
         version: 1.60.0
       rhachet:
-        specifier: 1.54.1
-        version: 1.54.1(zod@4.3.4)
+        specifier: 1.54.7
+        version: 1.54.7(zod@4.3.4)
       rhachet-brains-anthropic:
         specifier: ^0.4.3
-        version: 0.4.3(rhachet@1.54.1(zod@4.3.4))
+        version: 0.4.3(rhachet@1.54.7(zod@4.3.4))
       rhachet-brains-fireworksai:
         specifier: ^0.2.3
-        version: 0.2.3(rhachet@1.54.1(zod@4.3.4))
+        version: 0.2.3(rhachet@1.54.7(zod@4.3.4))
       rhachet-brains-openrouter:
         specifier: 0.1.4
-        version: 0.1.4(rhachet@1.54.1(zod@4.3.4))
+        version: 0.1.4(rhachet@1.54.7(zod@4.3.4))
       rhachet-brains-xai:
         specifier: ^0.3.3
-        version: 0.3.3(rhachet@1.54.1(zod@4.3.4))
+        version: 0.3.3(rhachet@1.54.7(zod@4.3.4))
       rhachet-roles-bhrain:
-        specifier: 0.44.1
-        version: 0.44.1(patch_hash=a34b5f057e5681e021bbac139a15ce2df61c25720d163c60a0c7fcffc8c09a15)(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.1(zod@4.3.4)))(rhachet@1.54.1(zod@4.3.4))(with-simple-cache@0.17.3)
+        specifier: 0.45.0
+        version: 0.45.0(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.7(zod@4.3.4)))(rhachet@1.54.7(zod@4.3.4))(with-simple-cache@0.17.3)
       rhachet-roles-bhrowser:
         specifier: 0.1.0
-        version: 0.1.0(rhachet@1.54.1(zod@4.3.4))
+        version: 0.1.0(rhachet@1.54.7(zod@4.3.4))
       rhachet-roles-bhuild:
-        specifier: ^0.24.0
-        version: 0.24.0(rhachet-brains-openrouter@0.1.4(rhachet@1.54.1(zod@4.3.4)))(rhachet-brains-xai@0.3.3(rhachet@1.54.1(zod@4.3.4)))(rhachet-roles-bhrain@0.44.1(patch_hash=a34b5f057e5681e021bbac139a15ce2df61c25720d163c60a0c7fcffc8c09a15)(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.1(zod@4.3.4)))(rhachet@1.54.1(zod@4.3.4))(with-simple-cache@0.17.3))(rhachet@1.54.1(zod@4.3.4))(with-simple-cache@0.17.3)
+        specifier: ^0.26.0
+        version: 0.26.0(rhachet-brains-openrouter@0.1.4(rhachet@1.54.7(zod@4.3.4)))(rhachet-brains-xai@0.3.3(rhachet@1.54.7(zod@4.3.4)))(rhachet-roles-bhrain@0.45.0(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.7(zod@4.3.4)))(rhachet@1.54.7(zod@4.3.4))(with-simple-cache@0.17.3))(rhachet@1.54.7(zod@4.3.4))(with-simple-cache@0.17.3)
       rhachet-roles-ehmpathy:
-        specifier: ^1.43.0
-        version: 1.43.0(patch_hash=add0e100f2a5b975be601a8a4a814ce58c847056b715e9b1ad2b4dfa42f5d5eb)(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
+        specifier: ^1.45.0
+        version: 1.45.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))
       rhachet-roles-rhachet:
         specifier: ^0.1.7
-        version: 0.1.7(rhachet@1.54.1(zod@4.3.4))
+        version: 0.1.7(rhachet@1.54.7(zod@4.3.4))
       tsx:
         specifier: 4.20.6
         version: 4.20.6
@@ -1971,8 +1963,8 @@ packages:
     peerDependencies:
       rhachet: '>=1.21.4'
 
-  rhachet-roles-bhrain@0.44.1:
-    resolution: {integrity: sha512-weUC4kHNqRsh9IphVZaHxpxCQc9lBhlaXgCI5jOdHJXrMmDiqJciosr88aLKNxiOWWNfDRAC8DchgfR+XlfLTg==}
+  rhachet-roles-bhrain@0.45.0:
+    resolution: {integrity: sha512-PpxpKPgLGlF6mv2gMXrxvimqPUHOXI9INfHgTHrVPEZdcBRqjwyxwpVPi3s9+MFqCEkJaUGmwVIw9U30otdeoQ==}
     engines: {node: '>=8.0.0'}
     peerDependencies:
       rhachet: '>=1.49.2'
@@ -1982,8 +1974,8 @@ packages:
     resolution: {integrity: sha512-nIMR3dQZhYw0/mHdZ6V5Rb6HVinyy/WcggeLZU1g0p/eckLY8n8vxMRVzjxcuzafu9mZmuBBErT5jIZDMZYNbg==}
     engines: {node: '>=8.0.0'}
 
-  rhachet-roles-bhuild@0.24.0:
-    resolution: {integrity: sha512-MmMzn1Yy3xU9flzbd4jxnwNx7U6cLC666K+83rZ0Rt6SFt55k8zWIrpS7k9E82rHJKQpczj+bmrwYlVFj8OX3A==}
+  rhachet-roles-bhuild@0.26.0:
+    resolution: {integrity: sha512-b4eDMT13hmpMhc5leJ5z2tfcrjwRL6g3ii3ShGueqY3IcX0U1AQKYTKo3qqdGRyJAwILMl6XB1ylQyysS7HorA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       rhachet: '>=1.43.1'
@@ -1991,8 +1983,8 @@ packages:
       rhachet-brains-xai: '>=0.3.3'
       rhachet-roles-bhrain: '>=0.39.0'
 
-  rhachet-roles-ehmpathy@1.43.0:
-    resolution: {integrity: sha512-K4uO1dcmfnR/1LmZB0WU9k/uML71Ao9jcIri32XiGBnW8TKpa3ejfMf450eR2jf9oVNj0r4cXGuIak7k/6fHcw==}
+  rhachet-roles-ehmpathy@1.45.0:
+    resolution: {integrity: sha512-G/ij7Ip/9latSsl5Q9VqZmQtduS+QPx9Yt/dvoL5lc+XnM0TDVsEGm8IGnXL1FflCVSipiwusmUOZwMuvuVdcw==}
     engines: {node: '>=8.0.0'}
 
   rhachet-roles-rhachet@0.1.7:
@@ -2001,8 +1993,8 @@ packages:
     peerDependencies:
       rhachet: '>=1.0.0'
 
-  rhachet@1.54.1:
-    resolution: {integrity: sha512-q9+WyZEPj8c6nuVix3KBIbqZ9iU+pwOD24r7SQNhzKqNkv7q/xAgs7SGlr0tYVnngmQ4r0SrquqFxErz9zqbJQ==}
+  rhachet@1.54.7:
+    resolution: {integrity: sha512-YyKfgD1C5mx8oNprAEW1O2h1AsgEKAV6Aegfe8fVDAuzK1c2p33FteG6LDZPVQh/lKThUVeHdI0S7ErNNEWR1Q==}
     engines: {node: '>=22.0.0'}
     hasBin: true
     peerDependencies:
@@ -2280,6 +2272,10 @@ packages:
 
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
+
+  uuid-fns@1.0.2:
+    resolution: {integrity: sha512-O2XFYS71d/VBULi+rkOV0DKel7+dzGGIwjTk5WZaMZhBQvO2cfvpKWIsK+lxqKYfpN6MBckujrSZISfEpfqYKA==}
+    engines: {node: '>=8.0.0'}
 
   uuid-fns@1.1.3:
     resolution: {integrity: sha512-CkXhrM23CntaT1TXiEm3rNWlsGgACEJSEew8w+rAV7Y4Z+5nTaacAxIoElrEiz7Pp9BKiZPtUtsK+TyC7pFyGw==}
@@ -4371,7 +4367,7 @@ snapshots:
       domain-objects: 0.31.9
       helpful-errors: 1.5.3
 
-  rhachet-brains-anthropic@0.4.3(rhachet@1.54.1(zod@4.3.4)):
+  rhachet-brains-anthropic@0.4.3(rhachet@1.54.7(zod@4.3.4)):
     dependencies:
       '@anthropic-ai/claude-agent-sdk': 0.1.76(zod@4.3.4)
       '@anthropic-ai/sdk': 0.71.2(zod@4.3.4)
@@ -4379,33 +4375,33 @@ snapshots:
       helpful-errors: 1.5.3
       iso-price: 1.1.1(domain-objects@0.31.9)
       iso-time: 1.11.1
-      rhachet: 1.54.1(zod@4.3.4)
+      rhachet: 1.54.7(zod@4.3.4)
       rhachet-artifact: 1.0.1
       rhachet-artifact-git: 1.1.5
       type-fns: 1.21.0
       zod: 4.3.4
 
-  rhachet-brains-fireworksai@0.2.3(rhachet@1.54.1(zod@4.3.4)):
+  rhachet-brains-fireworksai@0.2.3(rhachet@1.54.7(zod@4.3.4)):
     dependencies:
       domain-objects: 0.31.9
       helpful-errors: 1.5.3
       iso-price: 1.1.1(domain-objects@0.31.9)
       openai: 5.8.2(zod@4.3.4)
-      rhachet: 1.54.1(zod@4.3.4)
+      rhachet: 1.54.7(zod@4.3.4)
       rhachet-artifact: 1.0.1
       rhachet-artifact-git: 1.1.5
       zod: 4.3.4
     transitivePeerDependencies:
       - ws
 
-  rhachet-brains-openrouter@0.1.4(rhachet@1.54.1(zod@4.3.4)):
+  rhachet-brains-openrouter@0.1.4(rhachet@1.54.7(zod@4.3.4)):
     dependencies:
       domain-objects: 0.31.9
       helpful-errors: 1.7.5
       iso-price: 1.2.0(domain-objects@0.31.9)
       iso-time: 1.11.7
       openai: 5.8.2(zod@4.3.4)
-      rhachet: 1.54.1(zod@4.3.4)
+      rhachet: 1.54.7(zod@4.3.4)
       rhachet-artifact: 1.0.1
       rhachet-artifact-git: 1.1.5
       simple-on-disk-cache: 1.8.1(with-simple-cache@0.17.3)
@@ -4414,13 +4410,13 @@ snapshots:
     transitivePeerDependencies:
       - ws
 
-  rhachet-brains-xai@0.3.3(rhachet@1.54.1(zod@4.3.4)):
+  rhachet-brains-xai@0.3.3(rhachet@1.54.7(zod@4.3.4)):
     dependencies:
       domain-objects: 0.31.9
       helpful-errors: 1.5.3
       iso-price: 1.1.1(domain-objects@0.31.9)
       openai: 5.8.2(zod@4.3.4)
-      rhachet: 1.54.1(zod@4.3.4)
+      rhachet: 1.54.7(zod@4.3.4)
       rhachet-artifact: 1.0.1
       rhachet-artifact-git: 1.1.5
       type-fns: 1.21.0
@@ -4428,7 +4424,7 @@ snapshots:
     transitivePeerDependencies:
       - ws
 
-  rhachet-roles-bhrain@0.44.1(patch_hash=a34b5f057e5681e021bbac139a15ce2df61c25720d163c60a0c7fcffc8c09a15)(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.1(zod@4.3.4)))(rhachet@1.54.1(zod@4.3.4))(with-simple-cache@0.17.3):
+  rhachet-roles-bhrain@0.45.0(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.7(zod@4.3.4)))(rhachet@1.54.7(zod@4.3.4))(with-simple-cache@0.17.3):
     dependencies:
       '@ehmpathy/as-command': 1.0.3
       '@ehmpathy/uni-time': 1.8.1
@@ -4445,14 +4441,15 @@ snapshots:
       js-yaml: 4.1.1
       npm: 11.7.0
       openai: 5.8.2(zod@4.3.4)
-      rhachet: 1.54.1(zod@4.3.4)
+      rhachet: 1.54.7(zod@4.3.4)
       rhachet-artifact: 1.0.3
       rhachet-artifact-git: 1.1.5
-      rhachet-brains-openrouter: 0.1.4(rhachet@1.54.1(zod@4.3.4))
+      rhachet-brains-openrouter: 0.1.4(rhachet@1.54.7(zod@4.3.4))
       serde-fns: 1.2.0
       simple-in-memory-cache: 0.4.0
       simple-on-disk-cache: 1.8.1(with-simple-cache@0.17.3)
       type-fns: 1.21.0
+      uuid-fns: 1.0.2
       with-bottleneck: 0.1.2
       with-simple-caching: 0.14.2(with-simple-cache@0.17.3)
       with-simple-mutex: 0.1.1
@@ -4466,29 +4463,29 @@ snapshots:
       - with-simple-cache
       - ws
 
-  rhachet-roles-bhrowser@0.1.0(rhachet@1.54.1(zod@4.3.4)):
+  rhachet-roles-bhrowser@0.1.0(rhachet@1.54.7(zod@4.3.4)):
     dependencies:
       as-procedure: 1.1.7
       domain-objects: 0.31.9
       helpful-errors: 1.7.3
       playwright: 1.60.0
-      rhachet-brains-xai: 0.3.3(rhachet@1.54.1(zod@4.3.4))
+      rhachet-brains-xai: 0.3.3(rhachet@1.54.7(zod@4.3.4))
       type-fns: 1.21.0
       zod: 4.3.4
     transitivePeerDependencies:
       - rhachet
       - ws
 
-  rhachet-roles-bhuild@0.24.0(rhachet-brains-openrouter@0.1.4(rhachet@1.54.1(zod@4.3.4)))(rhachet-brains-xai@0.3.3(rhachet@1.54.1(zod@4.3.4)))(rhachet-roles-bhrain@0.44.1(patch_hash=a34b5f057e5681e021bbac139a15ce2df61c25720d163c60a0c7fcffc8c09a15)(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.1(zod@4.3.4)))(rhachet@1.54.1(zod@4.3.4))(with-simple-cache@0.17.3))(rhachet@1.54.1(zod@4.3.4))(with-simple-cache@0.17.3):
+  rhachet-roles-bhuild@0.26.0(rhachet-brains-openrouter@0.1.4(rhachet@1.54.7(zod@4.3.4)))(rhachet-brains-xai@0.3.3(rhachet@1.54.7(zod@4.3.4)))(rhachet-roles-bhrain@0.45.0(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.7(zod@4.3.4)))(rhachet@1.54.7(zod@4.3.4))(with-simple-cache@0.17.3))(rhachet@1.54.7(zod@4.3.4))(with-simple-cache@0.17.3):
     dependencies:
       domain-objects: 0.31.9
       emoji-space-shim: 0.0.0
       helpful-errors: 1.7.3
-      iso-time: 1.11.3
-      rhachet: 1.54.1(zod@4.3.4)
-      rhachet-brains-openrouter: 0.1.4(rhachet@1.54.1(zod@4.3.4))
-      rhachet-brains-xai: 0.3.3(rhachet@1.54.1(zod@4.3.4))
-      rhachet-roles-bhrain: 0.44.1(patch_hash=a34b5f057e5681e021bbac139a15ce2df61c25720d163c60a0c7fcffc8c09a15)(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.1(zod@4.3.4)))(rhachet@1.54.1(zod@4.3.4))(with-simple-cache@0.17.3)
+      iso-time: 1.11.7
+      rhachet: 1.54.7(zod@4.3.4)
+      rhachet-brains-openrouter: 0.1.4(rhachet@1.54.7(zod@4.3.4))
+      rhachet-brains-xai: 0.3.3(rhachet@1.54.7(zod@4.3.4))
+      rhachet-roles-bhrain: 0.45.0(@types/node@25.3.0)(rhachet-brains-openrouter@0.1.4(rhachet@1.54.7(zod@4.3.4)))(rhachet@1.54.7(zod@4.3.4))(with-simple-cache@0.17.3)
       simple-on-disk-cache: 1.8.1(with-simple-cache@0.17.3)
       test-fns: 1.15.7
       with-simple-mutex: 0.1.1
@@ -4496,7 +4493,7 @@ snapshots:
     transitivePeerDependencies:
       - with-simple-cache
 
-  rhachet-roles-ehmpathy@1.43.0(patch_hash=add0e100f2a5b975be601a8a4a814ce58c847056b715e9b1ad2b4dfa42f5d5eb)(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5)):
+  rhachet-roles-ehmpathy@1.45.0(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5)):
     dependencies:
       '@atjsh/llmlingua-2': 2.0.3(@huggingface/transformers@3.8.1)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(js-tiktoken@1.0.21)
       '@ehmpathy/as-command': 1.0.5
@@ -4516,11 +4513,11 @@ snapshots:
       - '@huggingface/transformers'
       - '@tensorflow/tfjs'
 
-  rhachet-roles-rhachet@0.1.7(rhachet@1.54.1(zod@4.3.4)):
+  rhachet-roles-rhachet@0.1.7(rhachet@1.54.7(zod@4.3.4)):
     dependencies:
-      rhachet: 1.54.1(zod@4.3.4)
+      rhachet: 1.54.7(zod@4.3.4)
 
-  rhachet@1.54.1(zod@4.3.4):
+  rhachet@1.54.7(zod@4.3.4):
     dependencies:
       '@aws-sdk/client-sso': 3.1041.0
       '@aws-sdk/credential-provider-sso': 3.972.54
@@ -4917,6 +4914,11 @@ snapshots:
       tslib: 2.8.1
 
   util-deprecate@1.0.2: {}
+
+  uuid-fns@1.0.2:
+    dependencies:
+      type-fns: 1.19.0
+      uuid: 11.1.0
 
   uuid-fns@1.1.3:
     dependencies:
