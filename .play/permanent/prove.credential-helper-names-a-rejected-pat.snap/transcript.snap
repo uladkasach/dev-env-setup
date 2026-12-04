@@ -1,0 +1,20 @@
+
+## erase · the credential this helper answered
+rc=0
+
+✋ git-credential-keyrack: github REJECTED @all.camp.GITHUB_TOKEN
+   ├─ why: the rack answered a pat, and github refused it — expired or revoked.
+   │       the pat rotates on github's clock; this is that day, not a fault here.
+   │       keyrack status still reads 'unlocked': the RACK is fine, the PAT is dead
+   └─ fix: ask your sponsor to mint a fresh classic pat (scope repo) and rotate it:
+         rhx git.grove.auth.github.set <host> --refresh --mode apply
+      see: howto.rotate-the-camp-github-token
+
+## erase · a credential this helper never answered
+rc=0
+
+
+## erase · another host
+rc=0
+
+

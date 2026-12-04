@@ -439,7 +439,7 @@ out="$( env -u CLAUDE_CONFIG_DIR HOME="$home" GROVE_SRC="$fix/src" \
 
 # 10b: the verify after the public entry → every claim ✔, the keybindings and config halves too
 out="$(verify_run ':')"; code=$?
-[[ "$code" == 0 && "$out" == *"enter = send now, ctrl+enter = interrupt, ctrl+x ctrl+s unbound ✔"* && "$out" == *"diff panel shut-at-start holds the declared value ✔"* \
+[[ "$code" == 0 && "$out" == *"enter = queue, ctrl+enter = send now, ctrl+x ctrl+s unbound ✔"* && "$out" == *"diff panel shut-at-start holds the declared value ✔"* \
    && "$out" == *"is read-only (mode $lockmode) ✔"* && "$out" != *"✋"* ]] \
   && pass "10b verify after the public entry: exit 0, all three files ✔" \
   || fail "10b verify after the public entry: exit $code: $out"
@@ -453,7 +453,7 @@ keys="$home/.claude/keybindings.json"
 
 # 10c: a second run → the keybindings half keeps the file, byte-equal
 was="$(cat "$keys")"; out="$(entry)"; code=$?
-[[ "$code" == 0 && "$out" == *"keybindings already hold enter = send now, ctrl+enter = interrupt"*"[KEEP]"* && "$(cat "$keys")" == "$was" ]] \
+[[ "$code" == 0 && "$out" == *"keybindings already hold enter = queue, ctrl+enter = send now"*"[KEEP]"* && "$(cat "$keys")" == "$was" ]] \
   && pass "10c second run: keybindings [KEEP], byte-equal" || fail "10c keybindings keep: exit $code: $out"
 
 # 10d: keybindings is an arrow → the half writes the target, and the arrow stays an arrow
@@ -545,7 +545,7 @@ out="$(apply 2>&1)"; code=$?
 [[ "$code" == 1 && "$out" == *"could not be followed, so naught was written"* && -L "$settings" ]] \
   && pass "13c an arrow that loops → the upsert ✋, naught written" || fail "13c upsert on a loop: exit $code: $out"
 out="$(verify_run ':')"; code=$?
-[[ "$code" == 1 && "$out" == *"the strip and the lock are unproven"* && "$out" == *"enter = send now, ctrl+enter = interrupt"* ]] \
+[[ "$code" == 1 && "$out" == *"the strip and the lock are unproven"* && "$out" == *"enter = queue, ctrl+enter = send now"* ]] \
   && pass "13c an arrow that loops → the verify ✋s the lock and still reads the keybindings" \
   || fail "13c verify on a loop: exit $code: $out"
 rm -f "$settings"
@@ -702,8 +702,18 @@ out="$(half ':' _grove_provision_5_3_brains_keybindings_upsert)"; code=$?
 
 rm -f "$keys"
 out="$(half ':' _grove_provision_5_3_brains_keybindings_upsert)"; code=$?
-[[ "$code" == 0 && "$(jq -c '[.bindings[] | select(.context == "Chat") | .bindings["ctrl+x ctrl+s"]]' "$keys")" == '[null]' && "$(mode_of "$keys")" == 600 && -z "$(ktmps)" ]] \
-  && pass "15f a fresh keybindings file → written by rename, mode 600, the chord unbound, no tmp" || fail "15f keybindings fresh: exit $code, mode $(mode_of "$keys"): $out"
+[[ "$code" == 0 && "$(jq -c '[.bindings[] | select(.context == "Chat") | .bindings["ctrl+x ctrl+s"]]' "$keys")" == '[null]' \
+   && "$(jq -c '[.bindings[] | select(.context == "Scroll") | .bindings["ctrl+down"]]' "$keys")" == '["scroll:bottom"]' \
+   && "$(mode_of "$keys")" == 600 && -z "$(ktmps)" ]] \
+  && pass "15f a fresh keybindings file → written by rename, mode 600, the chord unbound, ctrl+down in its own Scroll block, no tmp" || fail "15f keybindings fresh: exit $code, mode $(mode_of "$keys"): $out"
+
+# 15j: a human's own Scroll block → ctrl+down merged in, their own key kept, no second Scroll block
+printf '{"bindings": [{"context": "Scroll", "bindings": {"ctrl+up": "scroll:top"}}]}\n' > "$keys"
+out="$(half ':' _grove_provision_5_3_brains_keybindings_upsert)"; code=$?
+[[ "$code" == 0 && "$(jq -c '[.bindings[] | select(.context == "Scroll") | .bindings]' "$keys")" == '[{"ctrl+up":"scroll:top","ctrl+down":"scroll:bottom"}]' ]] \
+  && pass "15j a human's own Scroll block → ctrl+down merged in, their key kept, one Scroll block" || fail "15j keybindings scroll merge: exit $code: $(cat "$keys"): $out"
+# restore the fresh file 15f left, so later arms start where they always did
+rm -f "$keys"; half ':' _grove_provision_5_3_brains_keybindings_upsert >/dev/null 2>&1
 
 # ── arm 16: the settings half's other refusals
 reseed 0644; was="$(cat "$settings")"; n="$(backups)"

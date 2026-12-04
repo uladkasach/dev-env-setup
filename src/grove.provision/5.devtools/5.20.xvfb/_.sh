@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ######################################################################
-# .what = a virtual X display (xvfb) and a vnc bridge to it (x11vnc)
+# .what = a virtual X display (xvfb), a vnc bridge to it (x11vnc), and the
+#         socketpair that bridge needs over an ssh session (socat)
 #
 # .why  = some work needs an X display that no human watches: a headed
 #   browser test, a gui tool driven by a command. xvfb gives the box an X
@@ -26,7 +27,18 @@
 #     (the `2.3.ssh` precedent: a package that listens at install time)
 #   - debian's x11vnc ships no enabled unit; the verify PROVES no x11vnc
 #     process or unit runs, so a future package change that adds one reddens
-#   - a human starts it per need, bound to localhost, and reaches it via ssh -L
+#   - `rhx browser.share` reaches it with no listener at all: each viewer is
+#     one ssh session, whose launcher runs `socat STDIO EXEC:"x11vnc -inetd …"`
+#
+# .why socat
+#   - `x11vnc -inetd` needs a SOCKET on stdin and stdout. an ssh session's are
+#     pipes, and ubuntu's x11vnc drops the client on a pipe ('Socket operation
+#     on non-socket', then 'Client gone')
+#   - socat runs x11vnc over a socketpair and passes bytes to the session's
+#     stdio. in that use it listens on naught, and the package ships no unit
+#   - the laptop needs it too: there socat listens on an owner-only unix
+#     socket, and `5.27.vncviewer`'s tigervnc (1.11+) dials that socket
+#   - it grants naught new: nc, python3, and `ssh -L` can already listen here
 #
 # usage:
 #   rhx grove.provision --what 5.20.xvfb --mode apply

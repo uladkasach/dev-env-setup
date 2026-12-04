@@ -82,6 +82,26 @@ grove_provision_1_3_1_firefox_configure_verify() {
     failed=$(( failed + 1 ))
   fi
 
+  # 0d. the visuals grant — laptop only, read from the override file
+  if [[ "$GROVE_ENV_SERVER" == "local@unix" ]]; then
+    if grep -qF '~/.rhachet/visuals:ro' "$overrides" 2>/dev/null; then
+      echo "   • firefox may read shown visuals (~/.rhachet/visuals:ro) ✔"
+    else
+      echo "   ✋ firefox has no read grant on ~/.rhachet/visuals" >&2
+      echo "      ⇒ firefox.show opens a tab that reads as file-not-found" >&2
+      echo "      fix: rhx grove.provision --what 1.3.1.firefox --mode apply" >&2
+      failed=$(( failed + 1 ))
+    fi
+    if cmp -s "$ff_assets/show.sh" "$HOME/.bash_aliases.firefox.sh"; then
+      echo "   • firefox.show matches this checkout ✔"
+    else
+      echo "   ✋ ~/.bash_aliases.firefox.sh is absent or stale" >&2
+      echo "      ⇒ firefox.show is absent from the shell, or runs an older copy" >&2
+      echo "      fix: rhx grove.provision --what 1.3.1.firefox --mode apply" >&2
+      failed=$(( failed + 1 ))
+    fi
+  fi
+
   ####################################################################
   # 1. the profile must exist before its contents can be checked at all
   ####################################################################

@@ -47,17 +47,19 @@ _grove_provision_5_3_brains_config_merge_filter() {
 }
 
 ####################################################################
-# .what = print the KEYBINDINGS jq program: upsert `$add` into the `Chat` block, or append one
+# .what = print the KEYBINDINGS jq program: `$add` is keyed by context, each value a set of binds;
+#         each set is upserted into every block of its context, or appended as a new block
 # .why  = a `.bindings` that is not a list is a shape this half cannot merge into — refused via
-#         `error`, never coerced, since a coerce would drop the human's own keymaps
+#         `error`, never coerced, since a coerce would drop the human's own binds
 ####################################################################
 _grove_provision_5_3_brains_keybindings_merge_filter() {
   echo 'if ((.bindings // []) | type) != "array" then error("bindings is not a list") else . end
-    | .bindings = ((.bindings // []) as $b
-      | if any($b[]; .context == "Chat")
-        then [ $b[] | if .context == "Chat" then .bindings = ((.bindings // {}) + $add) else . end ]
-        else $b + [ {context: "Chat", bindings: $add} ]
-        end)'
+    | reduce ($add | to_entries[]) as $ctx (.;
+      .bindings = ((.bindings // []) as $b
+        | if any($b[]; .context == $ctx.key)
+          then [ $b[] | if .context == $ctx.key then .bindings = ((.bindings // {}) + $ctx.value) else . end ]
+          else $b + [ {context: $ctx.key, bindings: $ctx.value} ]
+          end))'
 }
 
 ####################################################################
@@ -538,7 +540,7 @@ _grove_provision_5_3_brains_converge_filter() {
 ####################################################################
 _grove_provision_5_3_brains_settings_upsert() {
   local settings="$1" backup="$2" want="$3"
-  local patch='{"env": {"DISABLE_AUTOUPDATER": "1", "DISABLE_INSTALLATION_CHECKS": "1", "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false", "CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK": "1", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1", "ANTHROPIC_MODEL": "claude-opus-5-5[1m]", "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000", "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "450000"}, "disableClaudeAiConnectors": true, "permissions": {"defaultMode": "auto"}, "model": "claude-opus-5-5[1m]", "effortLevel": "medium", "cleanupPeriodDays": 36500, "skipAutoPermissionPrompt": true, "tui": "fullscreen", "verbose": false, "feedbackDrafts": "off", "enabledPlugins": {"cc-plugin-diff@builtin": false}}'
+  local patch='{"env": {"DISABLE_AUTOUPDATER": "1", "DISABLE_INSTALLATION_CHECKS": "1", "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false", "CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK": "1", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1", "ANTHROPIC_MODEL": "claude-opus-5-5[1m]", "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000", "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "450000"}, "disableClaudeAiConnectors": true, "permissions": {"defaultMode": "auto"}, "model": "claude-opus-5-5[1m]", "effortLevel": "medium", "cleanupPeriodDays": 36500, "skipAutoPermissionPrompt": true, "tui": "fullscreen", "autoScrollEnabled": true, "verbose": false, "feedbackDrafts": "off", "enabledPlugins": {"cc-plugin-diff@builtin": false}, "skillOverrides": {"auto-mode-setup": "off"}}'
   local tmp
 
   ####################################################################
@@ -854,26 +856,30 @@ _grove_provision_5_3_brains_config_upsert() {
 ####################################################################
 # .what = the KEYBINDINGS half — `~/.claude/keybindings.json`
 #
-# .why enter never waits on a tool; ctrl+enter cuts the turn (`rule.require.ctrl-enter-interrupts`)
-#   - `enter → chat:sendNow`: while claude works, a live tool moves to the background and the
-#     message reaches claude in the same turn; while idle, send-now submits as enter did. so a
-#     message never queues behind a long command
-#   - `ctrl+enter → chat:cancel`: the esc action — it interrupts the turn (a reply, a Stop hook,
-#     a step that cannot move to the background) and sends what is queued
+# .why enter only queues; ctrl+enter sends now (`rule.require.ctrl-enter-sends-now`)
+#   - `enter → chat:submit`: claude's own default, pinned. it queues a message mid-turn and
+#     never cuts the turn. 🛑 never `chat:sendNow` on enter: with no tool to move to the
+#     background (mid-reply, mid-thought), send-now INTERRUPTS — so a plain enter killed turns
+#   - `ctrl+enter → chat:sendNow`: the deliberate key. a live tool moves to the background and
+#     the message lands this turn; with none to move, it interrupts. esc stays the plain interrupt
 #   - `ctrl+x ctrl+s → null`: claude's default send-now chord. kitty maps ctrl+x to ^C, so the
 #     chord cannot be typed here, and claude's tmux hint would advertise it
 #   - ctrl+enter reaches claude through tmux via the kitty map + tmux marker (4.3.2.emulator,
 #     2.8.tmux); this half decides what the key DOES
+#   - `ctrl+down → scroll:bottom` (the `Scroll` block): the way back down from a scrolled-up
+#     view, which the scroll patch (provision half) no longer jumps away from on submit. it
+#     pins the view, so a reply follows again. tmux hands a claude pane the key itself, never
+#     a wheel tick (2.8.tmux)
 #
-# ⚠️ merged, never overwritten — a human may hold their own keymaps here. the one entry is
-#   upserted into the `Chat` block; every other block and key is left as found
+# ⚠️ merged, never overwritten — a human may hold their own keymaps here. each entry is
+#   upserted into its own context's block; every other block and key is left as found
 # ⚠️ an ENROLLED clone reads `$CLAUDE_CONFIG_DIR/keybindings.json` (the actor dir), not this
 #   file, until rhachet links it there the way it links `.credentials.json` (ehmpathy/rhachet#579)
 ####################################################################
 _grove_provision_5_3_brains_keybindings_upsert() {
   # `arrow` is the path claude reads; `file` is what it leads to, and the one the half writes
   local arrow="$HOME/.claude/keybindings.json" file tmp
-  local add='{"ctrl+x ctrl+s": null, "enter": "chat:sendNow", "ctrl+enter": "chat:cancel"}'
+  local add='{"Chat": {"ctrl+x ctrl+s": null, "enter": "chat:submit", "ctrl+enter": "chat:sendNow"}, "Scroll": {"ctrl+down": "scroll:bottom"}}'
   _grove_provision_5_3_brains_claude_dir_upsert || return 1
 
   # 🛑 a rename over a SYMLINK replaces the link, so the half writes the file it leads to
@@ -927,7 +933,7 @@ _grove_provision_5_3_brains_keybindings_upsert() {
     return 1
   fi
   if [[ "$held" == same ]]; then
-    echo "   • claude keybindings already hold enter = send now, ctrl+enter = interrupt → $file [KEEP]"
+    echo "   • claude keybindings already hold enter = queue, ctrl+enter = send now, ctrl+down = to the bottom → $file [KEEP]"
     return 0
   fi
 
@@ -940,7 +946,7 @@ _grove_provision_5_3_brains_keybindings_upsert() {
     _grove_provision_5_3_brains_tmp_unguard; return 1
   fi
   _grove_provision_5_3_brains_file_swap "$tmp" "$file" 600 || return 1
-  echo "   • claude keybindings merged → $file (enter = send now, ctrl+enter = interrupt)"
+  echo "   • claude keybindings merged → $file (enter = queue, ctrl+enter = send now, ctrl+down = to the bottom)"
 }
 
 # .what = print whether <file> already holds the <merged> document: `absent`, `same`, or `differs`

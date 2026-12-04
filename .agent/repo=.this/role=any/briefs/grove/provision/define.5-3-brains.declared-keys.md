@@ -10,7 +10,7 @@ the why behind every key `5.3.brains/configure.upsert.sh` declares. the phase ci
 |---|---|
 | `~/.claude/settings.json` | declared settings — env, permissions, model, hooks |
 | `~/.claude.json` | global config — the `/config` panel's toggles |
-| `~/.claude/keybindings.json` | keymaps — a third file, which owns one declared chord (see `the send-now chord`) |
+| `~/.claude/keybindings.json` | keymaps — a third file, which owns the declared binds (see `the declared binds`) |
 
 the first two are not interchangeable, and a wrong pick fails silent. `settings.json` validates against a zod schema that accepts and stores an unknown key, then no caller reads it. a grep-based verify reports ✔ forever. settle which file claude reads a key from before you add it.
 
@@ -19,6 +19,28 @@ the first two are not interchangeable, and a wrong pick fails silent. `settings.
 - `yo(key, default)` reads every settings source first; it falls back to the global config only for keys in `nSe` (2.1.280).
 - claude drops a global-config value equal to its default on every save (`Ls(config, (v, k) => S(v) !== S(Rx[k]))`, `Rx.verbose = false`). measured: `verbose: false` written, verified, read absent seconds later.
 - the settings file is never filtered against `Rx`, so `false` there survives every save and outranks a stale `true` in a lower source.
+
+## `autoScrollEnabled: true` + the scroll patch — a reply follows; a submit never moves the view
+
+the want: a reply follows while the view sits at the bottom, and a submit leaves a scrolled-up view where it is. claude 2.1.330 has no knob for that pair, and neither value of the key gives it:
+
+- on, two unforced repins yank a scrolled-up view on every submit: `repin(!1,"onSubmit")` at the submit, and `repin(!1,"ownSubmitLanded")` when a typed prompt's line lands, wherever the view sat.
+- off, every unforced repin returns early — and that also stops the re-pin on scroll. a wheel scroll to the bottom calls `scrollTo(max)`, never `scrollToBottom()`, so the view is not sticky and a reply grows below it. measured 2026-12-02 on 2.1.330.
+- no mod reaches it: the mod api gives no scroll offset, only which messages are on screen, and a scroll-back lands on a message's top, not the line read. a mod that resubmits as a plugin prompt (someonewithpc/claude-mod-submit-without-autoscroll) skips the repin but drops pasted text and images.
+- upstream asks for the knob: anthropics/claude-code#98580.
+
+so the key stays on, and the **scroll patch** (`claude.scroll.patch.mjs`, applied by the provision half) makes two same-length edits in the pinned binary:
+
+| edit | from | to | effect |
+|---|---|---|---|
+| `onSubmit` | `if(!En)co.repin(…)` | `if(!1 )co.repin(…)` | the submit never repins; a view at the bottom is still sticky, so it follows |
+| `promptLanded` | `if(T\|\|!this.#c)` | `if(0\|\|!this.#c)` | the prompt's line repins only where the view was not scrolled away |
+
+- enter, ctrl+enter, pastes, images and @file are untouched: no submit path changes.
+- the patched copy is renamed over `claude.exe`, so the pnpm content cache keeps the original bytes.
+- each edit matches the code's shape, not its minified names, so a rename patches itself; a bump that moves the logic reads `unknown`, loud, until re-read (`howto.repatch-claude-scroll-on-a-pin-bump`, clamp `prove.claude-scroll-patch-survives-renames`).
+- the key lives in settings: `ll()` reads every settings source first, and falls back to the global config only for `b9e` keys whose value differs from the default (2.1.330). the settings value also outranks a `/config` toggle left in the global config.
+- `ctrl+down → scroll:bottom` is the way back down from a scrolled-up view (see `the declared binds`). tmux hands a claude pane the key itself, never a wheel tick (2.8.tmux).
 
 ## `diffSidebarOpen` — why the global config half exists
 
@@ -65,12 +87,19 @@ the subagent tool is allowed (see `subagents are allowed`), so the subagent mode
 
 both sat on the live box and were adopted to keep a fresh box like it (see `keys adopted from the live file`). neither row cites a read site, so neither has passed the shelf test in `one home for every brain knob`. 📌 the read site of each is owed at the next pin bump; a flag found with none is deleted, per that section.
 
-## the send-now chord
+## the declared binds
 
-`~/.claude/keybindings.json` carries one declared bind: a `Chat` block sets `ctrl+x ctrl+s` to `null`, which unbinds claude's send-now chord.
+`~/.claude/keybindings.json` carries one declared set per context:
 
-- claude merges every `Chat` block, so the verify reads it unbound only where each block that names the chord sets it `null` — one null beside a second bind still leaves it bound.
-- the apply merges the one block in and keeps every other keymap. it refuses a `.bindings` that is present and not a list, rather than drop a human's own keymaps; an absent `.bindings` it creates.
+| context | key | action |
+|---|---|---|
+| `Chat` | `ctrl+x ctrl+s` | `null` — unbinds claude's send-now chord |
+| `Chat` | `enter` | `chat:submit` — queues, never cuts the turn |
+| `Chat` | `ctrl+enter` | `chat:sendNow` |
+| `Scroll` | `ctrl+down` | `scroll:bottom` — the way down, since a submit no longer jumps there; it pins the view, so a reply follows |
+
+- claude merges every block of a context, so the verify reads a key as bound only where each block that names it agrees — one `null` beside a second bind still leaves the chord bound.
+- the apply merges each set into its context's blocks, or appends a block, and keeps every other keymap. it refuses a `.bindings` that is present and not a list, rather than drop a human's own keymaps; an absent `.bindings` it creates.
 
 ## `disableClaudeAiConnectors`
 
@@ -131,6 +160,14 @@ claude deletes a session transcript N days after its last activity. N defaults t
 - user or managed scope only; a project or local value is ignored.
 - the env twin `CLAUDE_CODE_SEND_FEEDBACK=0` is not declared — the settings shelf is the one home.
 - .ref = https://code.claude.com/docs/en/tools-reference (SendFeedback)
+
+## `skillOverrides."auto-mode-setup": "off"` — the environment-setup popup, gone
+
+`off` turns off the auto-mode environment setup: the *"Teach auto mode about your environment?"* popup and the setup offer on a mode switch.
+
+- measured in the 2.1.330 binary: the popup's gate returns early unless `KJ()`, and `KJ()` reads `skillOverrides["auto-mode-setup"] !== "off"`. the mode-switch offer reads the same gate.
+- the global config's `autoModeEnvSetup.dismissed` also hides it, but that file is mutable state claude rewrites; the settings shelf is the one declared home.
+- the cost: `/auto-mode-setup` is gone too. to run it once, drop the key from the patch and re-apply.
 
 ## subagents are allowed
 

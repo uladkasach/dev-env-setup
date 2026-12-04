@@ -2,7 +2,8 @@
 ######################################################################
 # .what = the system libraries a playwright browser needs to launch —
 #         chromium's set from `npx playwright install-deps chromium`, plus the
-#         webkit libs a launch has named, declared here
+#         webkit libs a launch has named, declared here — and the apparmor
+#         grant a headed chromium needs to build its sandbox
 #
 # .why it is a bundle
 #   - a repo's e2e suite downloads its own browser build per playwright
@@ -22,6 +23,25 @@
 #   - 24.04 renamed half these packages (`libasound2` → `libasound2t64`), so
 #     one list cannot serve two releases. a release with no row here DECLINES
 #     loudly, rather than install a list written for another
+#
+# .why it also carries an apparmor profile
+#   - ubuntu 23.10+ sets `kernel.apparmor_restrict_unprivileged_userns=1`, so
+#     no unprivileged process may create a user namespace. chromium builds its
+#     sandbox in one, so a HEADED launch fails with 'No usable sandbox' — which
+#     blocks `browser.share`, since it shares that window over vnc. headless
+#     launches are unaffected
+#   - `playwright-chromium.apparmor` grants `userns` to playwright's downloaded
+#     chromium alone, any user, any version. every other program keeps the
+#     restriction, and chromium keeps its own sandbox. never `--no-sandbox`:
+#     that turns the sandbox off, which is worse
+#   - a kernel with no knob restricts naught, so both phases decline there
+#
+# ⚠️ .the concession
+#   the attach path sits under /home, which each seat may write. any seat user
+#   can place a binary at a match path and gain the userns exemption — a wider
+#   kernel attack surface, never a root grant. the tighter form pins a root-owned
+#   path (PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright), and every skill and repo
+#   suite must then carry that env var
 #
 # .refs = playwright v1.64.0, packages/playwright-core/src/server/registry/
 #         nativeDeps.ts — `deps['ubuntu22.04-x64']` and `deps['ubuntu24.04-x64']`,
@@ -82,7 +102,25 @@ grove_provision_5_21_playwright_packages() {
   esac
 }
 
+# .what = does this kernel restrict unprivileged user namespaces?
+# .why  = ubuntu 23.10+ kernels carry the knob and default it on. the knob's
+#         PRESENCE gates the grant, never its value: a box set to 0 today may be
+#         set to 1 tomorrow, and the profile is inert while the knob is off
+grove_provision_5_21_playwright_userns_restricted() {
+  [[ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]
+}
+
+# .what = does the kernel have the playwright-chromium profile loaded?
+# .why  = one reader for both configure phases. securityfs lists each loaded
+#         profile as `<name>.<n>/`, and any user may list it — so a camper seat
+#         verifies with no root
+grove_provision_5_21_playwright_profile_loaded() {
+  compgen -G '/sys/kernel/security/apparmor/policy/profiles/playwright-chromium.*' >/dev/null
+}
+
 grove_provision_5_21_playwright() {
   bundle.upgrade 5.21.playwright.provision.upsert
   bundle.upgrade 5.21.playwright.provision.verify
+  bundle.upgrade 5.21.playwright.configure.upsert
+  bundle.upgrade 5.21.playwright.configure.verify
 }

@@ -153,6 +153,7 @@ vendor keys need no prompt typed on the box.
 ⚠️ **`aws.params` is NOT the app token.** a classic PAT stored centrally is still a classic
 PAT — it still expires on github's clock, still needs a human to mint the next, and still
 needs `--allow-dangerous`. the per-org app token and `--scope` are separate and unshipped.
+the rotation itself: `howto.rotate-the-camp-github-token`.
 
 ### 🛑 a human's in-flight sentence states an INTENT, never a rack
 

@@ -1,0 +1,19 @@
+{
+  "key": "8db0f0eafd47f00b",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-bhuild"
+  },
+  "exid": null,
+  "title": "feat(supervisor): lift crewspace into the role, with get --capture",
+  "description": "# lift crewspace into role=supervisor, so one source serves every caller\n\n## .the gap\n\n`crewspace` — a rust wayland client that reads which COSMIC workspace each window\nsits on, and moves a window onto a named workspace in the background\n(`zcosmic_toplevel_manager_v1.move_to_ext_workspace`) — lives only in\n`uladkasach/nheuron` at `.agent/repo=.this/role=any/skills/work/crewspace/`,\nbuilt on demand by `crewwork.sh` into `~/.cache/rhachet/crewspace/target`.\n\nrole=supervisor already owns the crew surface (`git.crew.*`, `duct.*`) and holds no\ncopy of it. `uladkasach/dev-env-setup` now needs it too — its kitty snapshot records\neach terminal's workspace so a crash map can put windows back — so it carries a\nsecond copy at `src/grove.provision/5.devtools/5.26.crewspace/crewspace/`.\n\ntwo copies of one compositor client will drift; the fix is one source in the role.\n\n## .what is owed\n\n1. move the crate into role=supervisor (e.g. `src/domain.roles/supervisor/skills/work/crewspace/`)\n   and expose it as a skill (`git.crew.space get|set`, the name nheuron already uses)\n2. carry over the one addition dev-env-setup made:\n   - `crewspace get --capture` — prints the live view in the exact tab-separated\n     format `--from-capture` reads (`move` / `ws` / `win` lines), strips control\n     bytes from each field, and exits BEFORE `record_crews`, so a poller writes no file\n   - a unit test `a_capture_round_trips_and_strips_control_bytes`\n3. keep `Cargo.toml` + `Cargo.lock` pinned as today (`cosmic-protocols` at\n   `c0cff4db14c37ed954983158e4055aa94c7741d9`), every build `--locked`\n4. point nheuron's `crewwork.sh` at the role's copy, and retire nheuron's own\n\n## .how dev-env-setup will follow\n\nonce the role ships it, dev-env-setup's `5.26.crewspace` bundle builds from the\nrole's installed source instead of its own copy, and deletes the copy.\n\n## .evidence\n\n- dev-env-setup source of the addition: `src/grove.provision/5.devtools/5.26.crewspace/crewspace/src/main.rs`\n  (`fn capture_field`, `fn render_capture`, the `--capture` branch in `main`)\n- the snapshot that reads it: `src/machine/kitty.snapshot.terminals.sh` (`join_workspaces`)",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": "findsert",
+  "heldSeq": 19,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "727"
+}

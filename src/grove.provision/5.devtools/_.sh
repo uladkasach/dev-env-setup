@@ -45,6 +45,7 @@ grove_provision_5_devtools() {
   bundle.upgrade 5.13.reach
   bundle.upgrade 5.20.xvfb
   bundle.upgrade 5.22.waypipe
+  bundle.upgrade 5.27.vncviewer
 
   # it reads no key: a grove's join is the provisioner's
   #   (`rule.require.the-provisioner-joins-the-tailnet`)

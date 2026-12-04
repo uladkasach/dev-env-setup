@@ -1,0 +1,15 @@
+# grants one permission to one binary: playwright's downloaded chromium may
+# create a user namespace, which its sandbox needs. every other program keeps
+# the kernel's userns restriction, and chromium keeps its own sandbox.
+#
+# installed to /etc/apparmor.d/playwright-chromium by 5.21.playwright; edit it here.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile playwright-chromium /home/*/.cache/ms-playwright/chromium-*/chrome-linux*/chrome flags=(unconfined) {
+  userns,
+
+  # site-specific additions. inert unless the file exists
+  include if exists <local/playwright-chromium>
+}

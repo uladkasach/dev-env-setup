@@ -596,18 +596,133 @@ _grove_provision_5_3_brains_keybindings_chord() {
     end' "$1"
 }
 
-# .what = print whether every Chat block that names <key> binds it to the action <want>:
-#   `held`, `absent` (no Chat block names it, so claude's default stays), or `differs`
-# .why  = claude merges every Chat block, so one block with the declared action beside a second
-#         that binds the key elsewhere is not held; `all` over the blocks that name the key
+# .what = print whether every <context> block that names <key> binds it to the action <want>:
+#   `held`, `absent` (no such block names it, so claude's default stays), or `differs`
+# .why  = claude merges every block of a context, so one block with the declared action beside a
+#         second that binds the key elsewhere is not held; `all` over the blocks that name the key
+# usage: _grove_provision_5_3_brains_keybindings_bind <file> <context> <key> <want>
 # guarantee: exits nonzero where jq cannot read <file>, so "held" is never inferred from a failure
 _grove_provision_5_3_brains_keybindings_bind() {
-  jq -r --arg key "$2" --arg want "$3" '
-    [(.bindings // [])[] | objects | select(.context == "Chat") | .bindings | objects
+  jq -r --arg ctx "$2" --arg key "$3" --arg want "$4" '
+    [(.bindings // [])[] | objects | select(.context == $ctx) | .bindings | objects
      | select(has($key)) | .[$key]] as $v
     | if ($v | length) == 0 then "absent"
       elif ($v | all(. == $want)) then "held"
       else "differs" end' "$1"
+}
+
+####################################################################
+# the SCROLL patch — a submit never moves the view; a reply follows at the bottom
+#   - two same-length edits in the pinned claude's embedded js; the reason for each
+#     sits in `claude.scroll.patch.mjs`, beside the edits it explains
+#   - 🛑 the patched copy is RENAMED over claude.exe, never written in place: pnpm
+#     hardlinks the file from its content cache, so an in-place write would edit
+#     every install that shares that file. the rename gives this path its own inode
+#   - each edit matches the code's SHAPE, so a pin bump that only renames minified names
+#     patches itself. a bump that moves the logic reads `unknown` here, loud, until a
+#     human re-reads it (howto.repatch-claude-scroll-on-a-pin-bump)
+#   - the candidate `claude.latest` stays unpatched: a trial runs claude as shipped
+# .refs = define.5-3-brains.declared-keys ("the scroll patch")
+#       · howto.repatch-claude-scroll-on-a-pin-bump
+#       · prove.claude-scroll-patch-survives-renames
+####################################################################
+_grove_provision_5_3_brains_scroll_patch_script() {
+  printf '%s' "$GROVE_SRC/grove.provision/5.devtools/5.3.brains/claude.scroll.patch.mjs"
+}
+
+# .what = print the real path of the pinned claude's binary, the file `claude` on PATH runs
+# guarantee: exits nonzero where pnpm or the binary is absent
+_grove_provision_5_3_brains_claude_exe() {
+  local root exe
+  root="$(pnpm root -g 2>/dev/null)" && [[ -n "$root" ]] || return 1
+  exe="$(readlink -f "$root/@anthropic-ai/claude-code/bin/claude.exe")" || return 1
+  [[ -f "$exe" ]] || return 1
+  printf '%s' "$exe"
+}
+
+# .what = print the scroll patch's status on <exe>: patched, unpatched, or unknown
+# guarantee: prints `unknown` and exits nonzero where node cannot read it
+_grove_provision_5_3_brains_scroll_patch_get() {
+  local status
+  status="$(node "$(_grove_provision_5_3_brains_scroll_patch_script)" get "$1" 2>/dev/null)"
+  [[ "$status" == patched || "$status" == unpatched ]] || { echo unknown; return 1; }
+  echo "$status"
+}
+
+# .what = put the scroll patch on the pinned claude, once; a second run keeps it
+# guarantee: the binary at the path is replaced only by a copy that reads `patched`
+#   AND answers the pin to `--version`; any other outcome leaves the original in place
+grove_provision_5_3_brains_scroll_patch_upsert() {
+  local exe status candidate live
+  if ! exe="$(_grove_provision_5_3_brains_claude_exe)"; then
+    echo "   ✋ the pinned claude binary is absent, so the scroll patch has no subject" >&2
+    echo "      fix: rhx grove.provision --what 5.3.brains --mode apply" >&2
+    return 1
+  fi
+  status="$(_grove_provision_5_3_brains_scroll_patch_get "$exe")"
+  case "$status" in
+    patched)
+      echo "   • claude scroll patch already on → $exe [KEEP]"
+      return 0
+      ;;
+    unknown)
+      echo "   ✋ claude's code no longer contains the two scroll lines this patch edits" >&2
+      echo "      ⇒ a pin bump moved them; the edits in claude.scroll.patch.mjs need a re-read" >&2
+      echo "      read why: node $(_grove_provision_5_3_brains_scroll_patch_script) get $exe" >&2
+      echo "      fix: re-read the two lines (see 5.3.brains/_.sh, the scroll patch), update the edits," >&2
+      echo "           then rhx grove.provision --what 5.3.brains --mode apply" >&2
+      return 1
+      ;;
+  esac
+
+  # write the patched copy beside the original, then prove it runs before the swap
+  candidate="$exe.scrollpatch.$$"
+  if ! node "$(_grove_provision_5_3_brains_scroll_patch_script)" gen "$exe" "$candidate" >/dev/null; then
+    rm -f "$candidate"
+    echo "   ✋ the scroll patch could not write its copy beside $exe" >&2
+    echo "      read why: node $(_grove_provision_5_3_brains_scroll_patch_script) gen $exe $candidate" >&2
+    return 1
+  fi
+  live="$(timeout -k 5 "${GROVE_BRAIN_PROBE_SECONDS:-20}" "$candidate" --version 2>/dev/null \
+    | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
+  if [[ "$live" != "$GROVE_BRAIN_CLAUDE_PIN" ]]; then
+    rm -f "$candidate"
+    echo "   ✋ the patched claude did not answer the pin ($GROVE_BRAIN_CLAUDE_PIN) to --version, read '$live'" >&2
+    echo "      ⇒ the original stays in place, unpatched" >&2
+    echo "      read why: node $(_grove_provision_5_3_brains_scroll_patch_script) gen $exe /tmp/claude.patched && /tmp/claude.patched --version" >&2
+    return 1
+  fi
+
+  # the rename gives the path its own inode; a live session keeps the one it opened
+  mv -f "$candidate" "$exe" || { rm -f "$candidate"; return 1; }
+  echo "   • claude scroll patch on → $exe (a submit keeps the view; a reply follows at the bottom)"
+}
+
+# .what = prove the pinned claude carries the scroll patch
+grove_provision_5_3_brains_scroll_patch_verify() {
+  local exe status
+  if ! exe="$(_grove_provision_5_3_brains_claude_exe)"; then
+    echo "   ✋ the pinned claude binary is absent, so the scroll patch is unproven" >&2
+    echo "      fix: rhx grove.provision --what 5.3.brains --mode apply" >&2
+    return 1
+  fi
+  status="$(_grove_provision_5_3_brains_scroll_patch_get "$exe")"
+  case "$status" in
+    patched)
+      echo "   • claude scroll patch on ✔ (a submit keeps the view; a reply follows at the bottom)"
+      ;;
+    unpatched)
+      echo "   ✋ claude runs unpatched, so every submit yanks a scrolled-up view to the bottom" >&2
+      echo "      fix: rhx grove.provision --what 5.3.brains --mode apply" >&2
+      return 1
+      ;;
+    *)
+      echo "   ✋ claude's code no longer contains the two scroll lines this patch edits" >&2
+      echo "      read why: node $(_grove_provision_5_3_brains_scroll_patch_script) get $exe" >&2
+      echo "      fix: re-read the two lines (see 5.3.brains/_.sh, the scroll patch), update the edits" >&2
+      return 1
+      ;;
+  esac
 }
 
 grove_provision_5_3_brains() {

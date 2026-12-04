@@ -4,6 +4,10 @@
 # termwork — terminal window management
 [[ -f ~/.bash_aliases.termwork.sh ]] && source ~/.bash_aliases.termwork.sh
 
+# firefox.show — open a local html in firefox, via ~/.rhachet/visuals
+#   written by 1.3.1.firefox on local@unix only, so a grove has no such command
+[[ -f ~/.bash_aliases.firefox.sh ]] && source ~/.bash_aliases.firefox.sh
+
 # brains.auth — see + swap the claude subscription budget by oauth token
 #
 # ⚠️ every `src/X.sh` sourced from this head needs a pair in
@@ -3182,7 +3186,7 @@ _git_grove_get() {
 # 🛑 .why it queries `exid=` and never `Name=` — MEASURED 2026-09-02
 #
 #      these instances carry NO `Name` tag. a hand sweep asked `Name=<grove>`
-#      and got "no instance matched" for `grove-ahbode-v20260811` — a box that
+#      and got "no instance matched" for `<grove>` — a box that
 #      had been booted, pushed to, and run against minutes earlier.
 #
 #      ⚠️ the verdict was not merely wrong, it was wrong in the DELETE

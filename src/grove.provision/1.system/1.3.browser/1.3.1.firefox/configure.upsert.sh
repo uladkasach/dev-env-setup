@@ -100,6 +100,37 @@ grove_provision_1_3_1_firefox_configure_upsert() {
   fi
 
   ####################################################################
+  # 0d. the visuals dir — a READ-ONLY grant of ONE dir, laptop only
+  #     `rhx firefox.show <file>` copies a local html here, then opens it;
+  #     a copy is how a file elsewhere reaches the sandbox with no wider grant
+  # 🛑 never widen to $HOME or a worktree root: those contain .env files and
+  #    keys, and a browser is the widest attack surface on the box
+  #    (rule.require.narrowest-terminal-grant)
+  # 🌙 a box with no human at a display has no tab to show into
+  ####################################################################
+  if [[ "$GROVE_ENV_SERVER" == "local@unix" ]]; then
+    local visuals_grant='~/.rhachet/visuals:ro'
+    mkdir -p "$HOME/.rhachet/visuals"
+    if flatpak override --user --filesystem="$visuals_grant" org.mozilla.firefox 2>/dev/null; then
+      echo "   • firefox may read shown visuals: $visuals_grant (fully quit firefox to apply)"
+    else
+      echo "   ✋ could not grant firefox $visuals_grant" >&2
+      echo "      ⇒ firefox.show opens a tab that reads as file-not-found" >&2
+      return 1
+    fi
+
+    # the `firefox.show` shell command that fills the dir; bash_aliases.sh
+    # sources it under a [[ -f ]] guard, so a box without it has no command
+    if cp "$ff_assets/show.sh" "$HOME/.bash_aliases.firefox.sh"; then
+      echo "   • firefox.show declared (~/.bash_aliases.firefox.sh; new shells only)"
+    else
+      echo "   ✋ could not write ~/.bash_aliases.firefox.sh" >&2
+      echo "      ⇒ firefox.show is absent from the shell" >&2
+      return 1
+    fi
+  fi
+
+  ####################################################################
   # 1. find the profile — it is generated, so it must be read
   ####################################################################
   local profile_dir

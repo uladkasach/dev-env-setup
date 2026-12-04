@@ -232,6 +232,7 @@ grove_provision_5_3_brains_provision_verify() {
   #   — its own claims, in `_.sh` (define.5-3-brains.candidate-claude)
   ####################################################################
   grove_provision_5_3_brains_claude_latest_verify || failed=1
+  grove_provision_5_3_brains_scroll_patch_verify || failed=1
 
   return $failed
 }

@@ -141,6 +141,10 @@ grove_provision_5_3_brains_provision_upsert() {
   echo "   • robot brains installed ✔ (claude-code@$GROVE_BRAIN_CLAUDE_PIN, codex@$GROVE_BRAIN_CODEX_PIN, rhachet)"
   echo "   • rhachet peers installed ✔ (declastruct, declastruct-aws — the aws.params vault)"
 
+  # the scroll patch rides the PINNED install, right after it: a reinstall of the
+  # pin restores claude as shipped, and this line puts the patch back on
+  grove_provision_5_3_brains_scroll_patch_upsert || return 1
+
   # the CANDIDATE claude, in its own prefix — LAST, so a candidate that cannot
   # install never delays the pinned default every guardrail here rides on
   grove_provision_5_3_brains_claude_latest_upsert || return 1
