@@ -25,7 +25,7 @@
          • the default effort, unshadowed by a per-model override holds the declared value ✔
          • the auto-permission prompt skip holds the declared value ✔
          • the fullscreen tui holds the declared value ✔
-         • the submit-time jump to the bottom, off (a reply still follows while the view sits at the bottom; ctrl+down jumps there) holds the declared value ✔
+         • auto-scroll, on — a reply follows at the bottom; the scroll patch stops the jump on submit holds the declared value ✔
          • the verbose output default holds the declared value ✔
          • the claude-drafted feedback queue holds the declared value ✔
          • the built-in diff panel mod, off (it auto-opens beside the transcript and polls git; /diff still works without it) holds the declared value ✔
