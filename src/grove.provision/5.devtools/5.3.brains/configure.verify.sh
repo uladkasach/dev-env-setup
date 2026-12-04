@@ -232,15 +232,15 @@ _grove_provision_5_3_brains_unjudged_hooks_verify() {
 # .why  = the chord is untypeable here (kitty maps ctrl+x to ^C); enter only queues and
 #         ctrl+enter sends now (`rule.require.ctrl-enter-sends-now`). an explicit `null` is the
 #         unbind; a key merely ABSENT leaves claude's default chord bound, so absent is a ✋
-#       - ctrl+down jumps to the bottom (`Scroll` block): the settings half turns
-#         `autoScrollEnabled` off, so a submit no longer jumps there on its own
+#       - ctrl+down jumps to the bottom (`Scroll` block): the scroll patch (provision half)
+#         stops a submit from the jump there, so this key is the way down
 ####################################################################
 _grove_provision_5_3_brains_keybindings_binds_verify() {
   local keys="$1" bind ctx key want why bound failed=0
   local -a binds=(
     'Chat|enter|chat:submit|enter only queues (it never cuts the turn)'
     'Chat|ctrl+enter|chat:sendNow|ctrl+enter sends now (a live tool moves to the background, the message goes in now)'
-    'Scroll|ctrl+down|scroll:bottom|ctrl+down jumps to the bottom (a submit no longer does, since auto-scroll is off)'
+    'Scroll|ctrl+down|scroll:bottom|ctrl+down jumps to the bottom (a submit no longer does, since the scroll patch)'
   )
   for bind in "${binds[@]}"; do
     IFS='|' read -r ctx key want why <<< "$bind"
@@ -362,7 +362,7 @@ _grove_provision_5_3_brains_settings_claims() {
     '[.modelSettings[]?.effortLevel | select(. != null)] | length' '0' 'the default effort, unshadowed by a per-model override' \
     '.skipAutoPermissionPrompt' 'true' 'the auto-permission prompt skip' \
     '.tui' '"fullscreen"' 'the fullscreen tui' \
-    '.autoScrollEnabled' 'false' 'the submit-time jump to the bottom, off (a reply still follows while the view sits at the bottom; ctrl+down jumps there)' \
+    '.autoScrollEnabled' 'true' 'auto-scroll, on — a reply follows at the bottom; the scroll patch stops the jump on submit' \
     '.verbose' 'false' 'the verbose output default' \
     '.feedbackDrafts' '"off"' 'the claude-drafted feedback queue' \
     '.enabledPlugins["cc-plugin-diff@builtin"]' 'false' 'the built-in diff panel mod, off (it auto-opens beside the transcript and polls git; /diff still works without it)' \

@@ -20,12 +20,27 @@ the first two are not interchangeable, and a wrong pick fails silent. `settings.
 - claude drops a global-config value equal to its default on every save (`Ls(config, (v, k) => S(v) !== S(Rx[k]))`, `Rx.verbose = false`). measured: `verbose: false` written, verified, read absent seconds later.
 - the settings file is never filtered against `Rx`, so `false` there survives every save and outranks a stale `true` in a lower source.
 
-## `autoScrollEnabled: false` — a submit leaves the view where it sits
+## `autoScrollEnabled: true` + the scroll patch — a reply follows; a submit never moves the view
 
-- on, a submit calls `repin(!1, "onSubmit")`, which yanks a scrolled-up view to the bottom. off, the unforced repin returns early, so the view stays.
-- a reply still follows while the view sits at the bottom: the viewport stays sticky there on its own. measured 2026-12-02 on 2.1.330, via the `/config` Auto-scroll toggle.
-- it lives in settings: `ll()` reads every settings source first, and falls back to the global config only for `b9e` keys whose value differs from the default (2.1.330). the settings value also survives claude's saves (see `verbose`).
-- `ctrl+down → scroll:bottom` is the way back down (see `the declared binds`).
+the want: a reply follows while the view sits at the bottom, and a submit leaves a scrolled-up view where it is. claude 2.1.330 has no knob for that pair, and neither value of the key gives it:
+
+- on, two unforced repins yank a scrolled-up view on every submit: `repin(!1,"onSubmit")` at the submit, and `repin(!1,"ownSubmitLanded")` when a typed prompt's line lands, wherever the view sat.
+- off, every unforced repin returns early — and that also stops the re-pin on scroll. a wheel scroll to the bottom calls `scrollTo(max)`, never `scrollToBottom()`, so the view is not sticky and a reply grows below it. measured 2026-12-02 on 2.1.330.
+- no mod reaches it: the mod api gives no scroll offset, only which messages are on screen, and a scroll-back lands on a message's top, not the line read. a mod that resubmits as a plugin prompt (someonewithpc/claude-mod-submit-without-autoscroll) skips the repin but drops pasted text and images.
+- upstream asks for the knob: anthropics/claude-code#98580.
+
+so the key stays on, and the **scroll patch** (`claude.scroll.patch.mjs`, applied by the provision half) makes two same-length edits in the pinned binary:
+
+| edit | from | to | effect |
+|---|---|---|---|
+| `onSubmit` | `if(!En)co.repin(…)` | `if(!1 )co.repin(…)` | the submit never repins; a view at the bottom is still sticky, so it follows |
+| `promptLanded` | `if(T\|\|!this.#c)` | `if(0\|\|!this.#c)` | the prompt's line repins only where the view was not scrolled away |
+
+- enter, ctrl+enter, pastes, images and @file are untouched: no submit path changes.
+- the patched copy is renamed over `claude.exe`, so the pnpm content cache keeps the original bytes.
+- each edit matches the code's shape, not its minified names, so a rename patches itself; a bump that moves the logic reads `unknown`, loud, until re-read (`howto.repatch-claude-scroll-on-a-pin-bump`, clamp `prove.claude-scroll-patch-survives-renames`).
+- the key lives in settings: `ll()` reads every settings source first, and falls back to the global config only for `b9e` keys whose value differs from the default (2.1.330). the settings value also outranks a `/config` toggle left in the global config.
+- `ctrl+down → scroll:bottom` is the way back down from a scrolled-up view (see `the declared binds`). tmux hands a claude pane the key itself, never a wheel tick (2.8.tmux).
 
 ## `diffSidebarOpen` — why the global config half exists
 
@@ -81,7 +96,7 @@ both sat on the live box and were adopted to keep a fresh box like it (see `keys
 | `Chat` | `ctrl+x ctrl+s` | `null` — unbinds claude's send-now chord |
 | `Chat` | `enter` | `chat:submit` — queues, never cuts the turn |
 | `Chat` | `ctrl+enter` | `chat:sendNow` |
-| `Scroll` | `ctrl+down` | `scroll:bottom` — the way down, since a submit no longer jumps there |
+| `Scroll` | `ctrl+down` | `scroll:bottom` — the way down, since a submit no longer jumps there; it pins the view, so a reply follows |
 
 - claude merges every block of a context, so the verify reads a key as bound only where each block that names it agrees — one `null` beside a second bind still leaves the chord bound.
 - the apply merges each set into its context's blocks, or appends a block, and keeps every other keymap. it refuses a `.bindings` that is present and not a list, rather than drop a human's own keymaps; an absent `.bindings` it creates.

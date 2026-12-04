@@ -107,6 +107,11 @@ for bin in tmux python3; do
   command -v "$bin" >/dev/null || { echo "✋ no $bin on PATH"; exit 1; }
 done
 
+# a python3 whose process name reads `node`, the name tmux sees for a claude pane
+#   - the kernel names a process for the file it executed, so a symlink renames it
+NODE="$TMPD/node"
+ln -s "$(command -v python3)" "$NODE"
+
 # the C-Up bind as it stood before 2026-11-21, on the same base conf
 {
   cat "$CONF"
@@ -168,12 +173,13 @@ saw() {
 #   - sets LOG to the app's log; the caller asserts on it
 #   - 🛑 runs in THIS shell, never in `$(…)`: a FAILED=1 set in a subshell
 #     never reaches the verdict, so a dead arm would read green
+#   - an optional 5th arg names the interpreter, so a pane can read as `node`
 tui() {
-  local name="$1" conf="$2" screen="$3" bytes="$4"
+  local name="$1" conf="$2" screen="$3" bytes="$4" py="${5:-python3}"
   LOG="$TMPD/arm-$RANDOM.log"
   : >"$LOG"
   echo "   $name"
-  if ! start "$conf" "python3 $LOGGER $LOG $screen" || ! await "$LOG" '^ready$'; then
+  if ! start "$conf" "$py $LOGGER $LOG $screen" || ! await "$LOG" '^ready$'; then
     echo "   │  💥 no client or no app; this arm asked NO question"
     FAILED=1
     return 1
@@ -226,9 +232,17 @@ if tui "ctrl+up, alt, mouse — claude / nvim shape" "$CONF" alt-mouse "$KEY_UP"
   saw "no arrow key" "$LOG" "$ARROWS" no
   saw "one wheel-up tick, at the cursor" "$LOG" "$TICK_UP_AT_CURSOR" yes
 fi
-if tui "ctrl+down, alt, mouse — claude / nvim shape" "$CONF" alt-mouse "$KEY_DOWN"; then
+if tui "ctrl+down, alt, mouse — nvim shape" "$CONF" alt-mouse "$KEY_DOWN"; then
   saw "no arrow key" "$LOG" "$ARROWS" no
   saw "one wheel-down tick, at the cursor" "$LOG" "$TICK_DOWN_AT_CURSOR" yes
+fi
+if tui "ctrl+down, alt, mouse — claude shape (pane command: node)" "$CONF" alt-mouse "$KEY_DOWN" "$NODE"; then
+  saw "ctrl+down itself, ESC [ 1 ; 5 B — claude's scroll:bottom" "$LOG" '1b5b313b3542' yes
+  saw "no wheel tick" "$LOG" '1b5b3c3635' no
+fi
+if tui "ctrl+up, alt, mouse — claude shape (pane command: node)" "$CONF" alt-mouse "$KEY_UP" "$NODE"; then
+  saw "no arrow key" "$LOG" "$ARROWS" no
+  saw "one wheel-up tick, at the cursor" "$LOG" "$TICK_UP_AT_CURSOR" yes
 fi
 if tui "ctrl+up + ctrl+down, alt, no mouse — less shape" "$CONF" alt "$KEY_UP $KEY_DOWN"; then
   saw "no arrow key" "$LOG" "$ARROWS" no

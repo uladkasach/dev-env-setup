@@ -27,11 +27,34 @@ set -uo pipefail
 
 VERB="${1:-}"
 
-# ── store / erase are no-ops, and must still exit 0 — the rack is not a cache,
+# ── store / erase write naught, and must still exit 0 — the rack is not a cache,
 #    and a non-zero exit makes git report a failure on a good fetch (m3)
+# ── erase is git's REJECTION signal: github refused the credential this helper
+#    answered, and git hands it back here. so erase is the one moment that KNOWS
+#    the rack has a dead pat — it names the rotation, and erases naught
 case "$VERB" in
   get) ;;
-  store|erase) exit 0 ;;
+  store) exit 0 ;;
+  erase)
+    declare -A REJ=()
+    while IFS='=' read -r k v; do
+      [[ -z "$k" ]] && break
+      REJ["$k"]="$v"
+    done
+    # only a credential THIS helper answered: github, https, x-access-token
+    [[ "${REJ[host]:-}" == "github.com" && "${REJ[protocol]:-}" == "https" \
+      && "${REJ[username]:-}" == "x-access-token" ]] || exit 0
+    echo "" >&2
+    echo "✋ git-credential-keyrack: github REJECTED @all.camp.GITHUB_TOKEN" >&2
+    echo "   ├─ why: the rack answered a pat, and github refused it — expired or revoked." >&2
+    echo "   │       the pat rotates on github's clock; this is that day, not a fault here." >&2
+    echo "   │       keyrack status still reads 'unlocked': the RACK is fine, the PAT is dead" >&2
+    echo "   └─ fix: ask your sponsor to mint a fresh classic pat (scope repo) and rotate it:" >&2
+    echo "         rhx git.grove.auth.github.set $(hostname -s) --refresh --mode apply" >&2
+    echo "      see: howto.rotate-the-camp-github-token" >&2
+    echo "" >&2
+    exit 0
+    ;;
   *)
     echo "git-credential-keyrack: unknown verb '${VERB:-（none）}'" >&2
     echo "  git calls this with get|store|erase" >&2
@@ -149,7 +172,8 @@ if [[ -z "$TOKEN" ]]; then
   echo "                    --key GITHUB_TOKEN --org @all --env camp --vault aws.params" >&2
   echo "                  (answer BOTH prompts at a tty; never pipe them)" >&2
   echo "    refused     the value is there and github rejects it — mint a fresh" >&2
-  echo "                pat, then re-set the same slug" >&2
+  echo "                pat, then rotate it from the laptop:" >&2
+  echo "                  rhx git.grove.auth.github.set <grove> --refresh --mode apply" >&2
   echo "" >&2
   echo "  ⚠️ the pat needs scope 'repo' to serve this helper. 'read:org' is a" >&2
   echo "     SEPARATE capability that serves gh's discovery, not the clone" >&2

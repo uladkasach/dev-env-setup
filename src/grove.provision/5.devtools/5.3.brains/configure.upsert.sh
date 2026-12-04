@@ -540,7 +540,7 @@ _grove_provision_5_3_brains_converge_filter() {
 ####################################################################
 _grove_provision_5_3_brains_settings_upsert() {
   local settings="$1" backup="$2" want="$3"
-  local patch='{"env": {"DISABLE_AUTOUPDATER": "1", "DISABLE_INSTALLATION_CHECKS": "1", "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false", "CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK": "1", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1", "ANTHROPIC_MODEL": "claude-opus-5-5[1m]", "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000", "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "450000"}, "disableClaudeAiConnectors": true, "permissions": {"defaultMode": "auto"}, "model": "claude-opus-5-5[1m]", "effortLevel": "medium", "cleanupPeriodDays": 36500, "skipAutoPermissionPrompt": true, "tui": "fullscreen", "autoScrollEnabled": false, "verbose": false, "feedbackDrafts": "off", "enabledPlugins": {"cc-plugin-diff@builtin": false}, "skillOverrides": {"auto-mode-setup": "off"}}'
+  local patch='{"env": {"DISABLE_AUTOUPDATER": "1", "DISABLE_INSTALLATION_CHECKS": "1", "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false", "CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK": "1", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1", "ANTHROPIC_MODEL": "claude-opus-5-5[1m]", "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000", "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "450000"}, "disableClaudeAiConnectors": true, "permissions": {"defaultMode": "auto"}, "model": "claude-opus-5-5[1m]", "effortLevel": "medium", "cleanupPeriodDays": 36500, "skipAutoPermissionPrompt": true, "tui": "fullscreen", "autoScrollEnabled": true, "verbose": false, "feedbackDrafts": "off", "enabledPlugins": {"cc-plugin-diff@builtin": false}, "skillOverrides": {"auto-mode-setup": "off"}}'
   local tmp
 
   ####################################################################
@@ -866,9 +866,10 @@ _grove_provision_5_3_brains_config_upsert() {
 #     chord cannot be typed here, and claude's tmux hint would advertise it
 #   - ctrl+enter reaches claude through tmux via the kitty map + tmux marker (4.3.2.emulator,
 #     2.8.tmux); this half decides what the key DOES
-#   - `ctrl+down → scroll:bottom` (the `Scroll` block): the way back down. the settings half sets
-#     `autoScrollEnabled: false`, so a submit no longer yanks the view to the bottom; a reply
-#     still follows while the view sits there (measured 2026-12-02, claude 2.1.330)
+#   - `ctrl+down → scroll:bottom` (the `Scroll` block): the way back down from a scrolled-up
+#     view, which the scroll patch (provision half) no longer jumps away from on submit. it
+#     pins the view, so a reply follows again. tmux hands a claude pane the key itself, never
+#     a wheel tick (2.8.tmux)
 #
 # ⚠️ merged, never overwritten — a human may hold their own keymaps here. each entry is
 #   upserted into its own context's block; every other block and key is left as found
