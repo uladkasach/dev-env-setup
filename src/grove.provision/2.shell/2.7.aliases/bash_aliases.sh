@@ -3185,7 +3185,9 @@ _git_grove_drift() {
     [[ -n "$names" ]] || break
     [[ -f "$f" ]] || continue
     _git_grove_entry_is_tailnet "$f" || continue
-    n="$(jq -r '.name' "$f")"
+    # an entry with no readable name is named on stderr and left out: a read error is no drift
+    n="$(jq -r '.name // empty' "$f" 2>/dev/null)"
+    [[ -n "$n" ]] || { echo "   💥 MalfunctionError: could not read a name from the registry entry: $f" >&2; continue; }
     grep -qxF "$(_git_grove_box_of_seat "$n")" <<<"$names" || printf 'gone\t%s\n' "$n"
   done < <(find "$dir" -maxdepth 1 -type f -name '*.json' 2>/dev/null | sort)
   while IFS= read -r n; do
@@ -3258,7 +3260,7 @@ _git_grove_sync() {
     # ask the box itself. stderr is KEPT: "no answer" with no cause sends a human to guess
     #   host key vs auth vs file
     local err why
-    err="$(mktemp)"
+    err="$(mktemp)" || { echo "   💥 MalfunctionError: mktemp failed, so ssh's words could not be kept (check TMPDIR and the disk)" >&2; unproven=1; continue; }
     plat="$(_git_grove_platform_of "$n" "$err")"
     why="$(grep -v '^[[:space:]]*$' "$err" | tail -1)"; rm -f "$err"
     if [[ "$plat" != hetzner.hetzbot ]]; then

@@ -19,8 +19,9 @@
 #   - waits, at most 3h, for a pass at work to settle before it reads the status
 #   - runs on the camper seat (the agent backs up camper alone); declines,
 #     exit 2, on any other
-#   - writes only its own mktemp dir under the seat's home, removed on exit;
-#     the live seat is never written
+#   - writes only its own mktemp dir under the seat's home, removed on exit,
+#     and the restore's own lock under ~/.cache/grove-backup/ (kept, one empty file);
+#     no live unit of the seat is written
 ######################################################################
 
 set -u
@@ -33,7 +34,7 @@ fi
 
 failed=0
 held() { echo "   • $1 ✔"; }
-miss() { echo "   ✋ ConstraintError: $1"; failed=1; }
+miss() { echo "   💥 MalfunctionError: $1"; failed=1; }
 
 echo "🔬 prove.grove-backup-live"
 
@@ -157,6 +158,6 @@ else
   fi
 fi
 
-[[ "$failed" -ne 0 ]] && { echo "✋ prove.grove-backup-live — a claim failed, named above"; exit 1; }
+[[ "$failed" -ne 0 ]] && { echo "💥 MalfunctionError: prove.grove-backup-live — a claim failed, named above"; exit 1; }
 echo "🌲 prove.grove-backup-live — all claims held ✔"
 exit 0

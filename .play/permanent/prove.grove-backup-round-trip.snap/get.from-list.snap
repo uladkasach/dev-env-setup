@@ -4,8 +4,8 @@
    ├─ grove-1
    │  └─ user=<seat>
    │     ├─ <date> STANDARD org=acme/repo=solo/tree=solo
-   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget
-   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + chain, base + 0 segments
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + chain, base + 5 segments
    │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.spike
    │     ├─ <date> STANDARD org=acme/orphan=widget.dropped
    │     ├─ <date> STANDARD org=acme/repo=widget/setaside=widget.old.<sha>

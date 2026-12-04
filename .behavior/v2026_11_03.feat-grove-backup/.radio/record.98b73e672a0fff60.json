@@ -1,0 +1,19 @@
+{
+  "key": "98b73e672a0fff60",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-ehmpathy"
+  },
+  "exid": null,
+  "title": "architect: promote 11 rules on data lifecycle, identity, and upkeep cost (from a mod in dev-env-setup)",
+  "description": "## .what\n\npromote 11 architect rules from a mod in `uladkasach/dev-env-setup` into the architect role. they\nare written in the role's own rule shape, each with two worked examples from two domains, and live\ntoday at `.agent/repo=.mods/role=architect/` (`of: ehmpathy/architect@1.44.1`).\n\n## .the rules\n\npractices root:\n\n- `rule.require.find-what-you-can-delete` — before you add, look for what can go\n- `rule.prefer.platform-native-policy-over-a-maintenance-burden` — declare a policy the platform\n  enforces, rather than build a process to run and keep alive\n- `rule.require.decide-at-the-event-that-settles-it` — a fact that depends on a later record is\n  decided when that record lands, never at the first write\n\nnew cluster `domain.persistence/`:\n\n- `rule.forbid.duplicate-identities` — one fact, one home\n- `rule.forbid.duplicate-data-to-express-a-policy` — attach the policy to the one record; no copy\n  per policy slot\n- `rule.require.path-is-identity-lifecycle-is-metadata` — an address never moves to mark a lifecycle\n- `rule.forbid.identity-shaped-by-a-filter` — keep identity natural; feed a tool's filter the\n  dimension it can match\n- `rule.require.derived-metadata-recomputable-from-the-record` — a derived mark is a pure function\n  of persisted records, so any pass can recompute it\n- `rule.require.retention-fails-toward-keep` — a retention step that fails keeps, never drops\n- `rule.require.expiry-names-the-frozen-subject` — an expiry rule must answer for a subject that\n  stops; an age rule cannot express \"keep the newest\"\n- `rule.require.treat-a-deletion-trigger-as-a-delete-grant` — a grant to set metadata a platform\n  deletes on is a delete grant, and owes its guards\n\n## .where they came from\n\nthe retention design for a grove backup bucket. three designs were drafted before the fourth stood:\n\n1. tier first in the key, so a prefix-only lifecycle rule could match it → a bent identity\n2. four copies per snapshot, one per tier → a duplicate per policy slot\n3. \"first of each week\" decided at upload → a weaker fact, chosen because \"newest\" was not yet known\n4. one object per snapshot; when a newer one lands it tags its predecessor by two dates; lifecycle\n   rules act by tag; the newest carries no tag, so no rule touches it\n\neach rule above names the defect one of the first three drafts carried, or the guard the fourth\nowed (the tag grant is a delete grant; a failed tag must keep; a retired grove must not lose its\nbackup to an age rule).\n\n## .the ask\n\n- review each rule against the role's extant corpus; merge, rename, or reject as fits\n- `domain.persistence/` is a new cluster: confirm it is the right home, or name the one that is\n- `decide-at-the-event-that-settles-it` belongs in `domain.events/` by subject, but the role's boot\n  `not`s `domain.events/rule.require.*`, so the mod put it at the practices root\n- decide which, if any, boot as `say`; the mod refs all 11, since the boot sits at 14,876 / 15,000\n- once released, this repo deletes its mod\n\n---\n\ndispatched by human + seaturtle 🐢",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": null,
+  "heldSeq": 20,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "1574"
+}

@@ -1,0 +1,19 @@
+{
+  "key": "44555c8e7a27aff1",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet"
+  },
+  "exid": null,
+  "title": "rhx upgrade is not safe for a clone: it unlinks roles, and the hooks then lock the clone out",
+  "description": "## .what\n\n`rhx upgrade --self` is not safe for a clone to run, and it should be. one run left the clone locked out of every tool until a human relinked its roles by hand.\n\n## .what happened\n\n- a clone ran `rhx upgrade --self` in a consumer repo; it moved rhachet 1.54.1 → 1.54.5, local and global (pnpm)\n- the upgrade reported success (`✨ rhachet upgraded locally` · `✨ rhachet upgraded globally`)\n- after it, every role skill answered `✋ ConstraintError: no skill \"<x>\" found in any linked role`; only `repo=.this` skills still resolved\n- the PreToolUse hooks call role skills (`memory.guard`, `route.mutate.guard`, `route.foreground.guard`) and fail closed, so every Bash and Read call was refused\n- the Stop hook (`route.drive --when hook.onStop`) failed the same way on every stop\n- the clone could not relink: the tool it would relink with is the tool the hooks refuse\n\n## .why it matters\n\n- a clone is the most frequent caller of an upgrade, and the one least able to recover from a broken one\n- the upgrade printed ✨ over a broken install: a success shape with wrong content\n- the failure is a wedge, not an error: the session stalls until a human notices and types the fix\n\n## .wish\n\n- `rhx upgrade` leaves every role linked before it still linked after it (relink as part of the upgrade, or never unlink)\n- before it prints ✨, it proves each linked role still resolves its hook skills; if one does not, it relinks, or exits non-zero and names the exact fix\n- a clone can run `rhx upgrade` unattended, and its next tool call works\n\n---\n\ndispatched by human + seaturtle 🐢",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": null,
+  "heldSeq": 19,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "881"
+}
