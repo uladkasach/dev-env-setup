@@ -12,6 +12,8 @@
 # usage:
 #   rhx git.branch.set --name vlad/fix-x                 # plan (default)
 #   rhx git.branch.set --name vlad/fix-x --mode apply    # apply
+#   rhx git.branch.set --name vlad/fix-y --from @this    # stack on this branch's HEAD
+#   --from: @main (default, a fresh origin/main) | @this (HEAD) | any ref
 #
 # guarantee:
 #   - carries the INDEX only; refuses if the tree holds unstaged edits to
@@ -23,14 +25,15 @@
 ######################################################################
 set -euo pipefail
 
-name="" mode="plan"
+name="" mode="plan" from="@main"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --name) name="${2:-}"; shift 2 ;;
+    --from) from="${2:-}"; shift 2 ;;
     --mode) mode="${2:-}"; shift 2 ;;
     # absorb harness-injected args; `rhx <skill>` prepends --repo/--role/--skill
     --repo|--role|--skill) shift 2 ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown arg '$1'" >&2; exit 2 ;;
   esac
 done
@@ -49,16 +52,23 @@ if ! git diff --quiet; then
   exit 2
 fi
 
-# fetch the true base
-git fetch --quiet origin main || { echo "💥 MalfunctionError: git fetch origin main failed" >&2; exit 1; }
+# derive the base: @main = a fresh origin/main · @this = this branch's HEAD (stack on it) · else a ref
+case "$from" in
+  @main)
+    git fetch --quiet origin main || { echo "💥 MalfunctionError: git fetch origin main failed" >&2; exit 1; }
+    base="origin/main" ;;
+  @this) base="HEAD" ;;
+  *) git rev-parse --verify --quiet "$from^{commit}" >/dev/null || { echo "✋ ConstraintError: --from '$from' is not @main, @this, or a ref" >&2; exit 2; }
+     base="$from" ;;
+esac
 staged="$(git diff --cached --name-only)"
 count="$(printf '%s' "$staged" | grep -c . || true)"
 
 echo "🐢 heres the wave..."
 echo ""
-echo "🐚 git.branch.set --name $name --mode $mode"
+echo "🐚 git.branch.set --name $name --from $from --mode $mode"
 echo "   ├─ from:   $(git branch --show-current) @ $(git rev-parse --short HEAD)"
-echo "   ├─ onto:   origin/main @ $(git rev-parse --short origin/main)"
+echo "   ├─ onto:   $base @ $(git rev-parse --short "$base")"
 echo "   └─ carry:  $count staged file(s)"
 
 [[ "$mode" == apply ]] || { echo ""; echo "🥥 run with --mode apply to move the branch"; exit 0; }
@@ -69,7 +79,7 @@ if [[ "$count" -gt 0 ]]; then
   git stash push --staged --quiet -m "git.branch.set → $name" || { echo "💥 MalfunctionError: stash failed" >&2; exit 1; }
   stashed=true
 fi
-git switch --quiet -C "$name" origin/main || { echo "💥 MalfunctionError: switch failed; staged work is in 'git stash list'" >&2; exit 1; }
+git switch --quiet -C "$name" "$base" || { echo "💥 MalfunctionError: switch failed; staged work is in 'git stash list'" >&2; exit 1; }
 # ⚠️ `pop --index` refuses OUTRIGHT when the index cannot be rebuilt on the new base,
 #    and applies naught — measured 2026-11-03, a file origin/main had reworked left a
 #    clean tree and every change parked in the stash. so fall back to a plain pop,

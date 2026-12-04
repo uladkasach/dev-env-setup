@@ -79,6 +79,8 @@
       "Bash(npx rhachet run --skill symlink:*)",
       "Bash(npx rhachet run --skill git.commit.uses:*)",
       "Bash(npx rhachet run --skill git.commit.uses get)",
+      "Bash(npx rhachet run --skill git.release.uses:*)",
+      "Bash(npx rhachet run --skill git.release.uses get)",
       "Bash(npx rhachet run --skill git.commit.bind:*)",
       "Bash(npx rhachet run --skill git.commit.bind get)",
       "Bash(npx rhachet run --skill git.commit.sponsor:*)",
@@ -299,6 +301,13 @@
       "Bash(npx rhachet run --skill git.commit.uses --org * del:*)",
       "Bash(npx rhachet run --skill git.commit.uses allow:*)",
       "Bash(npx rhachet run --skill git.commit.uses set:*)",
+      "Bash(npx rhachet run --skill git.release.uses -- allow:*)",
+      "Bash(npx rhachet run --skill git.release.uses -- set:*)",
+      "Bash(npx rhachet run --skill git.release.uses --global allow:*)",
+      "Bash(npx rhachet run --skill git.release.uses --org * allow:*)",
+      "Bash(npx rhachet run --skill git.release.uses --org * del:*)",
+      "Bash(npx rhachet run --skill git.release.uses allow:*)",
+      "Bash(npx rhachet run --skill git.release.uses set:*)",
       "Bash(rhx git.branch.uses -- allow:*)",
       "Bash(rhx git.branch.uses -- set:*)",
       "Bash(rhx git.branch.uses --global allow:*)",
@@ -321,6 +330,13 @@
       "Bash(rhx git.commit.uses --org * del:*)",
       "Bash(rhx git.commit.uses allow:*)",
       "Bash(rhx git.commit.uses set:*)",
+      "Bash(rhx git.release.uses -- allow:*)",
+      "Bash(rhx git.release.uses -- set:*)",
+      "Bash(rhx git.release.uses --global allow:*)",
+      "Bash(rhx git.release.uses --org * allow:*)",
+      "Bash(rhx git.release.uses --org * del:*)",
+      "Bash(rhx git.release.uses allow:*)",
+      "Bash(rhx git.release.uses set:*)",
       "Bash(sed:*)",
       "Bash(tee:*)",
       "Edit(*/**/.route/**)",
@@ -344,7 +360,7 @@
           {
             "type": "command",
             "command": "bash ./node_modules/rhachet/bin/hooks.dispatch.sh .claude/hooks.dispatch.manifest SessionStart",
-            "timeout": 50,
+            "timeout": 65,
             "author": "rhachet/hooks.dispatch"
           }
         ]
@@ -352,7 +368,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Write|Edit|Read|Bash|NotebookEdit|Grep|Glob|EnterPlanMode|WebFetch",
+        "matcher": "*",
         "hooks": [
           {
             "type": "command",
@@ -383,7 +399,7 @@
           {
             "type": "command",
             "command": "bash ./node_modules/rhachet/bin/hooks.dispatch.sh .claude/hooks.dispatch.manifest UserPromptSubmit",
-            "timeout": 20,
+            "timeout": 65,
             "author": "rhachet/hooks.dispatch"
           }
         ]
@@ -391,8 +407,10 @@
     ]
   },
   "claudeMdExcludes": [
-    "/home/camper/.claude/CLAUDE.md",
-    "**/CLAUDE.local.md"
+    "**/.claude/AGENTS.md",
+    "**/.claude/CLAUDE.md",
+    "**/CLAUDE.local.md",
+    "**/.claude/rules/**"
   ],
   "statusLine": {
     "type": "command",

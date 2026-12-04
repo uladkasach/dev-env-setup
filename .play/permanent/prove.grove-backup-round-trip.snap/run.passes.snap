@@ -1,19 +1,30 @@
 
 ## the first pass, each unit put (exit 0)
 🌲 grove backup · grove=grove-1 · 8 units
-   + user=<seat>/home=.claude
-   + user=<seat>/home=.rhachet
-   + user=<seat>/org=acme/orphan=widget.dropped
-   + user=<seat>/org=acme/repo=solo/tree=solo
-   + user=<seat>/org=acme/repo=widget/setaside=widget.old.<sha>
-   + user=<seat>/org=acme/repo=widget/tree=widget
-   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x
-   + user=<seat>/org=acme/repo=widget/tree=widget.spike
-✓ grove backup · 8 put · 0 skipped
+   + user=<seat>/home=.claude · new chain <date>T<hhmm>Z · base · its first · <bytes>
+   + user=<seat>/home=.rhachet · <bytes>
+   + user=<seat>/org=acme/orphan=widget.dropped · <bytes>
+   + user=<seat>/org=acme/repo=solo/tree=solo · <bytes>
+   + user=<seat>/org=acme/repo=widget/setaside=widget.old.<sha> · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget/actors · new chain <date>T<hhmm>Z · base · its first · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · new chain <date>T<hhmm>Z · base · its first · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget.spike · <bytes>
+✓ grove backup · 8 put · 0 skipped · <bytes>
 
 ## a quiet pass, naught changed (exit 0)
 🌲 grove backup · grove=grove-1 · 8 units
-✓ grove backup · 0 put · 8 skipped
+✓ grove backup · 0 put · 8 skipped · <bytes>
+
+## the first pass under widened rules (exit 0)
+🌲 grove backup · grove=grove-1 · 8 units
+   ⏳ the pack rules moved: each tree repacks once, and each conversation dir lays its base
+   + user=<seat>/home=.claude · new chain <date>T<hhmm>Z · base · no chain this box vouches for · <bytes>
+   + user=<seat>/org=acme/repo=solo/tree=solo · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget/actors · new chain <date>T<hhmm>Z · base · no chain this box vouches for · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · new chain <date>T<hhmm>Z · base · no chain this box vouches for · <bytes>
+✓ grove backup · 4 put · 4 skipped · <bytes>
 
 ## a pass whose put the bucket denied (verdict failed)
 🌲 grove backup · grove=grove-1 · 8 units
@@ -23,5 +34,5 @@
 ## a failed pass, one unit with no room on the disk (exit 1)
 🌲 grove backup · grove=grove-1 · 8 units
    ✗ user=<seat>/org=acme/repo=widget/tree=widget.feat-x · disk · <n> MiB free; this needs <n> MiB and keeps <n> MiB free
-✗ grove backup · FAILED · 1 of 8 units did not land · 0 put · 7 skipped
+✗ grove backup · FAILED · 1 of 8 units did not land · 0 put · 7 skipped · <bytes>
    └─ free space on the disk that holds <fixture>/state, then: sudo systemctl start grove-backup.service

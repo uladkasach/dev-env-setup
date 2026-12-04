@@ -190,7 +190,8 @@ boot_input_refused() {
   [[ "${WHAT:-}" =~ ^[A-Za-z0-9._-]+$ ]] && call+=" --what $WHAT"
   echo "✋ ConstraintError: $what" >&2
   [[ -n "$hint" && "$hint" != fix:* ]] && echo "   ├─ $hint" >&2
-  if [[ "$hint" == fix:* ]]; then echo "   ├─ $hint" >&2; else echo "   ├─ fix: $call --mode apply" >&2; fi
+  [[ "$hint" == fix:* ]] && echo "   ├─ $hint" >&2
+  [[ "$hint" != fix:* ]] && echo "   ├─ fix: $call --mode apply" >&2
   echo "   └─ every input: rhx git.grove.provision boot --help" >&2
   exit 2
 }

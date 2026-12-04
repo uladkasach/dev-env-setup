@@ -184,10 +184,16 @@ case "$VERB" in
     }
     # re-find the stack position by sha at drop time; another session may have moved it
     ref="$(git stash list --format='%gd %H' | while read -r gd h; do [[ "$h" == "$sha" ]] && { echo "$gd"; break; }; done)"
-    [[ -n "$ref" ]] && git stash drop "$ref" >/dev/null
+    [[ -n "$ref" ]] && { git stash drop "$ref" >/dev/null || {
+      echo "💥 MalfunctionError: the entry for '$TAG' ($sha) laid back, but its drop failed" >&2
+      echo "   └─ fix: drop it by hand: git stash drop $ref" >&2
+      exit 1
+    }; }
     echo "🐚 git.tree.aside get --tag $TAG"
     echo "   ├─ sha: $sha"
-    echo "   └─ laid back, entry dropped"
+    # an entry another session already dropped needs no drop; say so, never claim one this run made
+    [[ -z "$ref" ]] && echo "   └─ laid back; its entry was already gone from the stack"
+    [[ -n "$ref" ]] && echo "   └─ laid back, entry dropped"
     ;;
 
   *)

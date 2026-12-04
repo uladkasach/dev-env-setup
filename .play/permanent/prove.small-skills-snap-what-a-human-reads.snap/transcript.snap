@@ -367,3 +367,173 @@ rc=0
       ├─ a laptop's body is an sso login, owned by 'aws configure sso'; this skill authors grove bodies
       └─ prove it: aws sts get-caller-identity --profile ahbode.test.ehmpath
 
+## fingerprint · --help
+rc=0
+grove.backup.tree.fingerprint — print one tree's fingerprint, to compare a restore with its source
+
+usage:
+  rhx grove.backup.tree.fingerprint --path <tree dir>
+
+run it on the live tree and on the copy laid aside; equal digests = the tree came back whole
+
+## fingerprint · no --path refuses
+rc=2
+✋ ConstraintError: name the tree with --path
+   └─ see: rhx grove.backup.tree.fingerprint --help
+
+## fingerprint · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx grove.backup.tree.fingerprint --help
+
+## fingerprint · a dir with no git tree refuses
+rc=2
+✋ ConstraintError: '<home>' holds no git tree
+   └─ name the dir of a clone or a worktree
+
+## switch.await · --help
+rc=0
+git.commit.switch.await — wait until the global commit switch opens, bounded
+
+usage:
+  rhx git.commit.switch.await [--within <secs>] [--every <secs>]
+
+options:
+  --within <secs>   the bound, in whole seconds (default 3600)
+  --every <secs>    the poll interval, in whole seconds, at least 1 (default 30)
+
+exit:
+  0  the switch reads open
+  1  the read itself failed
+  2  still closed at the bound, or a bad flag
+
+## switch.await · an unknown flag refuses
+rc=2
+✋ ConstraintError: unknown flag: --bogus
+   └─ valid: --within <secs>  --every <secs>  --help
+
+## switch.await · a bare --within refuses
+rc=2
+✋ ConstraintError: --within needs a value
+   └─ see: rhx git.commit.switch.await --help
+
+## switch.await · a --within that is no count refuses
+rc=2
+✋ ConstraintError: --within takes whole seconds, got 'soon'
+   └─ e.g.: --within 600
+
+## switch.await · an --every of 0 refuses
+rc=2
+✋ ConstraintError: --every takes whole seconds of at least 1, got '0'
+   └─ e.g.: --every 15
+
+## fingerprint · a clean tree
+rc=0
+🐢 lets read the tree...
+
+🗄️ grove.backup.tree.fingerprint --path <repo>
+   ├─ digest: fd23f58a348eafcd
+   ├─ head: <sha>
+   ├─ checkout: refs/heads/main
+   ├─ branches: 1
+   │  └─ refs/heads/main <sha>
+   ├─ stash: 2
+   │  ├─ On main: tree.aside: moved <sha>
+   │  └─ On main: wip tree.aside: feat <sha>
+   └─ uncommitted: 2
+      ├─ ?? link→run.sh link.sh
+      └─ ?? 1d95fc04a80c952f run.sh
+
+## switch.await · an open switch reads open
+rc=0
+🐢 lets wait on the switch...
+
+🐚 git.commit.switch.await --within 5 --every 1
+   └─ ✔ open after 0s
+
+## switch.await · a closed switch refuses at the bound
+rc=2
+🐢 lets wait on the switch...
+
+🐚 git.commit.switch.await --within 1 --every 1
+   └─ ✋ ConstraintError: still closed after 1s
+      └─ the human opens it: git.commit.uses allow --global
+
+## switch.await · an unknown answer is a malfunction
+rc=1
+🐢 lets wait on the switch...
+
+🐚 git.commit.switch.await --within 1 --every 1
+💥 MalfunctionError: the global switch answered in an unknown shape
+gibberish
+
+## pnpm.patch · --help
+rc=0
+pnpm.patch.whole.set — write a pnpm patch that swaps each file whole
+
+usage:
+  rhx pnpm.patch.whole.set --package <name@version> --edit <dir> --path <file> [--path …] [--mode plan|apply]
+
+  --package   e.g. rhachet-roles-ehmpathy@1.43.0
+  --edit      the dir `pnpm patch` handed out, already edited
+  --path      a package-relative file to swap; repeat per file
+  --mode      plan (default) shows the sections; apply writes the patch
+
+## pnpm.patch · no --path refuses
+rc=2
+✋ ConstraintError: --package must read <name@version>, got 'x'
+   └─ e.g. --package rhachet-roles-ehmpathy@1.43.0
+
+## pnpm.patch · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx pnpm.patch.whole.set --help
+
+## pnpm.patch · a bare --package refuses
+rc=2
+✋ ConstraintError: --package needs a value
+   └─ see: rhx pnpm.patch.whole.set --help
+
+## cost.get · --help
+rc=0
+grove.backup.cost.get — what the grove backup costs, and why
+
+usage:
+  rhx grove.backup.cost.get                           the recent passes, and the last pass's heaviest units
+  rhx grove.backup.cost.get --last <n>                the last <n> passes (default 8, at most 64)
+  rhx grove.backup.cost.get --why                     the dirs that moved since the last pass began
+  rhx grove.backup.cost.get --why --since <iso time>  the dirs that moved since that time
+
+options:
+  --last <n>         how many passes to list
+  --why              walk each unit for the files that moved: slow, run at idle priority
+  --since <time>     with --why, the moment to measure from (default: the last pass's start)
+
+exit:
+  0  the read completed
+  2  a constraint: bad args, or no pass recorded where --why needs one
+
+on a grove, run it from this repo's checkout: cd ~/git/more/dev-env-setup
+
+## cost.get · a laptop declines, names where it runs
+rc=0
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   └─ 🌙 not on this box: the grove backup runs on camp groves (cloud@*); this is local@unix
+
+## cost.get · --last 0 refuses
+rc=2
+✋ ConstraintError: --last takes a count from 1 to 64, the passes the log keeps
+   └─ e.g.: rhx grove.backup.cost.get --last 24
+
+## cost.get · --since with no --why refuses
+rc=2
+✋ ConstraintError: --since measures the --why walk; it does not narrow the pass list
+   └─ add --why, or drop --since
+
+## cost.get · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx grove.backup.cost.get --help
+
