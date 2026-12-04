@@ -336,9 +336,54 @@
 
 🗄️ grove.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
-   │  └─ ✋ ConstraintError: this unit's manifest is version '99'; this restore reads version 2
+   │  └─ ✋ ConstraintError: this unit's manifest is version '99'; this restore reads version 2 or 3
    │     └─ a newer agent wrote it: pull this repo, then rerun
    └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
+
+## a chain tail that leaves its dir
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --home .claude
+   ├─ home=.claude · <date> · STANDARD
+   │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail or a delete it names leaves its dir); naught of it laid
+   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
+💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+
+## a chain delete that leaves its dir
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --home .claude
+   ├─ home=.claude · <date> · STANDARD
+   │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail or a delete it names leaves its dir); naught of it laid
+   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
+💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+
+## a chain member outside whole/ and tail/
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --home .claude
+   ├─ home=.claude · <date> · STANDARD
+   │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (it holds a member outside whole/ and tail/); naught of it laid
+   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
+💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+
+## a chain tail that is a link
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --home .claude
+   ├─ home=.claude · <date> · STANDARD
+   │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail is a link); naught of it laid
+   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
+💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+
+## a chain segment of another kind
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --home .claude
+   ├─ home=.claude · <date> · STANDARD
+   │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (its manifest is no chain's); naught of it laid
+   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
+💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
 
 ## the repo config and hook rows of a planted unit
 ⚠️ 8 config keys dropped, since no backup writes it so: alias.pwn core.sshCommand core.fsmonitor remote.origin.uploadpack remote.origin.url remote.origin.push branch.feat.remote remote.upstream.url

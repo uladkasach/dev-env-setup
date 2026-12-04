@@ -69,7 +69,7 @@ get_status() {
   systemctl is-enabled grove-backup.timer >/dev/null 2>&1 && enrolled=enrolled
   line="$(grove_backup_status_line "$enrolled")"
   # the bundle enrolls a camp grove alone; off one, a fix that names it would decline
-  if [[ ! -f "$status" && -z "$enrolled" && "${GROVE_ENV_SERVER:-}" != cloud@* ]]; then
+  if ! grove_backup_box_runs_backup; then
     echo "   └─ backup: 🌙 not on this box: the grove backup runs on camp groves (cloud@*); this is ${GROVE_ENV_SERVER:-an undeclared server}"
     echo "      └─ a laptop's own work rides by its git remotes, and \`git backup\` by hand"
     return 0
@@ -176,6 +176,15 @@ unit_rows_of_seat() {
   ' "$GET_TMP/units" "$GET_TMP/units"
 }
 
+# .what = ` · + chain, base + N segments` for a tree whose conversations ride in a chain, else naught
+chain_beside() {
+  local n
+  case "$(grove_backup_unit_kind "$1")" in clone|worktree) ;; *) return 0 ;; esac
+  n="$(grove_backup_chain_segs "$GET_TMP/keys" "$1/actors" | wc -l)"
+  [[ "$n" -gt 0 ]] && printf ' · + chain, base + %s' "$(grove_backup_plural "$((n - 1))" segment)"
+  return 0
+}
+
 # .what = the distinct seats in the units file, in its sorted order (the seat is column 1)
 units_seats() { cut -f1 "$GET_TMP/units" | uniq; }
 
@@ -200,13 +209,14 @@ print_units() {
   #   rank lists units in the order `--all` lays them (grove_backup_unit_rank)
   #   a key any box may write is untrusted: an id outside the shapes a pass writes prints
   #   with each byte outside a plain name as `?`, flagged as one no restore lays
-  grove_backup_units_latest <"$GET_TMP/keys" | while IFS=$'\t' read -r unit key class; do
+  grove_backup_units_listed <"$GET_TMP/keys" | while IFS=$'\t' read -r unit key class; do
     if ! grove_backup_unit_is_valid "$unit"; then
       printf '%s\t9\t%s\t%s\t%s\n' "?" "${unit//[^A-Za-z0-9._@+=\/-]/?}" "$(grove_backup_key_day "$key" | tr -c 'A-Za-z0-9-' '?')" "✋ refused: no shape a pass writes"
       continue
     fi
-    printf '%s\t%s\t%s\t%s\t%s\n' "$(grove_backup_unit_field "$unit" user)" "$(grove_backup_unit_rank "$unit")" \
-      "$(grove_backup_unit_without_seat "$unit")" "$(grove_backup_key_day "$key")" "$class"
+    # a tree lists once, its chain beside it: the conversations ride apart, yet lay with it
+    printf '%s\t%s\t%s%s\t%s\t%s\n' "$(grove_backup_unit_field "$unit" user)" "$(grove_backup_unit_rank "$unit")" \
+      "$(grove_backup_unit_without_seat "$unit")" "$(chain_beside "$unit")" "$(grove_backup_key_day "$key")" "$class"
   done | sort -t$'\t' -k1,1 -k2,2 -k3,3 >"$GET_TMP/units"
 
   echo "🐢 lets see what $from left..."

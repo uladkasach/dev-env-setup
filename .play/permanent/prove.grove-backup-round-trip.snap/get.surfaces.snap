@@ -5,7 +5,7 @@ rc=0
 
 🗄️ grove.backup.get
    ├─ grove: grove-1
-   ├─ backup: ✓ <age> ago · 1 put · 7 skipped
+   ├─ backup: ✓ <age> ago · 1 put · 7 skipped · <bytes>
    │  └─ last run: <date>T<hh:mm>Z · 8 units · 1 put · 7 skipped · 0 failed
    └─ last ok: <date>T<hh:mm>Z
 
@@ -16,7 +16,7 @@ rc=0
 🗄️ grove.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · access denied: s3:PutObject · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 8 units · 0 put · 0 skipped · 0 failed · 8 not reached
+   │  └─ last run: <date>T<hh:mm>Z · 8 units · 0 put · 1 skipped · 0 failed · 7 not reached
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       ├─ the grant refused it. a box reaches its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
@@ -150,7 +150,7 @@ rc=0
 
 🗄️ grove.backup.get
    ├─ grove: （undeclared）
-   ├─ backup: ✓ <age> ago · 1 put · 7 skipped
+   ├─ backup: ✓ <age> ago · 1 put · 7 skipped · <bytes>
    │  └─ last run: <date>T<hh:mm>Z · 8 units · 1 put · 7 skipped · 0 failed
    └─ last ok: <date>T<hh:mm>Z
 

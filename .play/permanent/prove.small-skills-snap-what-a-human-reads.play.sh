@@ -189,6 +189,47 @@ claim "reach.set · it names the sts read that proves it" has "aws sts get-calle
 rm -rf "$home/.aws"
 unset GROVE_ENV_SERVER
 
+######################################################################
+# grove.backup.tree.fingerprint · git.commit.switch.await · grove.backup.cost.get ·
+# pnpm.patch.whole.set — each help, each refusal, and the cost read's off-camp decline
+######################################################################
+case_run "fingerprint · --help"                          0 grove.backup.tree.fingerprint --help
+case_run "fingerprint · no --path refuses"               2 grove.backup.tree.fingerprint
+case_run "fingerprint · an unknown arg refuses"          2 grove.backup.tree.fingerprint --bogus
+case_run "fingerprint · a dir with no git tree refuses"  2 grove.backup.tree.fingerprint --path "$home"
+
+case_run "switch.await · --help"                         0 git.commit.switch.await --help
+case_run "switch.await · an unknown flag refuses"        2 git.commit.switch.await --bogus
+case_run "switch.await · a bare --within refuses"        2 git.commit.switch.await --within
+case_run "switch.await · a --within that is no count refuses" 2 git.commit.switch.await --within soon
+case_run "switch.await · an --every of 0 refuses"        2 git.commit.switch.await --every 0
+
+# the work output: a clean tree (every sha masked by case_run), and the switch read through a stub rhx
+case_run "fingerprint · a clean tree"                    0 grove.backup.tree.fingerprint --path "$repo"
+mkdir -p "$home/stub"
+printf '#!/usr/bin/env bash\necho "   global: not blocked"\n' >"$home/stub/rhx"; chmod +x "$home/stub/rhx"
+SAVED_PATH="$PATH"; export PATH="$home/stub:$PATH"
+case_run "switch.await · an open switch reads open"      0 git.commit.switch.await --within 5 --every 1
+printf '#!/usr/bin/env bash\necho "   global: blocked"\n' >"$home/stub/rhx"
+case_run "switch.await · a closed switch refuses at the bound" 2 git.commit.switch.await --within 1 --every 1
+printf '#!/usr/bin/env bash\necho "gibberish"\n' >"$home/stub/rhx"
+case_run "switch.await · an unknown answer is a malfunction" 1 git.commit.switch.await --within 1 --every 1
+export PATH="$SAVED_PATH"
+
+case_run "pnpm.patch · --help"                           0 pnpm.patch.whole.set --help
+case_run "pnpm.patch · no --path refuses"                2 pnpm.patch.whole.set --package x
+case_run "pnpm.patch · an unknown arg refuses"           2 pnpm.patch.whole.set --bogus
+case_run "pnpm.patch · a bare --package refuses"         2 pnpm.patch.whole.set --package
+
+# the cost read decides off the box's own record; a temp HOME has none, and the tag says laptop
+export GROVE_ENV_SERVER=local@unix
+case_run "cost.get · --help"                             0 grove.backup.cost.get --help
+case_run "cost.get · a laptop declines, names where it runs" 0 grove.backup.cost.get
+case_run "cost.get · --last 0 refuses"                   2 grove.backup.cost.get --last 0
+case_run "cost.get · --since with no --why refuses"      2 grove.backup.cost.get --since 2026-12-02T09:00Z
+case_run "cost.get · an unknown arg refuses"             2 grove.backup.cost.get --bogus
+unset GROVE_ENV_SERVER
+
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"
 play_snap_verify dir="$HERE/.play/permanent/prove.small-skills-snap-what-a-human-reads.snap" name=transcript actual="$transcript" \

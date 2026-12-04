@@ -112,7 +112,7 @@ grove_backup_unit_once() {
   UNIT_FP="$(grove_backup_unit_fingerprint "$kind" "$path")"
   mark_checked="$(grove_backup_mark_get "$unit" origin_checked)"
   if [[ -n "$mark_key" && "$(grove_backup_mark_get "$unit" fingerprint)" == "$UNIT_FP" && "$mark_checked" == true ]] \
-     && ! grove_backup_unit_moved_since "$path" "${mark%.json}.stamp"; then
+     && ! grove_backup_unit_moved_since "$path" "${mark%.json}.stamp" "$(grove_backup_unit_class "$kind")"; then
     grove_backup_mark_set "$unit" "$UNIT_BEGAN" "$(grove_backup_mark_get "$unit" sha)" "$UNIT_FP" true "$mark_key"
     return 1
   fi
@@ -166,6 +166,7 @@ grove_backup_unit_once() {
   grove_backup_s3_put "$out" "$key" "$sha"
   rc=$?
   if [[ "$rc" -eq 0 ]]; then
+    GROVE_BACKUP_UNIT_BYTES="$(stat -c %s "$out" 2>/dev/null || echo 0)"
     grove_backup_mark_set "$unit" "$UNIT_BEGAN" "$sha" "$UNIT_FP" "$checked" "$key"
     [[ "$checked" == false ]] && echo "   ⚠️ $unit · origin did not answer; packed against this box's view of origin, packs again next pass"
     return 0
@@ -176,6 +177,53 @@ grove_backup_unit_once() {
 }
 
 ######################################################################
+# .what = name one unit's or one chain's outcome, with its bytes, and add its bytes to the pass
+# usage: grove_backup_pass_note <name> <rc> <bytes> <label> <failures file>
+# rc 0 = put · 1 = skipped · 2 = failed (named, in failures) · 3 = denied: the pass stops
+# .why the bytes beside each put: a count alone read as health for weeks while each pass
+#   moved ~11 GB; the bytes make the next waste read at a glance
+######################################################################
+grove_backup_pass_note() {
+  local name="$1" rc="$2" bytes="${3:-0}" label="$4" failures="$5"
+  case "$rc" in
+    0)
+      GROVE_BACKUP_PASS_BYTES=$(( ${GROVE_BACKUP_PASS_BYTES:-0} + bytes ))
+      echo "   + $name · ${label:+$label · }$(grove_backup_bytes_human "$bytes")"
+      [[ -n "${GROVE_BACKUP_PASS_PUTS:-}" ]] && printf '%s\t%s\n' "$bytes" "$name" >>"$GROVE_BACKUP_PASS_PUTS"
+      return 0 ;;
+    1) return 1 ;;
+    3) return 3 ;;
+  esac
+  echo "   ✗ $name · $GROVE_BACKUP_PACK_WHY" >&2
+  jq -nc --arg unit "$name" --arg kind "$([[ "$rc" -eq 4 ]] && echo disk || echo unit)" --arg why "$GROVE_BACKUP_PACK_WHY" \
+    '{ unit: $unit, kind: $kind, why: $why }' >>"$failures"
+  return 2
+}
+
+######################################################################
+# .what = the chain of one unit, if it has one: one segment of what moved, one retry
+# rc: as grove_backup_chain_once; 1 also where the unit has no chain
+# .why after the unit: a restore lays the tree, then its chain, so the tree lands first
+######################################################################
+grove_backup_chain_step() {
+  local kind="$1" path="$2" unit="$3" tmp="$4" index="$5" line cu dir attempt rc=1 root=""
+  line="$(grove_backup_unit_chain "$kind" "$unit" "$path")"
+  [[ -n "$line" ]] || return 1
+  IFS=$'\t' read -r cu dir <<<"$line"
+  GROVE_BACKUP_CHAIN_UNIT="$cu"
+  # a tree's chain skips each path git tracks: that is work, and rides in the tree unit (F8)
+  [[ "$kind" == clone || "$kind" == worktree ]] && root="$path"
+  for attempt in 1 2; do
+    GROVE_BACKUP_PACK_WHY=""
+    grove_backup_chain_once "$cu" "$dir" "$tmp" "$index" "$root"
+    rc=$?
+    [[ "$rc" -ne 2 ]] && break
+    [[ "$attempt" -eq 1 ]] && echo "   ↻ $cu · $GROVE_BACKUP_PACK_WHY · retry once"
+  done
+  return "$rc"
+}
+
+######################################################################
 # .what = the units, stalest first: a unit never landed goes before all others
 #
 # .why a pass that is cut short — a reboot, a kill — loses no ground: the next
@@ -183,10 +231,16 @@ grove_backup_unit_once() {
 #   hold the oldest marks
 ######################################################################
 grove_backup_units_stalest_first() {
-  local line kind user path unit at
+  local line kind user path unit at mb
   for line in "$@"; do
     IFS=$'\t' read -r kind user path unit <<<"$line"
     at="$(grove_backup_mark_get "$unit" at)"
+    # a unit that rides as a chain alone has no unit mark: its chain mark's stamp is its age
+    if grove_backup_unit_rides_as_chain "$unit"; then
+      mb="$(grove_backup_chain_mark_base "$unit")"
+      at=""
+      [[ -f "$mb.json" && -f "$mb.stamp" ]] && at="$(stat -c %Y "$mb.stamp" 2>/dev/null)"
+    fi
     printf '%s\t%s\n' "${at:-0}" "$line"
   done | sort -t$'\t' -k1,1n -k5,5 | cut -f2-
 }
@@ -208,7 +262,7 @@ grove_backup_run_fail() {
 # .what = the whole run — see the header
 ######################################################################
 grove_backup_run() {
-  local began state tmp index failures line kind user path unit attempt rc
+  local began state tmp index failures line kind user path unit attempt rc u_out c_out
   local put=0 skipped=0 total=0 denied=0
   local -a units
 
@@ -229,6 +283,9 @@ grove_backup_run() {
   grove_backup_scratch_clear "$tmp" && mkdir -p "$tmp" && chmod 700 "$tmp" || return 1
   failures="$tmp/failures.json"
   : >"$failures"
+  GROVE_BACKUP_PASS_BYTES=0
+  GROVE_BACKUP_PASS_PUTS="$tmp/puts.tsv"
+  : >"$GROVE_BACKUP_PASS_PUTS"
 
   # the disk is asked per unit, of that unit's own bytes (grove_backup_disk_fits): a quiet
   #   unit stages naught, so a near-full disk still lands every unit that fits
@@ -276,6 +333,9 @@ grove_backup_run() {
   grove_backup_units_latest <"$index" >"$tmp/latest"
 
   echo "🌲 grove backup · grove=$GROVE_BACKUP_GROVE · $total units"
+  # the one heavy pass after an upgrade names why at its top, so it never reads as a stall
+  grove_backup_pack_rules_moved "$state" "$GROVE_BACKUP_RULES_DIGEST" \
+    && echo "   ⏳ the pack rules moved: each tree repacks once, and each conversation dir lays its base"
 
   # 4 + 5. each unit, stalest first, one retry each
   mapfile -t units < <(grove_backup_units_stalest_first "${units[@]}")
@@ -288,26 +348,43 @@ grove_backup_run() {
       jq -nc --arg unit "$unit" --arg why "$GROVE_BACKUP_PACK_WHY" '{ unit: $unit, kind: "name", why: $why }' >>"$failures"
       continue
     fi
-    for attempt in 1 2; do
-      GROVE_BACKUP_PACK_WHY=""
-      grove_backup_unit_once "$kind" "$path" "$unit" "$tmp" "$index"
-      rc=$?
-      [[ "$rc" -ne 2 ]] && break
-      [[ "$attempt" -eq 1 ]] && echo "   ↻ $unit · $GROVE_BACKUP_PACK_WHY · retry once"
-    done
-    grove_backup_scratch_clear "$tmp/unit.tar.gz" "$tmp"/unit.tar.gz.* "$tmp/pack"
+    # `~/.claude` rides as a chain alone: no files unit beside it
+    # .why a unit counts ONCE, its chain with it: put if either put, skipped if both did, so
+    #   put + skipped + failed still sums to the units the walk named
+    rc=1 u_out=1 c_out=1
+    if ! grove_backup_unit_rides_as_chain "$unit"; then
+      for attempt in 1 2; do
+        GROVE_BACKUP_PACK_WHY=""
+        GROVE_BACKUP_UNIT_BYTES=0
+        grove_backup_unit_once "$kind" "$path" "$unit" "$tmp" "$index"
+        rc=$?
+        [[ "$rc" -ne 2 ]] && break
+        [[ "$attempt" -eq 1 ]] && echo "   ↻ $unit · $GROVE_BACKUP_PACK_WHY · retry once"
+      done
+      grove_backup_scratch_clear "$tmp/unit.tar.gz" "$tmp"/unit.tar.gz.* "$tmp/pack"
 
-    # a tree whose origin did not answer is named and counted, put or skipped alike
-    if [[ "$rc" -le 1 && "$(grove_backup_mark_get "$unit" origin_checked)" == false ]]; then
-      GROVE_BACKUP_ORIGIN_UNCHECKED=$((GROVE_BACKUP_ORIGIN_UNCHECKED + 1))
-      [[ "$rc" -eq 1 ]] && echo "   ⚠️ $unit · origin did not answer; packs again next pass"
+      # a tree whose origin did not answer is named and counted, put or skipped alike
+      if [[ "$rc" -le 1 && "$(grove_backup_mark_get "$unit" origin_checked)" == false ]]; then
+        GROVE_BACKUP_ORIGIN_UNCHECKED=$((GROVE_BACKUP_ORIGIN_UNCHECKED + 1))
+        [[ "$rc" -eq 1 ]] && echo "   ⚠️ $unit · origin did not answer; packs again next pass"
+      fi
+      grove_backup_pass_note "$unit" "$rc" "$GROVE_BACKUP_UNIT_BYTES" "" "$failures"
+      u_out=$?
+      [[ "$u_out" -eq 3 ]] && { denied=1; break; }
     fi
-    [[ "$rc" -eq 0 ]] && { put=$((put + 1)); echo "   + $unit"; continue; }
-    [[ "$rc" -eq 1 ]] && { skipped=$((skipped + 1)); continue; }
-    [[ "$rc" -eq 3 ]] && { denied=1; break; }
-    echo "   ✗ $unit · $GROVE_BACKUP_PACK_WHY" >&2
-    jq -nc --arg unit "$unit" --arg kind "$([[ "$rc" -eq 4 ]] && echo disk || echo unit)" --arg why "$GROVE_BACKUP_PACK_WHY" \
-      '{ unit: $unit, kind: $kind, why: $why }' >>"$failures"
+
+    # its chain, after it: the conversations of a tree, or `~/.claude` itself
+    GROVE_BACKUP_CHAIN_UNIT=""
+    grove_backup_chain_step "$kind" "$path" "$unit" "$tmp" "$index"
+    rc=$?
+    if [[ -n "$GROVE_BACKUP_CHAIN_UNIT" ]]; then
+      grove_backup_pass_note "$GROVE_BACKUP_CHAIN_UNIT" "$rc" "$GROVE_BACKUP_CHAIN_BYTES" "$GROVE_BACKUP_CHAIN_LABEL" "$failures"
+      c_out=$?
+      [[ "$c_out" -eq 3 ]] && { denied=1; break; }
+    fi
+    [[ "$u_out" -eq 2 || "$c_out" -eq 2 ]] && continue
+    [[ "$u_out" -eq 0 || "$c_out" -eq 0 ]] && { put=$((put + 1)); continue; }
+    skipped=$((skipped + 1))
   done
 
   # 6. the status
@@ -328,11 +405,12 @@ grove_backup_run() {
     GROVE_BACKUP_FIX="each is named in failures (rhx grove.backup.get); the run's full text, as ground: sudo journalctl -u grove-backup -n 50"
     [[ "$(jq -s 'any(.kind == "disk")' "$failures")" == true ]] \
       && GROVE_BACKUP_FIX="free space on the disk that holds $state, then: sudo systemctl start grove-backup.service"
-    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" "$tmp" " · $put put · $skipped skipped"
+    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" "$tmp" \
+      " · $put put · $skipped skipped · $(grove_backup_bytes_human "$GROVE_BACKUP_PASS_BYTES")"
     return
   fi
 
-  echo "✓ grove backup · $put put · $skipped skipped"
+  echo "✓ grove backup · $put put · $skipped skipped · $(grove_backup_bytes_human "$GROVE_BACKUP_PASS_BYTES")"
   grove_backup_status_write "$began" ok "" "" "$total" "$put" "$skipped" "$failures"
   grove_backup_scratch_clear "$tmp"
   return 0

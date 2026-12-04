@@ -123,6 +123,6 @@ if [[ "$MODE" == "plan" ]]; then
   echo "   └─ plan only; rerun with --mode apply to write it"
   exit 0
 fi
-mkdir -p "$ROOT/patches"
-cp "$WORK/patch" "$OUT"
+mkdir -p "$ROOT/patches" || { echo "💥 MalfunctionError: could not make $ROOT/patches" >&2; exit 1; }
+cp "$WORK/patch" "$OUT" || { echo "💥 MalfunctionError: could not write ${OUT#"$ROOT"/}" >&2; exit 1; }
 echo "   └─ written; next: pnpm install"

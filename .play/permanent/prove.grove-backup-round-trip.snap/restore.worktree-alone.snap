@@ -8,7 +8,9 @@
    │  ├─ 🌙 1 staged path of a secret shape left unstaged; its copy never left the dead grove
    │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
    │  │  └─ .env.local
-   │  └─ + laid at <fixture>/fresh/<seat>/git/acme/_worktrees/widget.feat-x, linked into <fixture>/fresh/<seat>/git/acme/widget
-   │     ├─ HEAD feat-x
-   │     └─ 3 files laid · 1 delete applied
+   │  ├─ + laid at <fixture>/fresh/<seat>/git/acme/_worktrees/widget.feat-x, linked into <fixture>/fresh/<seat>/git/acme/widget
+   │  │  ├─ HEAD feat-x
+   │  │  └─ 3 files laid · 1 delete applied
+   │  ├─ + .agent/.actors · chain <date>T<hhmm>Z · base + 5 segments · 2 files
+   │  └─ 🌙 1 file of .agent/.actors cut as a credential never left grove-1; re-derive each here
    └─ 1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed

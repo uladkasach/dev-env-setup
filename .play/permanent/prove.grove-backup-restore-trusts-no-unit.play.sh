@@ -28,6 +28,9 @@
 #   15. a lay forks no subshell per path depth: its dir read agrees with dirname, and the
 #      per-path steps hold no command substitution (an 8 GiB `.claude` outran 600s at ~15
 #      forks a file)
+#   16. a chain segment is admitted as a unit is: a tail or a delete that leaves its dir, a
+#      member outside whole/ and tail/, a tail that is a link, a manifest of another kind —
+#      each refused, named, naught of it laid, naught outside touched
 ######################################################################
 set -u
 
@@ -764,6 +767,76 @@ claim "lay · the per-path steps hold no subshell" bash -c '! grep -qF "\$(" <<<
   "$(declare -f restore_path_crosses_a_link restore_dir_of restore_lay_path restore_top_group restore_dirs_prune_empty)"
 
 ######################################################################
+# 16. a chain segment is untrusted input, as a unit is: each tail, delete, and member it names
+#     lays inside its own dir, or naught of it lays. `~/.claude` rides as a chain alone, so a
+#     planted base under `home=.claude` reaches the restore's chain lay with no tree beside it
+######################################################################
+chkey="grove=grove-1/user=$ME/home=.claude/chain=2026-11-21T0000Z/seg=0000.tar.gz"
+# a planted base: <meta patch, as jq over a valid manifest> <members: rel=content, or rel->link target>
+plant_chain() {
+  local patch="$1" src="$fixture/chain.$RANDOM" kv
+  shift
+  rm -rf "$BUCKET/grove=grove-1/user=$ME/home=.claude"; mkdir -p "$(dirname "$BUCKET/$chkey")"
+  mkdir -p "$src/.grove-backup" "$src/whole/projects" "$src/tail"
+  printf '{"line":1}\n' >"$src/whole/projects/s.jsonl"
+  jq -n --argjson v "$GROVE_BACKUP_CHAIN_VERSION" \
+    "{ version: \$v, kind: \"chain\", chain: \"2026-11-21T0000Z\", seg: 0, tails: {}, deletes: [], cut: [] } | $patch" \
+    >"$src/.grove-backup/meta.json"
+  for kv in "$@"; do
+    if [[ "$kv" == *'->'* ]]; then mkdir -p "$(dirname "$src/${kv%%->*}")"; ln -s "${kv#*->}" "$src/${kv%%->*}"; continue; fi
+    mkdir -p "$(dirname "$src/${kv%%=*}")"; printf '%s\n' "${kv#*=}" >"$src/${kv%%=*}"
+  done
+  tar -czf "$BUCKET/$chkey" -C "$src" .
+}
+# the seat of <case>; its chain dir is <seat>/.claude, so three up is the fixture
+chain_seat() { printf '%s/t16.%s/%s' "$fixture" "$1" "$ME"; }
+chain_restore() { # <case>
+  local seat; seat="$(chain_seat "$1")"; mkdir -p "$seat"
+  ( HOME="$seat"; restore_main --from grove-1 --home .claude ) >"$fixture/out.chain.$1" 2>&1
+}
+chain_refused() { # <case> <why>
+  grep -qF "$2" "$fixture/out.chain.$1" || { sed 's/^/      │ /' "$fixture/out.chain.$1" >&2; return 1; }
+}
+printf 'keep me\n' >"$fixture/keep16.txt"
+
+# the control: a valid base lays, so each refusal below is the admit's, never the harness's
+plant_chain '.'
+chain_restore valid
+claim "chain · a valid base lays its whole file" test -f "$(chain_seat valid)/.claude/projects/s.jsonl"
+
+plant_chain '.tails = { "../../../pwn16.txt": 0 }' 'tail/x=attacker'
+chain_restore tailesc
+claim "chain · a tail that leaves its dir is refused, named" chain_refused tailesc "a tail or a delete it names leaves its dir"
+claim "chain · naught lands outside its dir" test ! -e "$fixture/pwn16.txt"
+claim "chain · naught of that segment is laid" test ! -e "$(chain_seat tailesc)/.claude/projects/s.jsonl"
+claim "chain · a break at the base names no segment before it" bash -c "! grep -q 'seg -' '$fixture/out.chain.tailesc'"
+claim "chain · a chain refused at its base tallies as failed, never as restored" \
+  chain_refused tailesc "1 unit · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed"
+claim "chain · the valid base tallies as restored" \
+  chain_refused valid "1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed"
+
+plant_chain '.deletes = [ "../../../keep16.txt" ]'
+chain_restore delesc
+claim "chain · a delete that leaves its dir is refused, named" chain_refused delesc "a tail or a delete it names leaves its dir"
+claim "chain · the file outside its dir is untouched" test -f "$fixture/keep16.txt"
+
+plant_chain '.' 'evil/authorized_keys=ssh-ed25519 AAAA attacker'
+chain_restore outside
+claim "chain · a member outside whole/ and tail/ is refused, named" chain_refused outside "it holds a member outside whole/ and tail/"
+claim "chain · that member is never laid" test ! -e "$(chain_seat outside)/.claude/evil/authorized_keys"
+
+plant_chain '.tails = { "projects/s.jsonl": 0 }' "tail/projects/s.jsonl->$victim/pwn16"
+chain_restore taillink
+claim "chain · a tail that is a link is refused, named" chain_refused taillink "a tail is a link"
+claim "chain · naught is written through that link" test ! -e "$victim/pwn16"
+
+plant_chain '.kind = "files"'
+chain_restore kind
+claim "chain · a segment whose manifest is no chain's is refused, named" chain_refused kind "its manifest is no chain"
+claim "chain · naught of it is laid" test ! -e "$(chain_seat kind)/.claude/projects/s.jsonl"
+rm -rf "$BUCKET/grove=grove-1/user=$ME/home=.claude"
+
+######################################################################
 # the texts a human reads as each untrusted unit is refused, cut, or laid inert — every byte
 #   snapped, so a drift in a refusal's words reddens here and not only where a grep misses it.
 #   masked: the fixture, the seat, each sha, each date, each scratch dir's random tail
@@ -789,7 +862,10 @@ for case_out in \
   "a commondir under a home unit:out.homecommondir" "a lay through a link, first:out.laylink" \
   "a lay through a link, again:out.laylink2" "a husky hooks path:out.husky" "a credential under a home unit:out.creds" \
   "an unreadable checkout HEAD:out.widget.unreadhead" "an unreadable index:out.widget.unreadindex" \
-  "a files unit of an unread version:out.v99"; do
+  "a files unit of an unread version:out.v99" \
+  "a chain tail that leaves its dir:out.chain.tailesc" "a chain delete that leaves its dir:out.chain.delesc" \
+  "a chain member outside whole/ and tail/:out.chain.outside" "a chain tail that is a link:out.chain.taillink" \
+  "a chain segment of another kind:out.chain.kind"; do
   snap_untrusted+=$'\n'"## ${case_out%%:*}"$'\n'"$(cat "$fixture/${case_out##*:}" 2>/dev/null || echo '（no output was written）')"$'\n'
 done
 snap_untrusted+=$'\n'"## the repo config and hook rows of a planted unit"$'\n'"$rows"$'\n'

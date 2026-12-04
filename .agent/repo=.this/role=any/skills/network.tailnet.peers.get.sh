@@ -11,34 +11,60 @@
 #         📜 2026-11-18, the first hetzner grove: a rebuild left the key
 #         scan at the registry's name silent for 30s
 #
+#         it also names the PATH to each online peer: `direct`, or `relay <region>`.
+#         a relayed peer routes every byte through a tailscale DERP server, so a
+#         slow grove is sorted into "the path" vs "the box" in one read.
+#         --ping adds the measured round trip, which the path alone cannot give
+#
 # usage:
 #   rhx network.tailnet.peers.get                       # every peer
 #   rhx network.tailnet.peers.get --match hetzner       # names that hold a fragment
+#   rhx network.tailnet.peers.get --match hetzner --ping  # plus the round trip, per peer
 #
 # guarantee:
 #   - READ-ONLY: it changes no tailscale state
-#   - the daemon read is bounded by a timeout
-#   - prints names and states only; no tailnet address, no tailnet domain
+#   - the daemon read is bounded by a timeout; each ping too
+#   - prints names, states, paths, and times only; no tailnet address, no tailnet domain
 ######################################################################
 
 set -uo pipefail
 
+# .what = the round trip to one peer, and the path the ping took, with no address
+# .why  = `tailscale ping` prints the peer's ip:port for a direct path; only its kind may print
+__peer_ping() {
+  local name="$1" out last ms via
+  out="$(timeout -k 2 15 tailscale ping -c 3 --timeout 4s "$name" </dev/null 2>&1)"
+  last="$(printf '%s\n' "$out" | grep -E ' in [0-9.]+m?s' | tail -n 1)"
+  [[ -n "$last" ]] || { echo "no pong in 15s"; return 0; }
+  ms="$(printf '%s' "$last" | grep -oE ' in [0-9.]+m?s' | sed 's/ in //')"
+  via="direct"; [[ "$last" == *"DERP("* ]] && via="relay $(printf '%s' "$last" | grep -oE 'DERP\([^)]*\)' | sed 's/DERP(//; s/)//')"
+  echo "$ms via $via"
+}
+
+# .what = does the traveler ask for a ping, and is this peer online? rc 0 = yes
+peer_is_asked_to_ping() { [[ "$1" -eq 1 && "$2" == "1" ]]; }
+
+# .what = how many lines stdin carries
+count_lines() { wc -l; }
+
 main() {
-  local match=""
+  local match="" ping=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --match) match="${2:-}"; shift 2 ;;
+      --ping) ping=1; shift ;;
       --help|-h)
-        echo "🛰️ network.tailnet.peers.get — tailnet peers by short name, online state, last seen"
+        echo "🛰️ network.tailnet.peers.get — tailnet peers by short name, online state, path, last seen"
         echo ""
         echo "usage:"
-        echo "  rhx network.tailnet.peers.get [--match <fragment>]"
+        echo "  rhx network.tailnet.peers.get [--match <fragment>] [--ping]"
         echo ""
         echo "inputs:"
         echo "  --match  keep peers whose short name holds this fragment (default: all)"
+        echo "  --ping   also measure the round trip to each online matched peer (3 pings, 15s cap)"
         echo ""
         echo "example:"
-        echo "  rhx network.tailnet.peers.get --match hetzner"
+        echo "  rhx network.tailnet.peers.get --match hetzner --ping"
         return 0 ;;
       --repo|--role|--skill) shift 2 ;;
       *) echo "✋ ConstraintError: unknown arg: $1" >&2; echo "   fix: rhx network.tailnet.peers.get --help" >&2; return 2 ;;
@@ -58,21 +84,32 @@ main() {
     return 1
   fi
 
-  echo "🛰️ network.tailnet.peers.get${match:+ --match $match}"
+  echo "🛰️ network.tailnet.peers.get${match:+ --match $match}$([[ $ping -eq 1 ]] && echo ' --ping')"
   # the short name is the DNSName's first label: the name a dial resolves
-  printf '%s' "$js" | jq -r --arg m "$match" '
+  # the path: a CurAddr means a direct udp path; none means every byte rides the Relay (a DERP region)
+  local lines
+  lines="$(printf '%s' "$js" | jq -r --arg m "$match" '
     [ .Peer // {} | to_entries[] | .value
       | { name: ((.DNSName // "") | split(".")[0]), online: .Online, seen: ((.LastSeen // "-") | .[0:16]),
-          tags: ((.Tags // []) | join(",")) }
+          tags: ((.Tags // []) | join(",")),
+          path: (if (.CurAddr // "") != "" then "direct" elif (.Relay // "") != "" then "relay " + .Relay else "no path yet" end) }
       | select($m == "" or (.name | contains($m))) ]
-    | sort_by(.name)
-    | if length == 0 then "   └─ no peer matched"
-      else (to_entries | map(
-        (if .key == (length - 1) then "   └─ " else "   ├─ " end)
-        + .value.name + "  " + (if .value.online then "online ✔" else "offline · last seen " + .value.seen end)
-        + (if .value.tags == "" then "" else "  · " + .value.tags end)
-      ) | .[])
-      end'
+    | sort_by(.name) | .[]
+    | [ .name, (if .online then "online ✔ · " + .path else "offline · last seen " + .seen end),
+        (if .tags == "" then "" else "  · " + .tags end), (if .online then "1" else "0" end) ] | @tsv')"
+
+  if [[ -z "$lines" ]]; then echo "   └─ no peer matched"; return 0; fi
+
+  local n i=0 name state tags online glyph
+  n="$(printf '%s\n' "$lines" | count_lines)"
+  while IFS=$'\t' read -r name state tags online; do
+    i=$((i + 1)); glyph="├─"; [[ $i -eq $n ]] && glyph="└─"
+    if peer_is_asked_to_ping "$ping" "$online"; then
+      echo "   $glyph $name  $state$tags  · rtt $(__peer_ping "$name")"
+    else
+      echo "   $glyph $name  $state$tags"
+    fi
+  done <<<"$lines"
 }
 
 main "$@"

@@ -2,6 +2,7 @@
 {
   "at": "<date>T<hh:mm>Z",
   "began": "<date>T<hh:mm>Z",
+  "bytes": <n>,
   "cause": null,
   "failed": 0,
   "failures": [],
@@ -9,8 +10,8 @@
   "grove": "grove-1",
   "last_ok": "<date>T<hh:mm>Z",
   "origin_unchecked": 0,
-  "put": 0,
-  "skipped": 8,
+  "put": 3,
+  "skipped": 5,
   "units": 8,
   "verdict": "ok",
   "version": 1
@@ -20,6 +21,7 @@
 {
   "at": "<date>T<hh:mm>Z",
   "began": "<date>T<hh:mm>Z",
+  "bytes": <n>,
   "cause": "1 of 8 units did not land",
   "failed": 1,
   "failures": [

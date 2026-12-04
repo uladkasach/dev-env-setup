@@ -398,10 +398,10 @@ restore_unit_defuse() {
 
 # .what = does this restore read the version <unit dir>'s manifest names? a refusal is named
 restore_unit_version_is_read() {
-  local version
+  local version reads="${GROVE_BACKUP_UNIT_VERSIONS_READ[*]}"
   version="$(jq -r '.version' "$1/.grove-backup/meta.json" 2>/dev/null)"
   grove_backup_unit_version_is_read "$version" && return 0
-  row "✋ ConstraintError: this unit's manifest is version '${version//[^0-9a-z]/?}'; this restore reads version ${GROVE_BACKUP_UNIT_VERSIONS_READ[*]}"
+  row "✋ ConstraintError: this unit's manifest is version '${version//[^0-9a-z]/?}'; this restore reads version ${reads// / or }"
   row "   └─ a newer agent wrote it: pull this repo, then rerun"
   return 1
 }
@@ -658,7 +658,8 @@ restore_tree_repo_state() {
   if [[ -f "$rs/exclude" && "$mode" == fresh ]]; then
     restore_lay_git_state "$rs" exclude "$cd" info/exclude \
       || { row "💥 MalfunctionError: info/exclude could not be laid"; return 1; }
-  elif [[ -f "$rs/exclude" ]]; then
+  fi
+  if [[ -f "$rs/exclude" && "$mode" != fresh ]]; then
     { mkdir -p "$cd/info" && touch "$cd/info/exclude"; } \
       || { row "💥 MalfunctionError: info/exclude could not be made"; return 1; }
     while IFS= read -r line || [[ -n "$line" ]]; do
@@ -721,6 +722,27 @@ restore_index_drop_uncarried() {
   done < <(g "$wt" ls-files -s -z)
   row "🌙 $(grove_backup_plural "$n" "staged path") of a secret shape left unstaged; its copy never left the dead grove"
 }
+
+# .what = is <path> here at all, as a file, a dir, or a link (a link that dangles included)? rc 0 = yes
+restore_path_is_present() { [[ -e "$1" || -L "$1" ]]; }
+
+# is <key> a member of the associative array named <set>? (a path the chain laid, or named short)
+restore_set_has() { local -n _set="$1"; [[ -n "${_set[$2]:-}" ]]; }
+
+# restore_lay_path answers 3 for a dir on the way that is a link here: kept, never laid through
+restore_rc_is_dir_a_link() { [[ "$1" -eq 3 ]]; }
+
+# the chain laid fewer bytes than a segment's tail starts at: the tail does not fit
+restore_tail_is_short_of() { local laid="$1" start="$2"; [[ "$laid" -lt "$start" ]]; }
+
+# the segment number, as a count (its zero-padded digits read as base 10)
+restore_seg_count() { echo "$((10#$1))"; }
+
+# a segment is a gap when its number is not the one the chain expects next
+restore_seg_is_a_gap() { local seg="$1" expect="$2"; [[ "$(restore_seg_count "$seg")" -ne "$expect" ]]; }
+
+# .what = <name> as a line prints it: each byte that is no printable character shows as `?`, never raw
+restore_as_printable() { printf '%s' "${1//[^[:print:]]/?}"; }
 
 # .what = does <rel> under <root> pass through a symlink on its way? then a write or a
 #   delete at it would land wherever that link points, outside the tree it names
@@ -921,7 +943,8 @@ restore_tree_lay_over() {
     #   naught: the clone's own dir is never removed, and no write lands through a link
     if [[ -d "$live/$rel" && ! -L "$live/$rel" ]]; then
       dirs_kept+=("$rel")
-      if [[ -L "$u/$rel" ]]; then kept+=("$rel (kept: a dir here, the dead tree held a link)"); else kept+=("$rel (kept: a dir here, the dead tree held a file)"); fi
+      [[ -L "$u/$rel" ]] && kept+=("$rel (kept: a dir here, the dead tree held a link)")
+      [[ ! -L "$u/$rel" ]] && kept+=("$rel (kept: a dir here, the dead tree held a file)")
       continue
     fi
     restore_path_crosses_a_link "$live" "$rel" && { kept+=("$rel (kept: its dir here is a link)"); continue; }
@@ -1339,6 +1362,180 @@ restore_files() {
 }
 
 ######################################################################
+# the chain — a tree's conversations, or `~/.claude`, laid after its unit (§3)
+#
+# .the lay, segment by segment, from the base: each `whole` member replaces a file THIS chain
+#   laid, or lands where none sits; each tail appends at its offset onto a file this chain laid;
+#   each delete removes a file this chain laid. a file the box already had is kept, and named
+#
+# 🛑 .why a chain that does not lay whole is never a quiet ✓: a gap, a torn segment, or a
+#   tail whose file is shorter than its offset leaves conversations SHORT. each is named, the
+#   rest lays, and the restore exits 1 once every unit has laid (CHAIN_SHORT)
+######################################################################
+CHAIN_SHORT=0
+
+# .what = where a clone or a worktree lands on this box (as restore_clone and restore_worktree lay it)
+restore_tree_target() {
+  local unit="$1" org repo tree
+  org="$(grove_backup_unit_field "$unit" org)"
+  repo="$(grove_backup_unit_field "$unit" repo)"
+  tree="$(grove_backup_unit_field "$unit" tree)"
+  [[ -n "$INTO" ]] && { printf '%s' "$INTO"; return 0; }
+  [[ "$(grove_backup_unit_kind "$unit")" == clone ]] && { printf '%s/git/%s/%s' "$HOME" "$org" "$repo"; return 0; }
+  printf '%s/git/%s/_worktrees/%s' "$HOME" "$org" "$tree"
+}
+
+# .what = does the prefix have any chain at all? rc 0 = yes — the dead grove ran an agent
+#   that writes chains, so a unit with none came back short
+restore_prefix_has_chains() { awk -F'\t' '$1 ~ /\/chain=[^\/]*\/seg=[0-9]+\.tar\.gz$/ { f = 1; exit } END { exit !f }' "$WORK/keys"; }
+
+# .what = the paths one unpacked segment touches (whole members and tails), NUL-separated
+restore_chain_seg_paths() {
+  local u="$1"
+  [[ -d "$u/whole" ]] && (cd "$u/whole" && find . -mindepth 1 \( -type f -o -type l \) -printf '%P\0')
+  jq -j '(.tails // {}) | keys[] | (., "\u0000")' "$u/.grove-backup/meta.json" 2>/dev/null
+  return 0
+}
+
+######################################################################
+# .what = lay the newest chain of <chain unit> whose base landed into <target>
+# usage: restore_chain <chain unit> <target dir> <label>
+# rc 0 = laid whole · 1 = short or a fault, each named (the caller counts it) · 2 = no chain
+######################################################################
+restore_chain() {
+  local cu="$1" target="$2" label="$3"
+  local line stamp seg key class expect=0 n=0 u rel off len broke="" laid_through=-1 rc i files=0
+  local -A laid=() short=() keptset=()
+  local -a lines=() kept=() cuts=() skipped=()
+  # each kept path is named once, however many segments touch it
+  keep_once() { [[ -n "${keptset[$1]:-}" ]] && return 0; keptset["$1"]=1; kept+=("$1${2:+ ($2)}"); }
+  mapfile -t lines < <(grove_backup_chain_segs "$WORK/keys" "$cu")
+  [[ "${#lines[@]}" -gt 0 ]] || return 2
+  mkdir -p -- "$target" || { row "💥 MalfunctionError: could not make $target"; return 1; }
+
+  # past a break: read what a later segment touched, so each short file is named; a file a later
+  #   segment deletes is no longer owed, so it is never named short
+  past_break() {
+    restore_fetch "$1" STANDARD "$WORK/chain.tar.gz" >/dev/null 2>&1 || return 0
+    u="$(restore_unpack "$WORK/chain.tar.gz" 2>/dev/null)" || return 0
+    while IFS= read -r -d '' rel; do short["$rel"]="short: last laid at seg $(printf '%04d' "$laid_through")"; done \
+      < <(restore_chain_seg_paths "$u")
+    while IFS= read -r -d '' rel; do unset 'short[$rel]'; done \
+      < <(jq -j '(.deletes // [])[] | (., "\u0000")' "$u/.grove-backup/meta.json" 2>/dev/null)
+    grove_backup_scratch_clear "$u" "$WORK/chain.tar.gz"
+  }
+
+  for line in "${lines[@]}"; do
+    IFS=$'\t' read -r stamp seg key <<<"$line"
+    n=$((n + 1))
+    if [[ -n "$broke" ]]; then past_break "$key"; continue; fi
+    if restore_seg_is_a_gap "$seg" "$expect"; then
+      broke="seg $(printf '%04d' "$expect") is absent"
+      # this segment is past the gap: name what it touched too
+      past_break "$key"
+      continue
+    fi
+    class="$(awk -F'\t' -v k="$key" '$1 == k { print $3; exit }' "$WORK/keys")"
+    restore_fetch "$key" "${class:-STANDARD}" "$WORK/chain.tar.gz"; rc=$?
+    [[ "$rc" -eq 0 ]] || { broke="seg $seg could not be read"; continue; }
+    u="$(restore_unpack "$WORK/chain.tar.gz")" || { broke="seg $seg will not unpack (a torn object)"; continue; }
+    grove_backup_unit_admit "$u" chain || { broke="seg $seg names what no pass writes ($GROVE_BACKUP_UNIT_WHY); naught of it laid"; continue; }
+    restore_unit_defuse "$u" || { broke="seg $seg could not be laid inert"; continue; }
+
+    # whole members
+    while IFS= read -r -d '' rel; do
+      if grove_backup_name_is_secret_shaped "$rel"; then skipped+=("$rel"); continue; fi
+      if ! restore_set_has laid "$rel" && restore_path_is_present "$target/$rel"; then keep_once "$rel"; continue; fi
+      restore_set_has laid "$rel" && rm -f -- "$target/$rel"
+      restore_lay_path "$u/whole" "$target" "$rel"; rc=$?
+      restore_rc_is_dir_a_link "$rc" && { keep_once "$rel" "its dir here is a link"; continue; }
+      [[ "$rc" -eq 0 ]] || { short["$rel"]="could not be laid"; continue; }
+      laid["$rel"]=1
+      unset 'short[$rel]'
+    done < <([[ -d "$u/whole" ]] && cd "$u/whole" && find . -mindepth 1 \( -type f -o -type l \) -printf '%P\0' | sort -z)
+
+    # tails, each onto a file this chain laid, at its offset
+    while IFS=$'\t' read -r -d '' off rel; do
+      restore_set_has short "$rel" && continue
+      if ! restore_set_has laid "$rel"; then
+        # a tail onto this box's own copy: the copy is kept whole, never appended to
+        restore_path_is_present "$target/$rel" && { keep_once "$rel"; continue; }
+        short["$rel"]="seg $seg names a tail for a file the chain never laid"
+        continue
+      fi
+      len="$(stat -c %s -- "$target/$rel" 2>/dev/null || echo 0)"
+      if restore_tail_is_short_of "$len" "$off"; then
+        short["$rel"]="seg $seg expects $off bytes, the chain laid $len"
+        [[ "$(restore_seg_count "$seg")" -gt 0 ]] && short["$rel"]+="; laid through seg $(printf '%04d' $(( $(restore_seg_count "$seg") - 1 )))"
+        continue
+      fi
+      restore_path_crosses_a_link "$target" "$rel" && { short["$rel"]="its dir here is a link"; continue; }
+      { truncate -s "$off" -- "$target/$rel" && cat -- "$u/tail/$rel" >>"$target/$rel"; } \
+        || short["$rel"]="its tail could not be appended"
+    done < <(jq -j '(.tails // {}) | to_entries[] | "\(.value)\t\(.key)\u0000"' "$u/.grove-backup/meta.json")
+
+    # deletes, of a file this chain laid alone
+    while IFS= read -r -d '' rel; do
+      restore_set_has laid "$rel" || continue
+      rm -f -- "$target/$rel"
+      unset 'laid[$rel]'
+      restore_dirs_prune_empty "$target" "$rel"
+    done < <(jq -j '(.deletes // [])[] | (., "\u0000")' "$u/.grove-backup/meta.json")
+
+    mapfile -t -O "${#cuts[@]}" cuts < <(jq -r '(.cut // [])[] | strings' "$u/.grove-backup/meta.json" | tr -c '[:print:]\n' '?')
+    laid_through="$(restore_seg_count "$seg")"
+    expect=$((expect + 1))
+    grove_backup_scratch_clear "$u" "$WORK/chain.tar.gz"
+  done
+
+  files="${#laid[@]}"
+  local whole=0
+  [[ -z "$broke" && "${#short[@]}" -eq 0 ]] && whole=1
+  # naught laid: every file the chain names is already here, kept and named below
+  [[ "$whole" -eq 1 && "$files" -eq 0 ]] && row "= $label · chain $stamp · base + $(( n - 1 )) segments · naught laid"
+  [[ "$whole" -eq 1 && "$files" -gt 0 ]] && row "+ $label · chain $stamp · base + $(( n - 1 )) segments · $(grove_backup_plural "$files" file)"
+  if [[ "$whole" -eq 0 ]]; then
+    # a break at the base lays naught of the chain: no segment came before it to name
+    [[ -n "$broke" && "$laid_through" -ge 0 ]] && row "💥 MalfunctionError: $label · chain $stamp · $broke; laid through seg $(printf '%04d' "$laid_through")"
+    [[ -n "$broke" && "$laid_through" -lt 0 ]] && row "💥 MalfunctionError: $label · chain $stamp · $broke"
+    [[ -z "$broke" ]] && row "💥 MalfunctionError: $label · chain $stamp · $(grove_backup_plural "${#short[@]}" file) came back short"
+    local -a shortlist=()
+    mapfile -t shortlist < <(printf '%s\n' "${!short[@]}" | sed '/^$/d' | sort)
+    for i in "${!shortlist[@]}"; do
+      [[ "$i" -ge 8 ]] && { row "   └─ … and $(( ${#shortlist[@]} - 8 )) more"; break; }
+      rel="${shortlist[$i]}"
+      row "   $(grove_backup_tree_glyph "$i" "$(( ${#shortlist[@]} > 9 ? 9 : ${#shortlist[@]} ))") $(restore_as_printable "$rel")  (${short[$rel]})"
+    done
+  fi
+  for i in "${!kept[@]}"; do
+    [[ "$i" -ge 8 ]] && { row "= … and $(( ${#kept[@]} - 8 )) more, each kept as this box has it"; break; }
+    row "= $label/$(restore_as_printable "${kept[$i]}") (kept: this box's copy)"
+  done
+  for rel in "${skipped[@]}"; do row "🌙 $label/$(restore_as_printable "$rel") not laid: a backup never carries a credential, so this copy is no backup's"; done
+  if [[ "${#cuts[@]}" -gt 0 ]]; then
+    row "🌙 $(grove_backup_plural "${#cuts[@]}" file) of $label cut as a credential never left $FROM; re-derive each here"
+  fi
+  [[ -z "$broke" && "${#short[@]}" -eq 0 ]] && return 0
+  return 1
+}
+
+# .what = after a tree lays: lay its chain, or name its conversations absent where one was owed
+# .why a v2 unit carries its conversations inside it, so it owes no chain (r2); a v3 unit owes
+#   one only where its manifest says a conversation dir rode beside it (`chain`). a manifest
+#   that says naught owes one: an unknown is never read as "none was owed"
+restore_tree_chain() {
+  local unit="$1" version="$2" owed="$3" rc
+  restore_chain "$unit/actors" "$(restore_tree_target "$unit")/$GROVE_BACKUP_CHAIN_DIR_REL" "$GROVE_BACKUP_CHAIN_DIR_REL"
+  rc=$?
+  [[ "$rc" -eq 0 ]] && return 0
+  [[ "$rc" -eq 1 ]] && { CHAIN_SHORT=$((CHAIN_SHORT + 1)); return 0; }
+  [[ "$version" == 3 ]] || return 0
+  [[ "$owed" == false ]] && return 0
+  row "💥 MalfunctionError: $GROVE_BACKUP_CHAIN_DIR_REL · its conversations rode in no chain; the tree laid without them"
+  CHAIN_SHORT=$((CHAIN_SHORT + 1))
+}
+
+######################################################################
 # the ask — its shape, read from the parsed flags (FROM ALL OF TREE SETASIDE ORPHAN HOME_ARG INTO)
 ######################################################################
 
@@ -1382,6 +1579,62 @@ restore_reach_refuse() {
     exit 1
   fi
   constraint "cannot reach the backup bucket · $GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"
+}
+
+######################################################################
+# lay one unit by its shape; echo naught, return its outcome (an early return per shape)
+#
+# a conversation that came back short bumps CHAIN_SHORT, which restore_main reads
+######################################################################
+restore_unit_after_tree() {
+  local unit="$1" version owed
+  case "$(grove_backup_unit_kind "$unit")" in
+    clone|worktree)
+      version="" owed=""
+      if [[ -n "$UNIT_DIR" && -f "$UNIT_DIR/.grove-backup/meta.json" ]]; then
+        version="$(jq -r '.version // ""' "$UNIT_DIR/.grove-backup/meta.json")"
+        owed="$(jq -r 'if .chain == false then "false" else "" end' "$UNIT_DIR/.grove-backup/meta.json")"
+      fi
+      restore_tree_chain "$unit" "$version" "$owed" ;;
+    home)
+      # a home that rides as a chain, from a grove whose agent wrote chains, with none of
+      #   its own: what laid is a pre-upgrade copy, and its conversations are short (r13)
+      grove_backup_unit_rides_as_chain "$unit" || return 0
+      restore_prefix_has_chains || return 0
+      row "💥 MalfunctionError: ~/$(grove_backup_unit_field "$unit" home) · rode in no chain; laid only what a pre-upgrade unit carried"
+      CHAIN_SHORT=$((CHAIN_SHORT + 1)) ;;
+  esac
+}
+
+restore_unit_dispatch() {
+  local unit="$1" key="$2" class="$3" rc
+
+  # a pass never writes such a key, so naught of it is laid: a box other than $FROM put it
+  grove_backup_unit_is_valid "$unit" || {
+    restore_unit_refuse_foreign "its id is outside every shape a backup writes"
+    return $?
+  }
+
+  # `~/.claude`: its chain is its whole restore, with no tree to lay first (r12, r13)
+  grove_backup_unit_rides_as_chain "$unit" && [[ -n "$(grove_backup_chain_segs "$WORK/keys" "$unit")" ]] && {
+    restore_chain "$unit" "${INTO:-$(restore_files_target "$unit")}" "~/$(grove_backup_unit_field "$unit" home)"
+    rc=$?
+    [[ "$rc" -eq 1 ]] && CHAIN_SHORT=$((CHAIN_SHORT + 1))
+    [[ "$rc" -eq 0 ]] && row "🌙 the brain login never left $FROM; log in here: rhx brains.auth.set"
+    # the chain IS this unit: a chain that came back short tallies as failed, never as restored
+    [[ "$rc" -eq 0 ]] && rc="$UNIT_LANDED"
+    return "$rc"
+  }
+
+  case "$(grove_backup_unit_kind "$unit")" in
+    clone)    restore_clone "$unit" "$key" "$class" ;;
+    worktree) restore_worktree "$unit" "$key" "$class" ;;
+    home|orphan|setaside) restore_files "$unit" "$key" "$class" ;;
+  esac
+  rc=$?
+  # a tree's conversations lay after it, from its chain (§3)
+  [[ "$rc" -eq "$UNIT_LANDED" || "$rc" -eq "$UNIT_KEPT" ]] && restore_unit_after_tree "$unit"
+  return "$rc"
 }
 
 ######################################################################
@@ -1458,9 +1711,9 @@ restore_main() {
   [[ "$rc" -eq 0 ]] || { GROVE_BACKUP_CAUSE="the list failed"; GROVE_BACKUP_FIX="$GROVE_BACKUP_AWS_ERR"; restore_reach_refuse; }
   [[ -s "$WORK/keys" ]] || constraint "no backups under grove=$FROM" "list the groves the bucket holds: rhx grove.backup.get --list"
 
-  # each unit's latest object: "unit<TAB>key<TAB>class"
+  # each unit's latest object: "unit<TAB>key<TAB>class" — `~/.claude` too, by its chain (§3)
   local key class
-  grove_backup_units_latest <"$WORK/keys" >"$WORK/latest"
+  grove_backup_units_listed <"$WORK/keys" >"$WORK/latest"
 
   # the targets, in lay order (grove_backup_unit_rank): a worktree finds its clone laid
   local -a targets=()
@@ -1479,7 +1732,9 @@ restore_main() {
     grove_backup_unit_is_valid "$unit" \
       || constraint "that names no unit a backup writes: each name is plain, never . or .., never _worktrees or _setaside" \
            "see what $FROM holds: rhx grove.backup.get --from $FROM --list"
-    restore_unit_assert_held "$unit"
+    # a unit that rides as a chain alone is named by its chain, never by a unit object
+    grove_backup_unit_rides_as_chain "$unit" && [[ -n "$(grove_backup_chain_segs "$WORK/keys" "$unit")" ]] \
+      || restore_unit_assert_held "$unit"
     targets=("$unit")
   fi
 
@@ -1487,32 +1742,38 @@ restore_main() {
   echo "🐢 lets carry $FROM's work home..."
   echo ""
   echo "🗄️ grove.backup.restore $ask"
-  local day outcome
+  local day outcome version owed
   local -A tally=([landed]=0 [kept]=0 [waits]=0 [refused]=0 [failed]=0)
+  CHAIN_SHORT=0
+  local short_before=0
   for unit in "${targets[@]}"; do
     key="$(grove_backup_units_latest_field "$WORK/latest" "$unit" key)"
     class="$(grove_backup_units_latest_field "$WORK/latest" "$unit" class)"
     day="$(grove_backup_key_day "$key")"
+    UNIT_DIR=""
     # printed from a key any box may have written, so a byte outside a key's charset prints as `?`
-    echo "   ├─ $(grove_backup_unit_without_seat "$unit" | tr -c '[:alnum:]._@+=/-' '?') · ${day//[^0-9-]/?} · ${class//[^A-Z_]/?}"
-    if ! grove_backup_unit_is_valid "$unit"; then
-      # a pass never writes such a key, so naught of it is laid: a box other than $FROM put it
-      restore_unit_refuse_foreign "its id is outside every shape a backup writes"; rc=$?
+    if [[ -n "$key" ]]; then
+      echo "   ├─ $(grove_backup_unit_without_seat "$unit" | tr -c '[:alnum:]._@+=/-' '?') · ${day//[^0-9-]/?} · ${class//[^A-Z_]/?}"
     else
-      case "$(grove_backup_unit_kind "$unit")" in
-        clone)    restore_clone "$unit" "$key" "$class" ;;
-        worktree) restore_worktree "$unit" "$key" "$class" ;;
-        home|orphan|setaside) restore_files "$unit" "$key" "$class" ;;
-      esac
-      rc=$?
+      echo "   ├─ $(grove_backup_unit_without_seat "$unit" | tr -c '[:alnum:]._@+=/-' '?') · chain"
     fi
+    restore_unit_dispatch "$unit" "$key" "$class"
+    rc=$?
     rows_flush
     grove_backup_scratch_clear "$WORK"/unit.* "$WORK/obj.tar.gz"
     outcome="$(restore_outcome_of_rc "$rc")"
+    # a unit whose conversation came back short did not land whole: it tallies failed, as the exit says
+    [[ "$outcome" == landed && "$CHAIN_SHORT" -gt "$short_before" ]] && outcome=failed
+    short_before="$CHAIN_SHORT"
     tally[$outcome]=$(( tally[$outcome] + 1 ))
   done
 
   echo "   └─ $(grove_backup_plural "${#targets[@]}" unit) · ${tally[landed]} restored · ${tally[kept]} already here · ${tally[waits]} await a thaw · ${tally[refused]} refused · ${tally[failed]} failed"
+  # a conversation that came back short is a loss, named above: never a quiet exit 0 (case=3)
+  if [[ "$CHAIN_SHORT" -gt 0 ]]; then
+    echo "💥 MalfunctionError: restore · $(grove_backup_plural "$CHAIN_SHORT" "conversation dir") came back short · each named above"
+    return 1
+  fi
   [[ "${tally[failed]}" -gt 0 ]] && return 1
   [[ "${tally[refused]}" -gt 0 ]] && return 2
   return 0

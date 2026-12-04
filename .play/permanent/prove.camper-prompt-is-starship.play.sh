@@ -23,7 +23,7 @@ fi
 
 failed=0
 held() { echo "   • $1 ✔"; }
-miss() { echo "   ✋ ConstraintError: $1"; failed=1; }
+miss() { echo "   💥 MalfunctionError: $1"; failed=1; }
 
 echo "🔬 prove.camper-prompt-is-starship"
 
@@ -73,5 +73,5 @@ done
 #   play's shell has none, so such a read reports the no-tty default on every box
 
 [[ "$failed" -eq 0 ]] && { echo "   └─ a new camper terminal shows starship ✔"; exit 0; }
-echo "   └─ ✋ ConstraintError: a new camper terminal does not show starship — each ✋ above is a cause"
+echo "   └─ 💥 MalfunctionError: a new camper terminal does not show starship — each 💥 above is a cause"
 exit 1

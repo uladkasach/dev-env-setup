@@ -95,15 +95,23 @@ grove_backup_files_kb() {
 # .what = the tree unit format: its version, and the git dir entries its checkout carries
 # .why declared ONCE, here: the pack writes them and grove.backup.restore reads them,
 #   and both source this file — so the writer and the reader can never drift apart
-GROVE_BACKUP_UNIT_VERSION=2
+# .what v3 = a tree unit carries no untracked or ignored path under `.agent/.actors`: the clones'
+#   conversations ride in the tree's own chain (GROVE_BACKUP_CHAIN_DIR_REL), so an append never
+#   repacks the tree. a path git TRACKS there is work, and stays in the unit (F8)
+GROVE_BACKUP_UNIT_VERSION=3
 GROVE_BACKUP_UNIT_GIT_STATE=(HEAD index ORIG_HEAD MERGE_HEAD MERGE_MSG CHERRY_PICK_HEAD rebase-merge rebase-apply)
+
+# .what = the dir of a tree whose untracked paths ride in a chain, apart from the tree unit
+# .why declared once: the pack cuts it, the change checks prune it, the chain reads it, and the
+#   restore lays it — four readers of one fact
+GROVE_BACKUP_CHAIN_DIR_REL=.agent/.actors
 
 # 🛑 .what = every unit version this restore reads — the version a pass writes, and each before it
 # .why an object never expires, and a dead grove's agent can never be upgraded: the objects
 #   it wrote are all a restore will ever get. so a version bump ADDS a version here and keeps
 #   every prior reader, and each version holds a golden object the round trip restores
 #   (`prove.grove-backup-round-trip.golden/`) — a reader that drops one turns that play red
-GROVE_BACKUP_UNIT_VERSIONS_READ=(2)
+GROVE_BACKUP_UNIT_VERSIONS_READ=(2 3)
 
 # .what = one hash of every rule that decides what a pack carries: the unit version, the
 #   scope excludes, the rebuilt dirs, and both credential cuts
@@ -125,6 +133,21 @@ grove_backup_pack_rules_digest() {
     printf '%s\0' -- "$GROVE_BACKUP_UNIT_VERSION" "${GROVE_BACKUP_SCOPE_EXCLUDE[@]}" -- "${GROVE_BACKUP_REBUILT_DIRS[@]}" \
       -- "${GROVE_BACKUP_SECRET_SHAPES[@]}" -- "$GROVE_BACKUP_SECRET_CONTENT" -- "${GROVE_BACKUP_UNIT_GIT_STATE[@]}" --
   } | sha256sum | cut -c1-16
+}
+
+# .what = did the pack rules move since this box's last pass? rc 0 = yes. it records <digest>
+#   in <dir> (the agent's own dir) as it reads, so a pass cut short and resumed names the
+#   move once
+# .why the first pass under new rules repacks every unit and lays every chain's base: hours,
+#   where a steady pass takes minutes. a commander who reads the journal sees why at its top
+# .note a box with no landed pass has no prior rules, so its first pass is no move. a box
+#   whose agent landed passes before this record existed ran under other rules
+grove_backup_pack_rules_moved() {
+  local dir="$1" digest="$2" prior=""
+  [[ -f "$dir/rules.digest" ]] && prior="$(cat -- "$dir/rules.digest")"
+  printf '%s\n' "$digest" >"$dir/rules.digest.tmp" && mv -f -- "$dir/rules.digest.tmp" "$dir/rules.digest"
+  [[ -n "$prior" ]] && { [[ "$prior" != "$digest" ]]; return; }
+  [[ -n "$(jq -r '.last_ok // empty' "$dir/status.json" 2>/dev/null)" ]]
 }
 
 # .what = does this restore read unit version <v>? rc 0 = yes
@@ -318,8 +341,8 @@ grove_backup_unit_manifest_is_valid() {
   return 0
 }
 
-# 🛑 .what = the ONE admit: does an unpacked unit of <class> (tree | files) hold only what a
-#   pass writes? rc 0 = yes; else rc 1 and GROVE_BACKUP_UNIT_WHY names the first fault
+# 🛑 .what = the ONE admit: does an unpacked unit of <class> (tree | files | chain) contain only
+#   what a pass writes? rc 0 = yes; else rc 1 and GROVE_BACKUP_UNIT_WHY names the first fault
 # .why the reader calls it on what it fetched, and the writer calls it on what it is about
 #   to put — its own tar, unpacked — so both ask one question of one set. a writer check of
 #   any other set (a file list whose dirs stand for their members, a path joined by hand)
@@ -327,6 +350,7 @@ grove_backup_unit_manifest_is_valid() {
 grove_backup_unit_admit() {
   local u="$1" class="$2" rel
   [[ "$class" == tree ]] && { grove_backup_unit_manifest_is_valid "$u"; return; }
+  [[ "$class" == chain ]] && { grove_backup_chain_admit "$u"; return; }
   [[ -d "$u" ]] || { GROVE_BACKUP_UNIT_WHY="it did not unpack"; return 1; }
   grove_backup_unit_members_are_plain "$u/.grove-backup" || return 1
   while IFS= read -r -d '' rel; do
@@ -541,7 +565,7 @@ grove_backup_decl_read() {
 grove_backup_aws() {
   local verb="$1" out="$2" errf rc
   shift 2
-  errf="$(mktemp)"
+  errf="$(mktemp)" || { GROVE_BACKUP_AWS_ERR="💥 MalfunctionError: mktemp failed, so aws's words could not be kept (check TMPDIR and the disk)"; return 1; }
   # -k: a bare timeout only asks; a TERM-deaf aws would hold the call past its bound
   timeout -k 30 "$GROVE_BACKUP_AWS_TIMEOUT_SECS" aws "$@" >"$out" 2>"$errf" </dev/null
   rc=$?
@@ -792,6 +816,12 @@ grove_backup_key_unit() {
   printf '%s' "${key%/date=*}"
 }
 
+# .what = the chain unit id of each segment key in <keys file> (its first field): drop `grove=<slug>/`
+#   and `/chain=…/seg=NNNN.tar.gz`; a key that is no segment prints naught
+grove_backup_chain_units_of_keys() {
+  awk -F'\t' '{ k = $1; sub(/^grove=[^\/]*\//, "", k); if (k ~ /\/chain=[^\/]*\/seg=[0-9]+\.tar\.gz$/) { sub(/\/chain=.*$/, "", k); print k } }' "$1"
+}
+
 # clone | worktree | orphan | setaside | home, from a unit id
 grove_backup_unit_kind() {
   local unit="$1" repo tree
@@ -829,9 +859,15 @@ grove_backup_cause_is_transient() {
   [[ "${GROVE_BACKUP_CAUSE:-}" == "aws unreachable" || "${GROVE_BACKUP_CAUSE:-}" == "the list failed" ]]
 }
 
-# the day a key's unit last changed: its `date=` value
+# the day a key's unit last changed: its `date=` value; for a chain segment, its chain's day
 grove_backup_key_day() {
-  local day="${1##*/date=}"
+  local day
+  if grove_backup_key_is_chain "$1"; then
+    day="${1##*/chain=}"
+    printf '%s' "${day%%T*}"
+    return 0
+  fi
+  day="${1##*/date=}"
   printf '%s' "${day%.tar.gz}"
 }
 
@@ -853,13 +889,40 @@ grove_backup_unit_rank() {
 # 🛑 .why latest is the object the bucket RECEIVED last (its lastmod, which s3 stamps), never
 #   the key text a writer chose: a key dated ahead (a wrong clock, another writer) would
 #   win forever by text, and a restore would read it over every newer put. the key breaks a tie
+# .why a chain segment is no unit: its key has no `/date=`, and read as one, each segment
+#   would list as a unit of its own (grove_backup_chain_segs reads chains)
 grove_backup_units_latest() {
   local key lastmod class
   while IFS=$'\t' read -r key lastmod class; do
+    grove_backup_key_is_chain "$key" && continue
     printf '%s\t%s\t%s\t%s\n' "$(grove_backup_key_unit "$key")" "$lastmod" "$key" "${class:-STANDARD}"
   done | LC_ALL=C sort -t$'\t' -k1,1 -k2,2 -k3,3 \
     | awk -F'\t' '{ latest[$1] = $1 "\t" $3 "\t" $4 } END { for (u in latest) print latest[u] }' \
     | sort -t$'\t' -k1,1
+}
+
+# .what = every unit a human may restore, from list lines on stdin: each unit's latest object
+#   (grove_backup_units_latest), plus each unit that rides as a chain alone (`~/.claude`), its
+#   key the last segment of its newest chain whose base landed
+#   out: "unit<TAB>key<TAB>class", sorted by unit
+# .why one list for `get` and the restore alike: a unit with no unit object still lists, and
+#   `--all` lays it in its rank; a tree's own chain never lists apart from its tree
+grove_backup_units_listed() {
+  local tmp cu last
+  tmp="$(mktemp)" || return 1
+  cat >"$tmp"
+  {
+    grove_backup_units_latest <"$tmp"
+    grove_backup_chain_units_of_keys "$tmp" \
+      | sort -u | while IFS= read -r cu; do
+          grove_backup_unit_rides_as_chain "$cu" || continue
+          last="$(grove_backup_chain_segs "$tmp" "$cu" | tail -n 1)"
+          [[ -n "$last" ]] || continue
+          printf '%s\t%s\t%s\n' "$cu" "$(cut -f3 <<<"$last")" \
+            "$(awk -F'\t' -v k="$(cut -f3 <<<"$last")" '$1 == k { print ($3 == "" ? "STANDARD" : $3); exit }' "$tmp")"
+        done
+  } | sort -t$'\t' -k1,1
+  rm -f "$tmp"
 }
 
 # .what = one field of one unit's row in a units_latest file: key or class
@@ -1210,12 +1273,15 @@ grove_backup_pack_excludes() {
 # .why each is printed with every odd byte as `?`: the raw name would break the line a human reads
 ######################################################################
 grove_backup_unlayable_cuts() {
-  local path="$1" label="$2" rel
+  local path="$1" label="$2" rel odd
+  # a tab splits a tab-separated record, so a name with one is as unlayable as a name with a newline
   (cd "$path" && find . -mindepth 1 \( -path ./.git -o -name node_modules \) -prune \
-    -o -name $'*\n*' -prune -printf '%P\0' 2>/dev/null) \
+    -o \( -name $'*\n*' -o -name $'*\t*' \) -prune -printf '%P\0' 2>/dev/null) \
     | while IFS= read -r -d '' rel; do
         printf '%s\0' "$rel"
-        echo "   ⚠️ $label · '$(printf '%s' "$rel" | tr '\n' '?' | tr -c '[:print:]' '?')' has a newline in its name; a restore cannot lay it, so it does not ride" >&2
+        odd="a newline"
+        [[ "$rel" != *$'\n'* ]] && odd="a tab"
+        echo "   ⚠️ $label · '$(printf '%s' "$rel" | tr '\n' '?' | tr -c '[:print:]' '?')' has $odd in its name; it cannot be laid back whole, so it does not ride" >&2
       done
 }
 
@@ -1263,30 +1329,38 @@ grove_backup_tree_fingerprint() {
     stat -c '%n %s %.9Y' "$gd/index" "$gd/logs/HEAD" "$gd/ORIG_HEAD" "$gd/MERGE_HEAD" "$gd/CHERRY_PICK_HEAD" 2>/dev/null
     ls -d "$gd/rebase-merge" "$gd/rebase-apply" 2>/dev/null
     [[ -n "$cd" ]] && stat -c '%n %s %.9Y' "$cd/config" "$cd/info/exclude" "$cd/hooks" "$cd/hooks"/* 2>/dev/null
+    # each TRACKED path under the chain dir that differs from HEAD: the change check prunes that
+    #   dir, so its edit must move the fingerprint, or it would ride in no object (F8)
+    grove_backup_git "$path" diff -z --name-only --no-renames HEAD -- "$GROVE_BACKUP_CHAIN_DIR_REL" 2>/dev/null \
+      | (cd "$path" && xargs -0 -r stat -c '%n %s %.9Z' 2>/dev/null)
   } | sha256sum | cut -d' ' -f1
 }
 
 # .what = did any file or dir under <path> change since <stamp> was written?
+# usage: grove_backup_unit_moved_since <path> <stamp> [tree|files]
 # rc 0 = it moved · 1 = it is quiet
 # .why ctime, never mtime: ctime moves on every content change, rename, and
 #   delete (a delete moves its dir), and no tool can set it back
-# .why the top `.git` is pruned: the fingerprint above reads its git state; each dir the pack
-#   never carries is pruned too, so a rebuild never repacks (grove_backup_prune_args)
+# .why the top `.git` is pruned: the fingerprint above reads its refs and index; each dir the
+#   pack never carries is pruned too, so a rebuild never repacks (grove_backup_prune_args)
+# .why a tree's chain dir is pruned: its conversations ride in a chain, so an append there
+#   must never repack the tree (v3)
 grove_backup_unit_moved_since() {
-  local path="$1" stamp="$2"
+  local path="$1" stamp="$2" class="${3:-}"
   local -a prune
   [[ -f "$stamp" ]] || return 0
-  mapfile -d '' -t prune < <(grove_backup_prune_args "$path")
+  mapfile -d '' -t prune < <(grove_backup_prune_args "$path" "$class")
   [[ -n "$(find "$path" "${prune[@]}" -cnewer "$stamp" -print -quit 2>/dev/null)" ]]
 }
 
-# .what = did a pack read a still unit? rc 0 = settled · 1 = a file moved under it
+# .what = did a pack read a still tree? rc 0 = settled · 1 = a file moved under it
 # .why a `.jsonl` is skipped: a live conversation appends as a matter of course,
 #   and it lands as a whole prefix of itself
+# .why the chain dir is pruned: the tree unit no longer carries what moves there
 grove_backup_pack_settled() {
   local path="$1" stamp="$2"
   local -a prune
-  mapfile -d '' -t prune < <(grove_backup_prune_args "$path")
+  mapfile -d '' -t prune < <(grove_backup_prune_args "$path" tree)
   [[ -z "$(find "$path" "${prune[@]}" \( -type f -o -type l \) ! -name '*.jsonl' -cnewer "$stamp" -print -quit 2>/dev/null)" ]]
 }
 
@@ -1339,7 +1413,9 @@ grove_backup_mark_set() {
 #   .grove-backup/repo/             branch + remote config (urls cleaned), info/exclude, edited hooks
 #   .grove-backup/staged/<path>     the index's copy of each staged file
 #   .grove-backup/meta.json         { version, kind, head_sha, head_ref, origin, origin_checked,
-#                                     deletes, staged, point_in_time }
+#                                     deletes, staged, cut, chain, point_in_time }
+#                                   chain (v3) = whether a conversation dir rode beside the tree,
+#                                     so a restore owes its chain only where one was owed
 #   <path>                          each file that differs from HEAD, untracked, or ignored and kept
 #
 # .why a plain pack and never a `git bundle`: a bundle refuses to exist when
@@ -1437,11 +1513,38 @@ grove_backup_tree_rebuilt_dirs() {
 # .why only the TOP `.git`: a nested repo rides in the tar whole, and the fingerprint never
 #   reads it, so a commit there moves only `sub/.git/**`. pruned too, that commit would ride
 #   in no object. a nested `.git` that churns costs a repack, never a lost commit
+# .why the chain dir is pruned for a TREE alone (class `tree`): a files unit (an orphan) still
+#   carries its `.agent/.actors` inside it, so a move there must still repack it
 grove_backup_prune_args() {
-  local path="$1" rel
+  local path="$1" class="${2:-}" rel
   printf '%s\0' '(' -path "$path/.git" -o -name node_modules
+  [[ "$class" == tree ]] && printf '%s\0' -o -path "$path/$GROVE_BACKUP_CHAIN_DIR_REL"
   while IFS= read -r -d '' rel; do printf '%s\0' -o -path "$path/$rel"; done < <(grove_backup_tree_rebuilt_dirs "$path")
   printf '%s\0' ')' -prune -o
+}
+
+######################################################################
+# .what = NUL-separated tree-relative paths on stdin, less each untracked path under the
+#   chain dir → NUL-separated on stdout
+#
+# .why a list of what git does not track may name the chain dir itself, a path inside it, or
+#   an ancestor that git collapsed whole (`.agent/` when no file in it is tracked). the first
+#   two are dropped; an ancestor is opened one level and each child asked again, so the rest
+#   of `.agent/` still rides and the chain dir does not
+# .note feed it ONLY untracked and ignored lists: a tracked path under the chain dir that
+#   differs from HEAD is work, and rides in the tree unit (F8)
+######################################################################
+grove_backup_rels_cut_chain_dir() {
+  local path="$1" rel a="$GROVE_BACKUP_CHAIN_DIR_REL"
+  while IFS= read -r -d '' rel; do
+    rel="${rel%/}"
+    [[ "$rel" == "$a" || "$rel" == "$a"/* ]] && continue
+    if [[ "$a" == "$rel"/* && -d "$path/$rel" && ! -L "$path/$rel" ]]; then
+      (cd "$path" && find "$rel" -mindepth 1 -maxdepth 1 -print0 2>/dev/null) | grove_backup_rels_cut_chain_dir "$path"
+      continue
+    fi
+    printf '%s\0' "$rel"
+  done
 }
 
 # .what = the tree-relative paths a unit carries, NUL-separated, into $2
@@ -1449,19 +1552,17 @@ grove_backup_tree_files() {
   local path="$1" out="$2" has_head="$3" rel flag
   {
     # what differs from HEAD, staged or not (a delete is listed, then dropped below)
-    if [[ "$has_head" == yes ]]; then
-      grove_backup_git "$path" diff -z --name-only --no-renames HEAD
-    else
-      grove_backup_git "$path" ls-files -z --cached
-    fi
-    # what git does not track, and does not ignore
-    grove_backup_git "$path" ls-files -z --others --exclude-standard --directory --no-empty-directory
-    # what git ignores — kept, but for the dirs a build or an install rebuilds
+    [[ "$has_head" == yes ]] && grove_backup_git "$path" diff -z --name-only --no-renames HEAD
+    [[ "$has_head" != yes ]] && grove_backup_git "$path" ls-files -z --cached
+    # what git does not track, and does not ignore — less the chain dir, whose paths ride in a chain
+    grove_backup_git "$path" ls-files -z --others --exclude-standard --directory --no-empty-directory \
+      | grove_backup_rels_cut_chain_dir "$path"
+    # what git ignores — kept, but for the dirs a build or an install rebuilds, and the chain dir
     grove_backup_git "$path" ls-files -z --others --ignored --exclude-standard --directory \
       | while IFS= read -r -d '' rel; do
           grove_backup_dir_is_rebuilt "$rel" && continue
           printf '%s\0' "$rel"
-        done
+        done | grove_backup_rels_cut_chain_dir "$path"
     # a file git is told to trust blind: packed whole, since git would vouch for it falsely
     grove_backup_git "$path" ls-files -z -v \
       | while IFS= read -r -d '' rel; do
@@ -1470,8 +1571,40 @@ grove_backup_tree_files() {
         done
   } | sort -zu | while IFS= read -r -d '' rel; do
         rel="${rel%/}"
-        [[ -e "$path/$rel" || -L "$path/$rel" ]] && printf '%s\0' "$rel"
+        [[ -e "$path/$rel" || -L "$path/$rel" ]] || continue
+        grove_backup_rel_is_under_a_link "$path" "$rel" && continue
+        printf '%s\0' "$rel"
       done >"$out"
+}
+
+# .what = does a tree owe a chain: a file under its chain dir that git does not track? rc 0 = yes
+# .why the manifest's `chain` field: a restore owes a chain only where one rode beside the tree.
+#   a dir of tracked paths alone puts no chain, so it must not read as one owed
+grove_backup_tree_owes_chain() {
+  local path="$1" first
+  [[ -d "$path/$GROVE_BACKUP_CHAIN_DIR_REL" && ! -L "$path/$GROVE_BACKUP_CHAIN_DIR_REL" ]] || return 1
+  first="$(grove_backup_git "$path" ls-files -z --others -- "$GROVE_BACKUP_CHAIN_DIR_REL" 2>/dev/null | head -c 1)"
+  [[ -n "$first" ]]
+}
+
+######################################################################
+# .what = does a dir above <rel>, inside <path>, read as a symlink?
+# .why git names a tracked file by its old path after a clone swaps its dir for a link
+#   (`.claude/settings.json` behind `.claude -> .agent/.actors/…`). that path reads THROUGH the
+#   link, so a unit that carried it would lay a member under a link the unpack cannot follow
+#   where the target rides elsewhere (the chain). the file rides at its real path, the link
+#   rides as itself, and the old path is HEAD's delete
+######################################################################
+grove_backup_rel_is_under_a_link() {
+  local path="$1" rel="$2" dir
+  dir="${rel%/*}"
+  [[ "$dir" == "$rel" ]] && return 1
+  while [[ -n "$dir" ]]; do
+    [[ -L "$path/$dir" ]] && return 0
+    [[ "$dir" == */* ]] || return 1
+    dir="${dir%/*}"
+  done
+  return 1
 }
 
 # .what = stage 1 of a tree unit: its refs, and one verified pack of the objects origin lacks
@@ -1620,15 +1753,14 @@ grove_backup_pack_tree() {
   # 1. the objects origin lacks
   # .why an origin no restore reads (a relative path, an unknown scheme) never fails the unit:
   #   it packs as a repo with no origin, every commit in it, so the tree still comes back whole
+  origin_rc=""
   if [[ -n "$origin" ]] && ! grove_backup_url_is_plain "$origin"; then
     echo "   ⚠️ ${path##*/} · its origin is no url a restore reads; it rides as a repo with no origin, every commit in it" >&2
     origin=""
     : >"$work/origin.shas"
     origin_rc=1
-  else
-    grove_backup_origin_shas "$path" "$work/origin.shas"
-    origin_rc=$?
   fi
+  [[ -z "$origin_rc" ]] && { grove_backup_origin_shas "$path" "$work/origin.shas"; origin_rc=$?; }
   checked=true
   [[ "$origin_rc" -eq 2 ]] && checked=false
   GROVE_BACKUP_ORIGIN_CHECKED="$checked"
@@ -1658,6 +1790,7 @@ grove_backup_pack_tree() {
   jq -n \
     --arg kind "$kind" --arg head_sha "$head_sha" --arg head_ref "$head_ref" --arg origin "$origin" \
     --argjson checked "$checked" --argjson pit "$pit" --argjson version "$GROVE_BACKUP_UNIT_VERSION" \
+    --argjson chain "$(grove_backup_tree_owes_chain "$path" && echo true || echo false)" \
     --rawfile deletes <(if [[ -n "$head_sha" ]]; then grove_backup_git "$path" diff -z --name-only --no-renames --diff-filter=D HEAD \
       | while IFS= read -r -d '' rel; do grove_backup_unit_rel_is_valid "$rel" && printf '%s\0' "$rel"; done; fi) \
     --rawfile staged <(cd "$gb/staged" && find . -type f -printf '%P\0' | sort -z) \
@@ -1670,6 +1803,7 @@ grove_backup_pack_tree() {
        deletes: ($deletes | split("\u0000") | map(select(. != ""))),
        staged: ($staged | split("\u0000") | map(select(. != ""))),
        cut: ($cut | split("\u0000") | map(select(. != ""))),
+       chain: $chain,
        point_in_time: $pit }' >"$gb/meta.json" \
     || { GROVE_BACKUP_PACK_WHY="the manifest could not be written"; return 2; }
 
@@ -1797,6 +1931,464 @@ grove_backup_pack_home() {
 }
 
 ######################################################################
+# the chain — a conversation dir rides as a base, then one segment per pass in which it moved
+#
+#   grove=<g>/<chain unit>/chain=<YYYY-MM-DDTHHMMZ>/seg=<NNNN>.tar.gz
+#     <chain unit> = <tree unit>/actors (its `.agent/.actors`) · user=<u>/home=.claude
+#
+#   a segment's tar
+#     .grove-backup/meta.json   { version, kind: "chain", chain, seg, tails: { <path>: <offset> },
+#                                 deletes: [<path>], cut: [<path>] }
+#     whole/<path>              a file new, rewritten, or in the base: its bytes from 0
+#     tail/<path>               an append: its bytes from the offset `tails` names
+#
+# .why a chain and never one object per pass: a live clone appends to its transcript each turn,
+#   so a whole-dir object would carry every transcript again each pass. a tail carries the new
+#   bytes alone
+# .why seg 0000 is the base, the whole dir: a restore reads no object older than its chain
+# .why a restore may meet a file LONGER than a tail's offset: tar reads a whole member at the
+#   length it finds, which a live append may have grown past the length the pass listed. the
+#   window check proved the bytes before the offset unchanged, so the restore cuts the file
+#   back to the offset, then appends. a file SHORTER than the offset is refused, by name
+######################################################################
+GROVE_BACKUP_CHAIN_VERSION=1
+GROVE_BACKUP_CHAIN_SEGS_MAX=24
+GROVE_BACKUP_CHAIN_WINDOW=4096
+
+# .what = the chain a unit's conversations ride in → "<chain unit><TAB><dir>", or naught
+# .why a tree's chain is its chain dir; `~/.claude` IS its own chain, with no unit beside it
+grove_backup_unit_chain() {
+  local kind="$1" unit="$2" path="$3"
+  case "$kind" in
+    clone|worktree) printf '%s/actors\t%s/%s' "$unit" "$path" "$GROVE_BACKUP_CHAIN_DIR_REL" ;;
+    home) grove_backup_unit_rides_as_chain "$unit" && printf '%s\t%s' "$unit" "$path" ;;
+  esac
+  return 0
+}
+
+# .what = does this unit ride as a chain alone, with no files unit? rc 0 = yes
+grove_backup_unit_rides_as_chain() { [[ "$1" == */home=.claude ]]; }
+
+# .what = is <key> a chain segment's key? rc 0 = yes
+grove_backup_key_is_chain() { [[ "$1" == */chain=*/seg=*.tar.gz ]]; }
+
+# usage: grove_backup_chain_key <grove> <chain unit> <stamp> <seg as an integer>
+grove_backup_chain_key() { printf 'grove=%s/%s/chain=%s/seg=%04d.tar.gz' "$1" "$2" "$3" "$4"; }
+
+# .what = does the bucket index already list any segment of this chain id, for this unit
+# usage: grove_backup_chain_id_is_taken <index> <chain unit> <chain id>
+grove_backup_chain_id_is_taken() {
+  awk -F'\t' -v p="/$2/chain=$3/" 'index($1, p) { f = 1 } END { exit !f }' "$1"
+}
+
+######################################################################
+# .what = the segments of a chain unit's newest chain whose base landed, from an index
+#   ("key<TAB>lastmod<TAB>class") → "<stamp><TAB><seg NNNN><TAB><key>", seg ascending
+#
+# .why the newest chain WHOSE BASE LANDED: a rotation whose base put failed leaves a stamp with
+#   no seg 0000; a restore must read the prior chain whole, never a chain with no base
+######################################################################
+grove_backup_chain_segs() {
+  local index="$1" cu="$2" newest
+  awk -F'\t' -v cu="$cu" '
+    { k = $1; sub(/^grove=[^\/]*\//, "", k); p = cu "/chain="
+      if (index(k, p) != 1) next
+      r = substr(k, length(p) + 1)
+      if (split(r, a, "/") != 2) next
+      if (a[1] !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9][0-9][0-9]Z$/) next
+      if (a[2] !~ /^seg=[0-9][0-9][0-9][0-9]\.tar\.gz$/) next
+      print a[1] "\t" substr(a[2], 5, 4) "\t" $1 }' "$index" | LC_ALL=C sort -t$'\t' -k1,1 -k2,2 >"$index.chain.$$"
+  newest="$(awk -F'\t' '$2 == "0000" { print $1 }' "$index.chain.$$" | tail -n 1)"
+  [[ -n "$newest" ]] && awk -F'\t' -v s="$newest" '$1 == s' "$index.chain.$$"
+  rm -f "$index.chain.$$"
+  return 0
+}
+
+# .what = the mark files of one chain unit, sans suffix: <base>.json · <base>.files · <base>.stamp
+#   .json   { unit, chain, seg, key, bytes, base_bytes, base_at, rules }
+#   .files  "<inode><TAB><size><TAB><ctime><TAB><window sha><TAB><path>", one per file it vouches for
+#   .stamp  mtime = the moment the last segment listed its dir, for the ctime check
+grove_backup_chain_mark_base() { printf '%s/chains/%s' "$(grove_backup_state_dir)" "$(grove_backup_mark_id "$1")"; }
+
+# .what = a short hash of the <window> bytes before <size> in <file>; `-` for an empty file
+# .why the proof that a file only grew: if the bytes just before the last length are the ones
+#   recorded, the file was appended to, and its tail alone is new (F2)
+grove_backup_chain_window() {
+  local file="$1" size="$2" start
+  [[ "$size" -gt 0 ]] || { printf -- '-'; return 0; }
+  start=$(( size > GROVE_BACKUP_CHAIN_WINDOW ? size - GROVE_BACKUP_CHAIN_WINDOW : 0 ))
+  tail -c +"$((start + 1))" -- "$file" 2>/dev/null | head -c "$((size - start))" | sha256sum | cut -c1-16
+}
+
+# .what = is a file as the last segment listed it: the same inode, size and change time? rc 0 = yes
+# usage: grove_backup_chain_file_unchanged <inode> <size> <ctime> <inode before> <size before> <ctime before>
+grove_backup_chain_file_unchanged() { [[ "$1" == "$4" && "$2" == "$5" && "$3" == "$6" ]]; }
+
+# .what = did a file only grow: a regular file, the same inode, a larger size from a size above 0? rc 0 = yes
+#   the bytes before the old size must match the recorded window besides; the caller proves that
+# usage: grove_backup_chain_file_grew <kind> <inode> <inode before> <size> <size before>
+grove_backup_chain_file_grew() { [[ "$1" == f && "$2" == "$3" && "$4" -gt "$5" && "$5" -gt 0 ]]; }
+
+# is <key> a member of the associative array named <set>? (a path the chain tracks or has seen)
+grove_backup_set_has() { local -n _set="$1"; [[ -n "${_set[$2]:-}" ]]; }
+
+# does <path> equal, or sit under, any of the entries that follow it?
+grove_backup_path_is_under_any() {
+  local p="$1" under
+  shift
+  for under in "$@"; do [[ "$p" == "$under" || "$p" == "$under"/* ]] && return 0; done
+  return 1
+}
+
+# .what = why a chain starts over with a fresh base; empty when it carries on
+#   in order: the segment cap, its segments outweigh its base, its base reached the refresh age
+# usage: grove_backup_chain_rotate_reason <next seg> <segment bytes> <base bytes> <now> <base at>
+grove_backup_chain_rotate_reason() {
+  local seg="$1" bytes="$2" base_bytes="$3" now="$4" base_at="$5"
+  [[ "$seg" -ge "$GROVE_BACKUP_CHAIN_SEGS_MAX" ]] && { echo "it has $GROVE_BACKUP_CHAIN_SEGS_MAX segments"; return 0; }
+  [[ "$bytes" -gt "$base_bytes" ]] && { echo "its segments outweigh its base"; return 0; }
+  [[ $(( now - base_at )) -ge $(( GROVE_BACKUP_REFRESH_DAYS * 86400 )) ]] && echo "its base reached the refresh age"
+  return 0
+}
+
+# .what = a byte count as a human reads it: 512 B · 640 KB · 1.2 MB · 11.2 GB
+grove_backup_bytes_human() {
+  awk -v b="${1:-0}" 'BEGIN {
+    if (b < 1024) { printf "%d B", b; exit }
+    if (b < 1048576) { printf "%d KB", b / 1024; exit }
+    if (b < 1073741824) { printf "%.1f MB", b / 1048576; exit }
+    printf "%.1f GB", b / 1073741824 }'
+}
+
+######################################################################
+# .what = the admit of an unpacked chain segment: only `.grove-backup`, `whole/`, and `tail/`;
+#   each member and each path the manifest names may lay inside its dir. rc 0 = yes
+# .why a segment is untrusted input, as a unit is: a tail or a delete that named `../` would
+#   reach outside the chain dir
+######################################################################
+grove_backup_chain_admit() {
+  local u="$1" rel top meta
+  [[ -d "$u" ]] || { GROVE_BACKUP_UNIT_WHY="it did not unpack"; return 1; }
+  grove_backup_unit_members_are_plain "$u/.grove-backup" || return 1
+  meta="$u/.grove-backup/meta.json"
+  [[ -f "$meta" ]] || { GROVE_BACKUP_UNIT_WHY="it holds no manifest"; return 1; }
+  [[ "$(jq -r '.kind // ""' "$meta" 2>/dev/null)" == chain ]] || { GROVE_BACKUP_UNIT_WHY="its manifest is no chain's"; return 1; }
+  [[ "$(jq -r '.version // ""' "$meta")" == "$GROVE_BACKUP_CHAIN_VERSION" ]] \
+    || { GROVE_BACKUP_UNIT_WHY="its manifest is a chain version this restore does not read"; return 1; }
+  jq -e '(.tails | type == "object") and (.tails | all(.[]; type == "number" and . >= 0 and . == floor))
+         and (.deletes | type == "array") and (.cut | type == "array")' "$meta" >/dev/null 2>&1 \
+    || { GROVE_BACKUP_UNIT_WHY="its manifest's tails, deletes, or cuts are not of the shape a pass writes"; return 1; }
+  while IFS= read -r -d '' rel; do
+    grove_backup_unit_rel_is_valid "$rel" || { GROVE_BACKUP_UNIT_WHY="a tail or a delete it names leaves its dir"; return 1; }
+  done < <(jq -j '(.tails | keys[]), .deletes[] | (., "\u0000")' "$meta")
+  while IFS= read -r -d '' rel; do
+    rel="${rel#./}"
+    top="${rel%%/*}"
+    [[ "$top" == .grove-backup ]] && continue
+    [[ "$top" == whole || "$top" == tail ]] || { GROVE_BACKUP_UNIT_WHY="it holds a member outside whole/ and tail/"; return 1; }
+    [[ "$rel" == "$top" ]] && continue
+    grove_backup_unit_rel_is_valid "${rel#*/}" || { GROVE_BACKUP_UNIT_WHY="a file it lays leaves its dir, or its name holds a newline"; return 1; }
+    [[ -L "$u/$rel" ]] && [[ "$top" == tail ]] && { GROVE_BACKUP_UNIT_WHY="a tail is a link"; return 1; }
+  done < <(cd "$u" && find . -mindepth 1 -print0)
+  return 0
+}
+
+######################################################################
+# .what = one pass of one chain: put a segment of what moved in <dir>, or skip
+# usage: grove_backup_chain_once <chain unit> <dir> <tmp> <index> [<tree root>]
+#   with a tree root, each path git tracks under <dir> is skipped: it rides in the tree unit (F8)
+# rc: 0 put · 1 skipped (quiet, or naught that rides moved) · 2 failed, retry-worthy ·
+#     3 denied · 4 its bytes do not fit the disk
+# sets GROVE_BACKUP_CHAIN_BYTES and GROVE_BACKUP_CHAIN_LABEL on a put; GROVE_BACKUP_PACK_WHY on a fault
+#
+# .the classes of a file, against its record in the mark
+#   - no record, another inode, or a link that moved → `whole`
+#   - same inode, same size, same ctime → unchanged, carried forward
+#   - same inode, larger, and the bytes before the old size match the recorded window → `tail`
+#   - aught else (shorter, or the window differs: a rewrite in place) → `whole`
+#   - a record whose file is gone → a delete
+#
+# .when a fresh chain (a base): no mark, a mark whose segment the bucket lacks, rules moved,
+#   GROVE_BACKUP_CHAIN_SEGS_MAX segments, the segments' bytes past the base's, or a base at the
+#   refresh age (F5)
+######################################################################
+grove_backup_chain_once() {
+  local cu="$1" dir="$2" tmp="$3" index="$4" root="${5:-}"
+  local mb valid="" mk now t0 stamp chain seg base_at base_bytes bytes rotate="" key rc sha size
+  local i s c y p rec i0 s0 c0 w0 w off label why ship
+  local st="$tmp/chain"
+  local -A prior=() seen=() tracked=()
+  GROVE_BACKUP_CHAIN_BYTES=0
+  GROVE_BACKUP_CHAIN_LABEL=""
+  [[ -d "$dir" && ! -L "$dir" ]] || return 1
+  mb="$(grove_backup_chain_mark_base "$cu")"
+  mkdir -p "${mb%/*}" || { GROVE_BACKUP_PACK_WHY="the chain marks dir could not be made"; return 2; }
+  grove_backup_scratch_clear "$st" && mkdir -p "$st/stage/.grove-backup" "$st/stage/tail" && chmod 700 "$st" \
+    || { GROVE_BACKUP_PACK_WHY="the chain stage could not be made"; return 2; }
+
+  # the mark counts only while the bucket holds the segment it vouches for, under these rules
+  if [[ -f "$mb.json" && -f "$mb.files" && -f "$mb.stamp" ]]; then
+    mk="$(jq -r '.key // empty' "$mb.json" 2>/dev/null)"
+    [[ -n "$mk" && "$(jq -r '.rules // empty' "$mb.json")" == "${GROVE_BACKUP_RULES_DIGEST:-}" ]] \
+      && awk -F'\t' -v k="$mk" '$1 == k { f = 1 } END { exit !f }' "$index" && valid=yes
+  fi
+
+  # a fresh chain, or the next segment of this one
+  now="$(grove_backup_now)"
+  # a mark the bucket cannot vouch for rotates; no mark at all is the chain's first
+  rotate="its first"
+  [[ -f "$mb.json" ]] && rotate="no chain this box vouches for"
+  if [[ -n "$valid" ]]; then
+    rotate=""
+    chain="$(jq -r '.chain' "$mb.json")"
+    seg="$(( 10#$(jq -r '.seg' "$mb.json") + 1 ))"
+    base_at="$(jq -r '.base_at // 0' "$mb.json")"
+    base_bytes="$(jq -r '.base_bytes // 0' "$mb.json")"
+    bytes="$(jq -r '.bytes // 0' "$mb.json")"
+    rotate="$(grove_backup_chain_rotate_reason "$seg" "$bytes" "$base_bytes" "$now" "$base_at")"
+  fi
+
+  # quiet: naught under the dir moved since the last segment listed it
+  # .why after the age read, never before: a quiet dir's base still owes its refresh, else its
+  #   objects age into the archive class and the box can no longer read its own chain (S8)
+  if [[ -z "$rotate" && -z "$(find "$dir" -cnewer "$mb.stamp" -print -quit 2>/dev/null)" ]]; then
+    grove_backup_scratch_clear "$st"
+    return 1
+  fi
+  [[ -n "$rotate" ]] && {
+    # an id is minute-grained; a rotation inside the minute of a chain the bucket knows takes the
+    #   next free minute, else seg 0 would overwrite that chain's base and stitch to its old tails
+    chain_at="$now"
+    chain="$(date -u -d "@$chain_at" +%Y-%m-%dT%H%MZ)"
+    while grove_backup_chain_id_is_taken "$index" "$cu" "$chain"; do
+      chain_at="$((chain_at + 60))"
+      chain="$(date -u -d "@$chain_at" +%Y-%m-%dT%H%MZ)"
+    done
+    seg=0
+    base_at="$now"
+    bytes=0
+  }
+  [[ -z "$rotate" ]] && {
+    while IFS=$'\t' read -r i s c w p; do
+      [[ -n "$p" ]] && prior["$p"]="$i"$'\t'"$s"$'\t'"$c"$'\t'"$w"
+    done <"$mb.files"
+  }
+
+  # the list, at one moment: each file and link, less a name no restore can lay
+  t0="$(grove_backup_now_precise)"
+  stamp="$st/list.stamp"
+  touch -d "@$t0" "$stamp"
+  (cd "$dir" && find . -mindepth 1 \( -name $'*\n*' -o -name $'*\t*' -o -name node_modules \) -prune -o \( -type f -o -type l \) \
+     -printf '%i\t%s\t%C@\t%y\t%P\n' 2>/dev/null) >"$st/list"
+  local -a scoped=()
+  mapfile -t scoped < <(grove_backup_scope_excludes_in "$(grove_backup_seat_home)" "$dir")
+  if [[ -n "$root" ]]; then
+    while IFS= read -r -d '' p; do tracked["${p#"$GROVE_BACKUP_CHAIN_DIR_REL"/}"]=1; done \
+      < <(grove_backup_git "$root" ls-files -z --cached -- "$GROVE_BACKUP_CHAIN_DIR_REL" 2>/dev/null)
+  fi
+
+  : >"$st/whole" ; : >"$st/tails" ; : >"$st/records" ; : >"$st/cut"
+  while IFS=$'\t' read -r i s c y p; do
+    [[ -n "$p" ]] || continue
+    # a tracked path is work: the tree unit carries it, never the chain (F8)
+    grove_backup_set_has tracked "$p" && continue
+    seen["$p"]=1
+    # a scope exclude never rides, and is named nowhere (as a files unit does)
+    grove_backup_path_is_under_any "$p" "${scoped[@]}" && continue
+    rec="${prior[$p]:-}"
+    if [[ -n "$rec" ]]; then
+      IFS=$'\t' read -r i0 s0 c0 w0 <<<"$rec"
+      if grove_backup_chain_file_unchanged "$i" "$s" "$c" "$i0" "$s0" "$c0"; then
+        printf '%s\t%s\n' "$rec" "$p" >>"$st/records"
+        continue
+      fi
+    fi
+    # a credential by its name never rides; its record keeps it from a re-ask each pass
+    if grove_backup_name_is_secret_shaped "$p"; then
+      printf '%s\0' "$p" >>"$st/cut"
+      printf '%s\t%s\t%s\t-\t%s\n' "$i" "$s" "$c" "$p" >>"$st/records"
+      continue
+    fi
+    # only a transcript is append-only by name; an append to one whose prior bytes are unchanged
+    #   ships as a tail, and every other file, or a rewritten transcript, ships whole
+    ship=whole
+    [[ "$p" == *.jsonl && -n "$rec" ]] && grove_backup_chain_file_grew "$y" "$i" "$i0" "$s" "$s0" \
+      && [[ "$(grove_backup_chain_window "$dir/$p" "$s0")" == "$w0" ]] && ship=tail
+    [[ "$ship" == tail ]] && printf '%s\t%s\t%s\n' "$s0" "$s" "$p" >>"$st/tails"
+    [[ "$ship" == whole ]] && printf '%s\0' "$p" >>"$st/whole"
+    w="-"
+    [[ "$y" == f ]] && w="$(grove_backup_chain_window "$dir/$p" "$s")"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$i" "$s" "$c" "$w" "$p" >>"$st/records"
+  done <"$st/list"
+
+  # the deletes: a record whose file is gone
+  : >"$st/deletes"
+  for p in "${!prior[@]}"; do grove_backup_set_has seen "$p" || printf '%s\0' "$p" >>"$st/deletes"; done
+
+  # a credential by its content: each whole member and each staged tail, never a transcript
+  grove_backup_chain_cut_by_content "$dir" "$st"
+
+  # a first chain with naught to ride (a dir of tracked paths alone): no base, no mark; a tree
+  #   whose manifest owes no chain (`chain: false`) asks for none
+  if [[ -z "$valid" && ! -s "$st/whole" && ! -s "$st/tails" ]]; then
+    grove_backup_scratch_clear "$st"
+    return 1
+  fi
+
+  # naught that rides moved (a chmod, a dir touched, a cut file): the stamp moves, no put
+  if [[ -z "$rotate" && ! -s "$st/whole" && ! -s "$st/tails" && ! -s "$st/deletes" ]]; then
+    mv -f "$st/records" "$mb.files" && touch -d "@$t0" "$mb.stamp"
+    grove_backup_scratch_clear "$st"
+    return 1
+  fi
+
+  # the disk: the whole members land twice (the tar, then its gz) and the admit's unpack once
+  size="$(grove_backup_files_kb "$dir" "$st/whole")"
+  grove_backup_disk_fits "$st" "$(( 3 * ${size:-0} ))" \
+    || { GROVE_BACKUP_PACK_WHY="disk · $GROVE_BACKUP_DISK_WHY"; grove_backup_scratch_clear "$st"; return 4; }
+
+  grove_backup_chain_pack "$dir" "$st" "$chain" "$seg" || { grove_backup_scratch_clear "$st"; return 2; }
+
+  # the put — and the mark, the moment it lands
+  key="$(grove_backup_chain_key "$GROVE_BACKUP_GROVE" "$cu" "$chain" "$seg")"
+  sha="$(cat "$st/seg.tar.gz.sha")"
+  size="$(stat -c %s "$st/seg.tar.gz")"
+  grove_backup_s3_put "$st/seg.tar.gz" "$key" "$sha"
+  rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    grove_backup_scratch_clear "$st"
+    [[ "$rc" -eq 3 ]] && return 3
+    GROVE_BACKUP_PACK_WHY="the put failed: $GROVE_BACKUP_AWS_ERR"
+    return 2
+  fi
+  if [[ "$seg" -eq 0 ]]; then base_bytes="$size"; else bytes=$(( bytes + size )); fi
+  jq -n --arg unit "$cu" --arg chain "$chain" --argjson seg "$seg" --arg key "$key" --argjson bytes "$bytes" \
+     --argjson base_bytes "$base_bytes" --argjson base_at "$base_at" --arg rules "${GROVE_BACKUP_RULES_DIGEST:-}" \
+     '{ unit: $unit, chain: $chain, seg: $seg, key: $key, bytes: $bytes, base_bytes: $base_bytes, base_at: $base_at, rules: $rules }' \
+     >"$mb.json.tmp.$$" \
+    && mv -f "$mb.json.tmp.$$" "$mb.json" && mv -f "$st/records" "$mb.files" && touch -d "@$t0" "$mb.stamp" \
+    || { GROVE_BACKUP_PACK_WHY="the segment landed, its mark could not be written; the next pass lays a fresh base"; rm -f "$mb.json"; grove_backup_scratch_clear "$st"; return 2; }
+
+  GROVE_BACKUP_CHAIN_BYTES="$size"
+  label="seg $seg"
+  [[ "$seg" -eq 0 ]] && label="new chain $chain · base · $rotate"
+  GROVE_BACKUP_CHAIN_LABEL="$label"
+  grove_backup_scratch_clear "$st"
+  return 0
+}
+
+######################################################################
+# .what = cut each whole member and each tail whose content holds a credential: dropped from
+#   its list, named in <st>/cut, and its record set so the next pass ships it whole again
+# .why the same content rule a files unit meets (GROVE_BACKUP_SECRET_CONTENT); a `.jsonl` is
+#   never scanned, as a files unit never scans one: a cut would drop a whole conversation
+######################################################################
+grove_backup_chain_cut_by_content() {
+  local dir="$1" st="$2" p off s
+  local -a hits=()
+  mapfile -d '' -t hits < <(cd "$dir" && tr '\0' '\n' <"$st/whole" | grep -v '\.jsonl$' | tr '\n' '\0' \
+    | xargs -0 -r grep -lIZE -m 1 --no-messages -e "$GROVE_BACKUP_SECRET_CONTENT" --)
+  while IFS=$'\t' read -r off s p; do
+    [[ -n "$p" && "$p" != *.jsonl ]] || continue
+    tail -c +"$((off + 1))" -- "$dir/$p" 2>/dev/null | head -c "$((s - off))" \
+      | grep -qIE -m 1 -e "$GROVE_BACKUP_SECRET_CONTENT" && hits+=("$p")
+  done <"$st/tails"
+  [[ "${#hits[@]}" -gt 0 ]] || return 0
+  for p in "${hits[@]}"; do
+    printf '%s\0' "$p" >>"$st/cut"
+    # the cut file's record drops, so it is asked again the next pass it moves
+    awk -F'\t' -v p="$p" '$5 != p' "$st/records" >"$st/records.tmp" && mv -f "$st/records.tmp" "$st/records"
+  done
+  printf '%s\0' "${hits[@]}" | grove_backup_chain_list_less "$st/whole"
+  awk -F'\t' 'NR == FNR { cut[$0] = 1; next } !($3 in cut)' <(printf '%s\n' "${hits[@]}") "$st/tails" >"$st/tails.tmp" \
+    && mv -f "$st/tails.tmp" "$st/tails"
+}
+
+# .what = drop from the NUL list file <list> each NUL path on stdin
+grove_backup_chain_list_less() {
+  local list="$1" p
+  local -A drop=()
+  while IFS= read -r -d '' p; do drop["$p"]=1; done
+  while IFS= read -r -d '' p; do [[ -n "${drop[$p]:-}" ]] || printf '%s\0' "$p"; done <"$list" >"$list.tmp"
+  mv -f "$list.tmp" "$list"
+}
+
+######################################################################
+# .what = write one segment's tar.gz at <st>/seg.tar.gz, its sha at <st>/seg.tar.gz.sha
+# rc 0 ok · 2 fault (GROVE_BACKUP_PACK_WHY)
+#
+# .why each tail is copied by exact length (`tail | head -c`): a transcript grows as the pass
+#   reads it, and the bytes past the listed size belong to the next segment
+# .why a whole member is read by tar from the live dir: a base can be gigabytes, and a stage
+#   would hold a second copy on the disk the clones live on
+######################################################################
+grove_backup_chain_pack() {
+  local dir="$1" st="$2" chain="$3" seg="$4" off s p rc sha
+  local stage="$st/stage"
+  while IFS=$'\t' read -r off s p; do
+    [[ -n "$p" ]] || continue
+    mkdir -p "$stage/tail/$(dirname -- "$p")" \
+      && { tail -c +"$((off + 1))" -- "$dir/$p" 2>/dev/null | head -c "$((s - off))" >"$stage/tail/$p"; } \
+      || { GROVE_BACKUP_PACK_WHY="a tail could not be staged: $p"; return 2; }
+  done <"$st/tails"
+
+  LC_ALL=C tar --no-wildcards --sort=name --numeric-owner -C "$stage" -cf "$st/seg.tar" tail 2>"$st/tar.err" \
+    || { GROVE_BACKUP_PACK_WHY="tar failed: $(head -n 1 "$st/tar.err")"; return 2; }
+  if [[ -s "$st/whole" ]]; then
+    # LC_ALL=C: the misses below read tar's own words, which a locale would translate
+    LC_ALL=C tar --no-wildcards --no-recursion --sort=name --numeric-owner --transform='flags=r;s|^|whole/|' \
+      -C "$dir" -rf "$st/seg.tar" --null -T "$st/whole" 2>"$st/tar.err"
+    rc=$?
+    # a file deleted since the list is no longer work: it is listed as a delete, below
+    if [[ "$rc" -ge 2 ]] && ! grove_backup_tar_err_is_vanish "$dir" "$st/tar.err" "${dir##*/}"; then
+      GROVE_BACKUP_PACK_WHY="tar failed: $(grep -v 'changed as we read it\|removed before we read it\|File shrank' "$st/tar.err" | head -n 1)"
+      return 2
+    fi
+    grove_backup_chain_tar_misses "$st"
+  fi
+
+  # the manifest, last: the misses above may add deletes and drop records
+  jq -n --arg chain "$chain" --argjson seg "$seg" --argjson version "$GROVE_BACKUP_CHAIN_VERSION" \
+     --rawfile tails "$st/tails" --rawfile deletes "$st/deletes" --rawfile cut <(LC_ALL=C sort -zu "$st/cut") \
+     '{ version: $version, kind: "chain", chain: $chain, seg: $seg,
+        tails: ($tails | split("\n") | map(select(. != "") | split("\t") | { key: (.[2:] | join("\t")), value: (.[0] | tonumber) }) | from_entries),
+        deletes: ($deletes | split("\u0000") | map(select(. != ""))),
+        cut: ($cut | split("\u0000") | map(select(. != ""))) }' >"$stage/.grove-backup/meta.json" \
+    || { GROVE_BACKUP_PACK_WHY="the chain manifest could not be written"; return 2; }
+  touch -d @0 "$stage/.grove-backup/meta.json" "$stage/.grove-backup"
+  tar --no-wildcards --sort=name --numeric-owner -C "$stage" -rf "$st/seg.tar" .grove-backup 2>"$st/tar.err" \
+    || { GROVE_BACKUP_PACK_WHY="tar failed: $(head -n 1 "$st/tar.err")"; return 2; }
+
+  # the reader's own admit, asked of exactly what will leave
+  grove_backup_pack_admit "$st/seg.tar" "$st/admit" chain || return 2
+
+  gzip -n <"$st/seg.tar" >"$st/seg.tar.gz" 2>"$st/gz.err" \
+    || { GROVE_BACKUP_PACK_WHY="the segment could not be compressed: $(head -n 1 "$st/gz.err")"; return 2; }
+  sha="$(sha256sum <"$st/seg.tar")"
+  printf '%s\n' "${sha%% *}" >"$st/seg.tar.gz.sha"
+  rm -f "$st/seg.tar"
+}
+
+######################################################################
+# .what = after tar read the whole members: a file gone since the list becomes a delete, and a
+#   file that shrank as tar read it (padded with zeros) loses its record, so the next pass
+#   ships it whole again
+######################################################################
+grove_backup_chain_tar_misses() {
+  local st="$1" line p
+  while IFS= read -r line; do
+    p=""
+    [[ "$line" =~ ^tar:\ (.+):\ Cannot\ (stat|open):\ No\ such\ file\ or\ directory$ ]] && {
+      p="${BASH_REMATCH[1]}"
+      printf '%s\0' "$p" >>"$st/deletes"
+    }
+    [[ "$line" =~ ^tar:\ (.+):\ File\ shrank\ by\ [0-9]+\ bytes ]] && p="${BASH_REMATCH[1]}"
+    [[ -n "$p" ]] || continue
+    awk -F'\t' -v p="$p" '$5 != p' "$st/records" >"$st/records.tmp" && mv -f "$st/records.tmp" "$st/records"
+  done <"$st/tar.err"
+}
+
+######################################################################
 # the status — one file, world-readable, the one source every surface renders
 #
 #   { version, grove, began, at, verdict: ok|failed, cause, fix,
@@ -1824,17 +2416,63 @@ grove_backup_status_write() {
     --arg verdict "$verdict" --arg cause "$cause" --arg fix "$fix" \
     --argjson units "$units" --argjson put "$put" --argjson skipped "$skipped" \
     --arg last_ok "$last_ok" --argjson unchecked "${GROVE_BACKUP_ORIGIN_UNCHECKED:-0}" \
+    --argjson bytes "${GROVE_BACKUP_PASS_BYTES:-0}" \
     --slurpfile failures "$failures_file" \
     '{ version: 1,
        grove: (if $grove == "" then null else $grove end),
        began: $began, at: $at, verdict: $verdict,
        cause: (if $cause == "" then null else $cause end),
        fix: (if $fix == "" then null else $fix end),
-       units: $units, put: $put, skipped: $skipped,
+       units: $units, put: $put, skipped: $skipped, bytes: $bytes,
        failed: ($failures | length), failures: $failures,
        origin_unchecked: $unchecked,
        last_ok: (if $last_ok == "" then null else $last_ok end) }' >"$tmp" || return 1
-  chmod 644 "$tmp" && mv -f "$tmp" "$file"
+  chmod 644 "$tmp" && mv -f "$tmp" "$file" || return 1
+  grove_backup_passes_append "$began" "$at" "$verdict" "$put" "$skipped" "$failures_file"
+}
+
+######################################################################
+# the pass history — one line per pass, the last GROVE_BACKUP_PASSES_KEPT kept
+#
+#   /var/lib/grove-backup/passes.jsonl
+#     { began, at, secs, verdict, put, skipped, bytes, failed, heaviest: [{unit, bytes}] }
+#
+# .why `rhx grove.backup.cost.get` reads it: what each pass cost, and which units cost it, with
+#   no walk of the box. the by-dir read of WHY a unit moved walks every tree, so it runs only
+#   when a traveler asks, never inside a pass
+######################################################################
+GROVE_BACKUP_PASSES_KEPT=64
+grove_backup_passes_file() { printf '%s/passes.jsonl' "$(grove_backup_state_dir)"; }
+
+# .what = does this box run the grove backup? rc 0 = yes: it wrote a status or a pass, its
+#   timer is enrolled, or it says it is a camp grove
+# 🛑 .why the box's own record wins over the env tag: a seat's shell can lack
+#   GROVE_ENV_SERVER (a `zsh -ic` read over a duct), and a read that trusts the tag alone
+#   declines on the one box it exists for
+grove_backup_box_runs_backup() {
+  [[ -f "$(grove_backup_status_file)" || -s "$(grove_backup_passes_file)" ]] && return 0
+  systemctl is-enabled grove-backup.timer >/dev/null 2>&1 && return 0
+  [[ "${GROVE_ENV_SERVER:-}" == cloud@* ]]
+}
+
+grove_backup_passes_append() {
+  local began="$1" at="$2" verdict="$3" put="$4" skipped="$5" failures_file="$6" file tmp heavy
+  file="$(grove_backup_passes_file)"
+  heavy="[]"
+  if [[ -s "${GROVE_BACKUP_PASS_PUTS:-}" ]]; then
+    heavy="$(sort -t$'\t' -k1,1nr "$GROVE_BACKUP_PASS_PUTS" | head -n 8 \
+      | jq -Rsc 'split("\n") | map(select(. != "") | split("\t") | { unit: (.[1:] | join("\t")), bytes: (.[0] | tonumber) })')" \
+      || heavy="[]"
+  fi
+  tmp="$file.tmp.$$"
+  {
+    [[ -f "$file" ]] && tail -n $((GROVE_BACKUP_PASSES_KEPT - 1)) "$file"
+    jq -nc --arg began "$(grove_backup_iso "$began")" --arg at "$(grove_backup_iso "$at")" \
+      --argjson secs "$(( at - began ))" --arg verdict "$verdict" --argjson put "$put" --argjson skipped "$skipped" \
+      --argjson bytes "${GROVE_BACKUP_PASS_BYTES:-0}" --argjson heavy "$heavy" --slurpfile failures "$failures_file" \
+      '{ began: $began, at: $at, secs: $secs, verdict: $verdict, put: $put, skipped: $skipped,
+         bytes: $bytes, failed: ($failures | length), heaviest: $heavy }'
+  } >"$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$file"
 }
 
 # .what = an age in seconds, as a human reads it: 20m · 3h · 2d
@@ -1857,7 +2495,7 @@ grove_backup_age_of() {
 # .what = the ONE line every surface prints — verify, `rhx grove.backup.get`,
 #         and infra's `git.grove.stats` (which reads the same file)
 #
-#   ✓ 20m ago · 3 put · 9 skipped
+#   ✓ 20m ago · 3 put · 9 skipped · 4.2 MB
 #   ✗ FAILED · <cause> · 4m · last ok 5d ago      ✗ FAILED · <cause> · 4m · never ok
 #   ✗ STALE · last ok 9h ago        ✗ STALE · never
 #   ⏳ the first run is at work      ⏳ a pass is at work · last ok 9h ago
@@ -1872,7 +2510,7 @@ grove_backup_run_active() {
 }
 
 grove_backup_status_line() {
-  local enrolled="${1:-}" file verdict cause at last_ok put skipped age ok_age ok_secs
+  local enrolled="${1:-}" file verdict cause at last_ok put skipped bytes age ok_age ok_secs
   file="$(grove_backup_status_file)"
 
   # 🛑 a pass writes its status only at its end, and a box's first pass packs
@@ -1895,6 +2533,7 @@ grove_backup_status_line() {
   last_ok="$(jq -r '.last_ok // empty' "$file" 2>/dev/null)"
   put="$(jq -r '.put // 0' "$file" 2>/dev/null)"
   skipped="$(jq -r '.skipped // 0' "$file" 2>/dev/null)"
+  bytes="$(jq -r '.bytes // empty' "$file" 2>/dev/null)"
 
   # a failed pass names when the backup last SUCCEEDED: the timer rewrites the failed
   #   pass's own end time every 3 hours, so that age alone says naught of what is safe
@@ -1919,5 +2558,6 @@ grove_backup_status_line() {
     echo "✗ STALE · last ok $(grove_backup_age "$age") ago"
     return 1
   fi
-  echo "✓ $(grove_backup_age "$age") ago · $put put · $skipped skipped"
+  # the bytes ride last, so a reader that splits the line keeps each field it read before (a3)
+  echo "✓ $(grove_backup_age "$age") ago · $put put · $skipped skipped${bytes:+ · $(grove_backup_bytes_human "$bytes")}"
 }
