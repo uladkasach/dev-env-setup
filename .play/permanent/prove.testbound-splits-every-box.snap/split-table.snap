@@ -1,0 +1,9 @@
+━━ the split per box size: each slot's cores, and the CPUQuota of test.slice as a whole
+   (the quota caps every run in the slice together, so it can exceed one slot's cores;
+    on a 1-core box both slots name core 0, as there is no second core to give)
+box cores · slot 0 cores · slot 1 cores · test.slice CPUQuota
+36 · 28-31 · 32-35 · 800%
+8 · 0-3 · 4-7 · 800%
+5 · 0-1 · 2-3 · 500%
+3 · 0 · 1 · 300%
+1 · 0 · 0 · 100%

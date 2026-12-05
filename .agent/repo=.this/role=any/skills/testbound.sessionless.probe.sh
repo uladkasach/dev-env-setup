@@ -43,13 +43,17 @@ HOST="localhost"
 HERE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --host) HOST="$2"; shift 2 ;;
+    # a valued flag with no value stops here, named, never a bare unbound-variable exit
+    --host) [[ $# -ge 2 ]] || { echo "✋ ConstraintError: --host needs a value" >&2
+              echo "   fix: rhx testbound.sessionless.probe --host <ssh-target>" >&2; exit 2; }
+            HOST="$2"; shift 2 ;;
     --here) HERE="yes"; shift ;;
-    --skill|--repo|--role) shift 2 ;;   # rhx passes these into every skill it runs
+    --skill|--repo|--role) shift "$(( $# >= 2 ? 2 : 1 ))" ;;   # rhx passes these into every skill it runs
     # the header block alone: from the first rule line to the second
-    -h|--help) awk '/^#{10,}/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n >= 2 { exit }' "$0"; exit 0 ;;
-    *) echo "✋ ConstraintError: unknown arg: $1" >&2
-       echo "   fix: rhx testbound.sessionless.probe --help" >&2; exit 2 ;;
+    --) shift ;;
+    -h|--help) awk '/^#{10,}/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n >= 2 { exit }' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) echo "✋ ConstraintError: unknown argument '$1'" >&2
+       echo "   see: rhx testbound.sessionless.probe --help" >&2; exit 2 ;;
   esac
 done
 
@@ -78,6 +82,7 @@ if [[ -z "$HERE" ]] && ! timeout -k 2 20 ssh -n -o BatchMode=yes -o ConnectTimeo
   echo "✋ ConstraintError: no ssh key of this seat reaches $HOST without a prompt" >&2
   echo "   ⇒ the probe must ride a real ssh, so it does not run here" >&2
   echo "   read why: ssh -o BatchMode=yes $HOST true" >&2
+  echo "   fix: load a key that $HOST accepts (rhx ssh.agent.set), then probe again" >&2
   exit 2
 fi
 
@@ -133,9 +138,20 @@ VIA="ssh to $HOST"; [[ -n "$HERE" ]] && VIA="this shell, which an ssh started"
 if ! OUT="$(run_remote_half)"; then
   echo "💥 MalfunctionError: the run via $VIA failed or ran past 120s" >&2
   echo "   ⇒ no jest report came back, so no verdict is read" >&2
-  echo "   it said: $(tail -n 5 <<< "$OUT")" >&2
+  echo "   ⇒ the run said" >&2
+  tail -n 5 <<< "$OUT" | awk '{ print "      " $0 }' >&2
+  echo "   read why: ssh -o BatchMode=yes -o ServerAliveInterval=5 $HOST 'sleep 120 && echo the session stayed up'" >&2
+  echo "   fix: probe again once the ssh stays up for a whole run" >&2
   exit 1
 fi
+
+# .what = a hop count to the first sshd ancestor, as prose; named args: hops=<n|empty>
+as_sshd_hops_said() {
+  local hops="${1#hops=}"
+  [[ -z "$hops" || "$hops" == none ]] && { echo "no sshd ancestor"; return 0; }
+  [[ "$hops" == 1 ]] && { echo "sshd ancestor 1 hop up"; return 0; }
+  echo "sshd ancestor $hops hops up"
+}
 
 # .what = one tagged line of the remote output; named args: tag=
 get_one_tagged() { awk -F'\t' -v t="${1#tag=}" '$1 == t { print $2; exit }' <<< "$OUT"; }
@@ -159,29 +175,37 @@ CPUS="$(get_one_report_value key=cpus)"
 PAR="$(get_one_report_value key=parallelism)"
 PRELOAD="$(get_one_report_value key=preload)"
 
-echo "🔭 testbound.sessionless.probe — via $VIA"
+echo "🐢 lets probe the ssh door..."
+echo ""
+echo "🐚 testbound.sessionless.probe — via $VIA"
 echo "   ├─ the ssh shell"
 echo "   │  ├─ SSH_CONNECTION: ${SSH_CONN:-(none)}"
-echo "   │  ├─ sshd ancestor: ${SSHD_HOPS:-(none)} hop(s) up"
+echo "   │  ├─ $(as_sshd_hops_said hops="$SSHD_HOPS")"
 echo "   │  ├─ process line: ${SSHD_LINE}"
 echo "   │  ├─ XDG_RUNTIME_DIR as ssh gave it: ${SSH_XDG:-(none)}"
 echo "   │  ├─ login session id: ${SSH_SESSION:-(none)}"
 echo "   │  └─ the run's env: XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS dropped"
 if [[ -z "$CGROUP" ]]; then
   echo "   └─ 💥 MalfunctionError: jest did not report (rc ${RC:-?})"
-  echo "      it said: $(grep -v -e '^SSH_' -e '^RC' <<< "$OUT" | tail -n 5)"
+  # the tagged lines are already above; the rest is the run's own words, one per line
+  echo "      ⇒ the run said"
+  grep -v -e '^SSH_' -e '^SSHD_' -e '^RC' <<< "$OUT" | tail -n 5 | awk '{ print "         " $0 }'
+  echo "      read why: ssh $HOST 'command -v node'"
+  echo "      fix: if node is absent there, rhx grove.provision --what 5.1.node --mode apply on that box; then probe again"
   exit 1
 fi
 echo "   ├─ the jest run"
 echo "   │  ├─ preload named in NODE_OPTIONS: $PRELOAD"
 echo "   │  ├─ scope: $(as_scope_name cgroup="$CGROUP")"
 echo "   │  ├─ cgroup: $CGROUP"
-echo "   │  ├─ cpus: $CPUS · jest reads ${PAR:-?}, so $(( ${PAR:-2} > 1 ? ${PAR:-2} - 1 : 1 )) workers"
+echo "   │  ├─ cores: $CPUS · jest reads ${PAR:-?}, so $(( ${PAR:-2} > 1 ? ${PAR:-2} - 1 : 1 )) workers"
 echo "   │  └─ rc: ${RC:-?}"
 if [[ "$CGROUP" == */test.slice/* ]]; then
   echo "   └─ ✔ jest started in test.slice"
   exit 0
 fi
 echo "   └─ 💥 MalfunctionError: jest started outside test.slice"
-echo "      ⇒ the session-less run is unbound; read the run's stderr above"
+echo "      ⇒ the session-less run is unbound: its shell did not load the bind"
+echo "      read why: rhx testbound.get"
+echo "      fix: rhx grove.provision --what 1.6.8.testbound --mode apply, then probe again from a fresh ssh"
 exit 1

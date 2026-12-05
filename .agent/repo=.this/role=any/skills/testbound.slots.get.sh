@@ -25,11 +25,12 @@ set -uo pipefail
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --skill|--repo|--role) shift 2 ;;   # rhx passes these into every skill it runs
+    --skill|--repo|--role) shift "$(( $# >= 2 ? 2 : 1 ))" ;;   # rhx passes these into every skill it runs
     # the header block alone: from the first rule line to the second
-    -h|--help) awk '/^#{10,}/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n >= 2 { exit }' "$0"; exit 0 ;;
-    *) echo "✋ ConstraintError: unknown arg: $1" >&2
-       echo "   fix: rhx testbound.slots.get --help" >&2; exit 2 ;;
+    --) shift ;;
+    -h|--help) awk '/^#{10,}/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n >= 2 { exit }' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) echo "✋ ConstraintError: unknown argument '$1'" >&2
+       echo "   see: rhx testbound.slots.get --help" >&2; exit 2 ;;
   esac
 done
 
@@ -83,7 +84,7 @@ get_one_pid_status() {
 #    `cut` cuts per line, so each newline becomes a space before the cut
 get_one_pid_cmd() {
   local cmd
-  cmd="$(tr '\0\n' '  ' < "/proc/${1#pid=}/cmdline" 2>/dev/null | cut -c1-90)"
+  cmd="$(tr '\0\n' '  ' 2>/dev/null < "/proc/${1#pid=}/cmdline" | cut -c1-90)"
   printf '%s' "${cmd% }"
 }
 
@@ -152,7 +153,9 @@ say_scope() {
   done
 }
 
-echo "🔭 testbound.slots.get"
+echo "🐢 lets read the slots..."
+echo ""
+echo "🐚 testbound.slots.get"
 echo "   ├─ table: $SLOTS_FILE"
 mapfile -t lines < <(grep -v '^\s*$' "$SLOTS_FILE")
 last=$(( ${#lines[@]} - 1 ))

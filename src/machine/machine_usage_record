@@ -38,9 +38,15 @@
 #   machine_usage_record --dir D    # write under D (a test fixture)
 #   machine_usage_record --columns P   # a line kind's column names, tab-separated
 #   machine_usage_record --record-dir  # the dir it writes under, then exit
+#   machine_usage_record --days  [--since YYYY-MM-DD] [--dir D]   # the day-files, oldest first
+#   machine_usage_record --read  [--since YYYY-MM-DD] [--dir D]   # their lines, oldest first
 #
-# .the contract a reader consumes — a reader asks for the columns by name, never
-#   by position: `--columns P` and `--record-dir` print them and sample naught
+# .the contract a reader consumes — none of these samples:
+#   - `--columns <kind>` names each column of a line of that kind; the first column
+#     is `kind`, and its value is the same token `--columns` takes (B or P)
+#   - `--read` prints every line the record has kept, day by day, from `--since` on;
+#     `--days` names the files it read them from. where and how the files are kept
+#     is this writer's own, and a reader never names it
 #
 # guarantee:
 #   - reads /proc and `ps` only; signals no process, sets no option
@@ -60,9 +66,17 @@ FLOOR_RSS_MB=300  # ... or this much resident memory
 USAGE_COLUMNS_B="kind ts dt load1 mem_avail_mb swap_used_mb forks ctxsw busy_s psi_cpu psi_mem"
 USAGE_COLUMNS_P="kind ts dt pid ppid self_s kids_s rss_mb swap_mb where comm args"
 
+READ_MODE=""
+READ_SINCE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dir) DIR="$2"; shift 2 ;;
+    --days) READ_MODE=days; shift ;;
+    --read) READ_MODE=read; shift ;;
+    --since)
+      [[ "${2:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || {
+        echo "✋ ConstraintError: --since takes a date as YYYY-MM-DD, not '${2:-}'" >&2; exit 2; }
+      READ_SINCE="$2"; shift 2 ;;
     --columns)
       case "${2:-}" in
         B) tr ' ' '\t' <<< "$USAGE_COLUMNS_B" ;;
@@ -76,6 +90,26 @@ while [[ $# -gt 0 ]]; do
     *) echo "✋ ConstraintError: unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+
+# .what = the day-files this record keeps under DIR, oldest first, from READ_SINCE on
+get_all_usage_days() {
+  local f day
+  for f in "$DIR"/log/*.tsv; do
+    [[ -e "$f" ]] || continue
+    day="$(basename "$f" .tsv)"
+    [[ -n "$READ_SINCE" && "$day" < "$READ_SINCE" ]] && continue
+    printf '%s\n' "$f"
+  done
+}
+
+# the read half: name the day-files, or print their lines; neither samples
+if [[ -n "$READ_MODE" ]]; then
+  mapfile -t USAGE_DAYS < <(get_all_usage_days)
+  [[ "$READ_MODE" == days ]] && { [[ ${#USAGE_DAYS[@]} -gt 0 ]] && printf '%s\n' "${USAGE_DAYS[@]}"; exit 0; }
+  [[ ${#USAGE_DAYS[@]} -eq 0 ]] && exit 0
+  cat -- "${USAGE_DAYS[@]}" || { echo "💥 MalfunctionError: could not read the usage record under $DIR" >&2; exit 1; }
+  exit 0
+fi
 
 mkdir -p "$DIR/log" || { echo "💥 MalfunctionError: cannot create $DIR/log" >&2; exit 1; }
 

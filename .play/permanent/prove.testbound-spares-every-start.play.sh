@@ -60,14 +60,25 @@ if [[ ! -f "$PRELOAD" || ! -f "$ZSHENV" ]]; then
   exit 1
 fi
 
+BUNDLE_DIR="$(dirname "$PRELOAD")"
 TMP_ROOT="$(mktemp -d)"
 mkdir -p "$TMP_ROOT/home-absent" "$TMP_ROOT/home-empty/.local/share/grove/zshenv.d" \
-  "$TMP_ROOT/home-present/.local/share/grove/testbound" "$TMP_ROOT/home-present/.local/share/grove/zshenv.d"
+  "$TMP_ROOT/home-present/.local/share/grove/testbound" "$TMP_ROOT/home-present/.local/share/grove/zshenv.d" \
+  "$TMP_ROOT/home-stale/.local/share/grove/zshenv.d"
 cp "$PRELOAD" "$TMP_ROOT/home-present/.local/share/grove/testbound/testbound.preload.cjs"
-# the bundle's own zshenv.d file, rendered under the temp HOME it names
-HOME="$TMP_ROOT/home-present" GROVE_SRC="$REPO" bash -c \
-  "source '${PRELOAD%/*}/_.sh' && grove_provision_1_6_8_testbound_zshenv_text" \
-  > "$TMP_ROOT/home-present/.local/share/grove/zshenv.d/1.6.8.testbound.zsh"
+
+# .what = the bundle's own zshenv.d file, rendered under the temp HOME it names;
+#         named args: home=<dir>
+render_zshenv_d() {
+  local home="${1#home=}"
+  HOME="$home" GROVE_SRC="$REPO" bash -c \
+    "source '$BUNDLE_DIR/_.sh' && grove_provision_1_6_8_testbound_zshenv_text" \
+    > "$home/.local/share/grove/zshenv.d/1.6.8.testbound.zsh"
+}
+render_zshenv_d home="$TMP_ROOT/home-present"
+# stale: the zshenv.d file is present, the preload it names is not (a shell born
+#   before the preload lands, or after the share dir goes)
+render_zshenv_d home="$TMP_ROOT/home-stale"
 
 # .what = the NODE_OPTIONS a fresh shell would carry after it sources ~/.zshenv;
 #         named args: home=<dir> shell=zsh|bash
@@ -119,8 +130,15 @@ for shell in zsh bash; do
   else
     claim_fail "$shell: ~/.zshenv names no preload with the bundle's zshenv.d file present" "NODE_OPTIONS = ${opts_present:-empty}" "the contract is inert both ways, so it proves naught"
   fi
+  opts_stale="$(options_under_home home="$TMP_ROOT/home-stale" shell="$shell")"; rc_stale=$?
+  if [[ "$rc_stale" -eq 0 && "$opts_stale" != *testbound* ]]; then
+    claim_pass "$shell: ~/.zshenv names no --require where the zshenv.d file is present and the preload is absent"
+  else
+    claim_fail "$shell: ~/.zshenv names a preload that is absent (rc=$rc_stale)" "NODE_OPTIONS = ${opts_stale:-empty}" "a --require of an absent file kills every node at start"
+  fi
 done
 opts_absent="$(options_under_home home="$TMP_ROOT/home-absent" shell=zsh)"
+opts_stale="$(options_under_home home="$TMP_ROOT/home-stale" shell=zsh)"
 
 # each start, present and guarded-absent
 present_options="--require \"$PRELOAD\""
@@ -145,6 +163,11 @@ for label in claude rhx node; do
   else
     claim_fail "$label does not start with the preload file absent" "NODE_OPTIONS = ${opts_absent:-empty}"
   fi
+  if starts_under options="$opts_stale" -- "${cmd[@]}"; then
+    claim_pass "$label starts with the zshenv.d file present and its preload absent"
+  else
+    claim_fail "$label does not start with the zshenv.d file present and its preload absent" "NODE_OPTIONS = ${opts_stale:-empty}"
+  fi
 done
 
 # the gates that run before any slot is asked: a fake jest bin and a jest-named
@@ -164,33 +187,67 @@ for gate in "node_modules/jest/bin/jest.js --listTests|a jest bin with --listTes
   fi
 done
 
-# a nested jest — the marker env set — rides its parent's slot and asks for none
-out="$(cd "$TMP_ROOT/repo" && GROVE_TESTBOUND_SLOT=test-slot0 NODE_OPTIONS="$present_options" timeout -k 2 30 node node_modules/jest/bin/jest.js < /dev/null 2>&1)" && rc=0 || rc=$?
-if [[ "$rc" -eq 0 && "$out" == "ran" ]]; then
-  claim_pass "a nested jest (marker set) rides its parent's slot and asks for none"
-else
-  claim_fail "a nested jest did not pass cleanly (rc=$rc)" "it said: $(printf '%s' "$out" | head -n 2 | tr '\n' ' ')"
-fi
-
 # a real run with no slot table beside the preload: the half-done apply. it stops
 #   in getAllSlots with ✋ exit 2, before any slot is asked — so no unit is written
 mkdir -p "$TMP_ROOT/lone"
 cp "$PRELOAD" "$TMP_ROOT/lone/testbound.preload.cjs"
+lone_options="--require \"$TMP_ROOT/lone/testbound.preload.cjs\""
+
+# [i001] a marker the process cannot prove — outside test.slice, pinned to no slot, as
+#   a stray a test left behind would pass on — is dropped: the run reaches the slot
+#   table, never rides unbound. with no table here, that reach is the ✋ exit 2
+out="$(cd "$TMP_ROOT/repo" && GROVE_TESTBOUND_SLOT=test-slot0 NODE_OPTIONS="$lone_options" timeout -k 2 30 node node_modules/jest/bin/jest.js < /dev/null 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 2 && "$out" == *"is absent, so this jest run has no slot to take"* && "$out" != *ran* ]]; then
+  claim_pass "a marker outside test.slice and off every slot's cores is dropped: the run asks for a slot of its own"
+else
+  claim_fail "a marker with no proof let the run skip its bound (rc=$rc)" \
+    "a stray that carries the marker would hand every shell it starts an unbound jest" \
+    "it said: $(printf '%s' "$out" | head -n 2 | tr '\n' ' ')"
+fi
 out="$(cd "$TMP_ROOT/repo" && NODE_OPTIONS="--require \"$TMP_ROOT/lone/testbound.preload.cjs\"" timeout -k 2 30 node node_modules/jest/bin/jest.js < /dev/null 2>&1)" && rc=0 || rc=$?
+out_table_absent="$out"
 if [[ "$rc" -eq 2 && "$out" == *"is absent, so this jest run has no slot to take"* && "$out" != *ran* ]]; then
   claim_pass "a jest run with no slot table stops with ✋ exit 2, before jest starts"
 else
   claim_fail "a jest run with no slot table read rc=$rc" "it said: $(printf '%s' "$out" | head -n 2 | tr '\n' ' ')"
 fi
 
-# the same, with a table present but empty: it must stop loud, never wait 5m on naught
+# the same, with a table present but empty: it must stop loud, never run with no slot
 : > "$TMP_ROOT/lone/testbound.slots"
 out="$(cd "$TMP_ROOT/repo" && NODE_OPTIONS="--require \"$TMP_ROOT/lone/testbound.preload.cjs\"" timeout -k 2 30 node node_modules/jest/bin/jest.js < /dev/null 2>&1)" && rc=0 || rc=$?
+out_table_empty="$out"
 if [[ "$rc" -eq 2 && "$out" == *"names no slot, so this jest run has no slot to take"* && "$out" != *ran* ]]; then
   claim_pass "a jest run with an empty slot table stops with ✋ exit 2, before jest starts"
 else
   claim_fail "a jest run with an empty slot table read rc=$rc" "it said: $(printf '%s' "$out" | head -n 2 | tr '\n' ' ')"
 fi
+
+# a nested jest under a -pinned run — pinned to the very cores of the slot its marker
+#   names — proves the marker by its pin, so it rides and asks for no slot
+echo "test-slot0 0" > "$TMP_ROOT/lone/testbound.slots"
+out="$(cd "$TMP_ROOT/repo" && GROVE_TESTBOUND_SLOT=test-slot0-pinned NODE_OPTIONS="$lone_options" timeout -k 2 30 taskset -c 0 node node_modules/jest/bin/jest.js < /dev/null 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 && "$out" == "ran" ]]; then
+  claim_pass "a nested jest pinned to its marker's slot cores rides that slot and asks for none"
+else
+  claim_fail "a nested jest with a proven marker did not ride (rc=$rc)" "it said: $(printf '%s' "$out" | head -n 2 | tr '\n' ' ')"
+fi
+
+# the two slot-table refusals a crew reads, snapped: a reword is a reviewed diff
+# shellcheck source=/dev/null
+source "$(dirname "${BASH_SOURCE[0]}")/play.testbound.operations.sh"
+# one blank line before each ━━ title: the space every testbound snap shares
+PRELOAD_LINES="$(
+  echo ""
+  echo "━━ the slot table is absent"
+  testbound_preload_lines_masked tmp="$TMP_ROOT" <<<"$out_table_absent"
+  echo ""
+  echo "━━ the slot table names no slot"
+  testbound_preload_lines_masked tmp="$TMP_ROOT" <<<"$out_table_empty"
+)"
+# shellcheck source=/dev/null
+source "$(dirname "${BASH_SOURCE[0]}")/play.snap.operations.sh"
+play_snap_verify dir="$(dirname "${BASH_SOURCE[0]}")/prove.testbound-spares-every-start.snap" \
+  name=preload-lines actual="$PRELOAD_LINES" || FAILED=$((FAILED + 1))
 
 # q10 — a readout, no verdict: does claude read NODE_OPTIONS at all?
 echo "   🔭 q10: claude under a --require of a file that does not exist"
@@ -261,5 +318,5 @@ if [[ "$FAILED" -eq 0 ]]; then
   echo "🌲 every claim passed"
   exit 0
 fi
-echo "💥 $FAILED claim(s) failed — each is named above"
+echo "💥 MalfunctionError: $FAILED claim(s) failed — each is named above"
 exit 1

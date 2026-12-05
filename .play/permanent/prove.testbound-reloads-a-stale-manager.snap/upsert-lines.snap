@@ -1,0 +1,11 @@
+
+━━ upsert, the manager stale · rc 0
+   • test.slice set: CPUQuota=<pct> · MemoryHigh=12G · MemoryMax=16G ✔
+   • the user manager reloaded test.slice from <home>/.config/systemd/user/test.slice ✔
+   • slots set from the top 8 of <n> cores: test-slot0 = <cpus> · test-slot1 = <cpus> ✔
+   • the node shim written to <home>/.local/share/grove/testbound/bin/node ✔
+   • the zshenv.d file written to <home>/.local/share/grove/zshenv.d/1.6.8.testbound.zsh ✔
+   • testbound.preload.cjs written ✔
+
+━━ upsert again, converged · rc 0
+   • every testbound artifact matches this checkout and this seat's election ✔

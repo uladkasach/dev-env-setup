@@ -6,6 +6,7 @@
 # .what = asks the upsert's own writer, in a temp dir:
 #           a write     → the bytes and the mode land, and no temp is left
 #           a rewrite   → the inode changes (a rename, not an in-place write)
+#           a half      → a renderer that fails mid-stream lands naught; the prior bytes stay
 #           a refusal   → an unwritable dir returns 1, says so, leaves no temp
 #
 # .why  = every node loads the preload and every shell's node is the shim. an
@@ -54,8 +55,14 @@ TMP_ROOT="$(mktemp -d)"
 mkdir -p "$TMP_ROOT/ok" "$TMP_ROOT/shut"
 target="$TMP_ROOT/ok/node"
 
+# the renderers the claims hand to the writer
+say_first() { printf 'first\n'; }
+say_second() { printf 'second\n'; }
+say_half_then_fail() { printf 'half of a te'; return 3; }
+say_x() { printf 'x\n'; }
+
 # a write: bytes, mode, no temp
-printf 'first\n' | grove_provision_1_6_8_testbound_file_set target="$target" mode=755
+grove_provision_1_6_8_testbound_file_set render=say_first target="$target" mode=755
 mode="$(stat -c %a "$target" 2>/dev/null)"
 temps="$(find "$TMP_ROOT/ok" -name 'node.*' | wc -l)"
 if [[ "$(cat "$target")" == "first" && "$mode" == "755" && "$temps" -eq 0 ]]; then
@@ -66,12 +73,25 @@ fi
 
 # a rewrite: a new inode, so a reader that has the old file open keeps whole bytes
 inode_before="$(stat -c %i "$target")"
-printf 'second\n' | grove_provision_1_6_8_testbound_file_set target="$target" mode=755
+grove_provision_1_6_8_testbound_file_set render=say_second target="$target" mode=755
 inode_after="$(stat -c %i "$target")"
 if [[ "$(cat "$target")" == "second" && "$inode_before" != "$inode_after" ]]; then
   claim_pass "a rewrite lands by rename: inode $inode_before → $inode_after"
 else
   claim_fail "a rewrite kept inode $inode_before" "an in-place write can be read half-done"
+fi
+
+# a renderer that fails mid-stream: rc 1, the prior bytes stay, no temp
+out="$(grove_provision_1_6_8_testbound_file_set render=say_half_then_fail target="$target" mode=755 2>&1)" && rc=0 || rc=$?
+# each fault block as an operator reads it, snapped: a reword is a reviewed diff
+# shellcheck source=/dev/null
+source "$(dirname "${BASH_SOURCE[0]}")/play.testbound.operations.sh"
+FAULT_LINES=$'\n'"━━ a renderer that fails mid-stream · rc $rc"$'\n'"$(testbound_fault_block_masked tmp="$TMP_ROOT" match='failed' <<<"$out")"$'\n'
+temps="$(find "$TMP_ROOT/ok" -name 'node.*' | wc -l)"
+if [[ "$rc" -ne 0 && "$(cat "$target")" == "second" && "$temps" -eq 0 && "$out" == *"say_half_then_fail failed (rc 3)"* ]]; then
+  claim_pass "a renderer that fails mid-stream lands no half (rc=$rc); the prior bytes stay"
+else
+  claim_fail "a failed renderer read rc=$rc, $temps temp(s) left" "bytes now: $(head -c 40 "$target" 2>/dev/null)" "it said: $(printf '%s' "$out" | head -n 1)"
 fi
 
 # a refusal: loud, rc 1, no temp
@@ -82,7 +102,8 @@ if [[ "$(id -u)" -eq 0 ]]; then
   exit 1
 fi
 chmod 555 "$TMP_ROOT/shut"
-out="$(printf 'x\n' | grove_provision_1_6_8_testbound_file_set target="$TMP_ROOT/shut/node" mode=755 2>&1)" && rc=0 || rc=$?
+out="$(grove_provision_1_6_8_testbound_file_set render=say_x target="$TMP_ROOT/shut/node" mode=755 2>&1)" && rc=0 || rc=$?
+FAULT_LINES+=$'\n'"━━ an unwritable dir · rc $rc"$'\n'"$(testbound_fault_block_masked tmp="$TMP_ROOT" match='could not write' <<<"$out")"
 temps="$(find "$TMP_ROOT/shut" -name 'node*' | wc -l)"
 if [[ "$rc" -ne 0 && "$out" == *"could not write"* && "$temps" -eq 0 ]]; then
   claim_pass "an unwritable dir fails loud (rc=$rc) and leaves no file"
@@ -90,6 +111,11 @@ else
   claim_fail "an unwritable dir read rc=$rc, $temps file(s) left" "it said: $(printf '%s' "$out" | head -n 1)"
 fi
 
+# shellcheck source=/dev/null
+source "$(dirname "${BASH_SOURCE[0]}")/play.snap.operations.sh"
+play_snap_verify dir="$(dirname "${BASH_SOURCE[0]}")/prove.testbound-writes-land-whole.snap" \
+  name=fault-lines actual="$FAULT_LINES" || FAILED=$((FAILED + 1))
+
 [[ "$FAILED" -eq 0 ]] && { echo "🌲 every claim passed"; exit 0; }
-echo "💥 $FAILED claim(s) failed — each is named above"
+echo "💥 MalfunctionError: $FAILED claim(s) failed — each is named above"
 exit 1

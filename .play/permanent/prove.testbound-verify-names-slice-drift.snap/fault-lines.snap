@@ -1,0 +1,41 @@
+
+━━ verify: a MemoryHigh edit
+   ✋ ConstraintError: test.slice reads MemoryHigh=8G, and this bundle declares 12G
+      ⇒ a hand edit on the box drifts from the declaration; the next apply reverts it
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply
+
+━━ verify: an absent CPUQuota
+   ✋ ConstraintError: test.slice reads CPUQuota=unset, and this bundle declares 800%
+      ⇒ a hand edit on the box drifts from the declaration; the next apply reverts it
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply
+
+━━ verify: an edit outside the bounds
+   ✋ ConstraintError: test.slice in <tmp>/home-note/.config/systemd/user drifts from this checkout outside its bounds
+      ⇒ a hand edit on the box drifts from the declaration; the next apply reverts it
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply
+
+━━ an unreadable test.slice
+   💥 MalfunctionError: test.slice in <tmp>/home/.config/systemd/user is there, and this seat cannot read it
+      ⇒ an apply would meet the same file; read its mode and owner first
+      read why: stat <tmp>/home/.config/systemd/user/test.slice
+
+━━ [a001] a second uid has a live test.slice
+   ✋ ConstraintError: uid <uid> also has a live test.slice, on the same slot cores
+      ⇒ each uid's manager keeps its own slots, so two runs can share one core block
+      ⇒ the ram cap counts once per uid; the bound assumes one uid per grove
+      read why: rhx grepsafe --pattern a001 --path .agent/repo=.this/role=any/briefs/grove/provision/testbound
+      fix: run every crew on this grove as uid <uid>
+      or:  a human at that uid's terminal opts it out, then runs the apply it names
+           __I_AM_HUMAN=true rhx testbound.del --mode apply --why '<reason>'
+
+━━ [a002] the cgroup root is not v2
+   ✋ ConstraintError: the cgroup root is tmpfs, not a unified v2 hierarchy
+      ⇒ no scope can cap a run, so each jest run starts pinned, its memory uncapped
+      read why: rhx grepsafe --pattern a002 --path .agent/repo=.this/role=any/briefs/grove/provision/testbound
+      fix: boot the box with systemd.unified_cgroup_hierarchy=1 (a human, at the box's kernel line)
+
+━━ [a003] systemd older than 243
+   ✋ ConstraintError: systemd 237 is older than 243, or did not answer in 10s
+      ⇒ the manager refuses each scope that sets OOMPolicy, so every jest run stops with 💥
+      read why: rhx grepsafe --pattern a003 --path .agent/repo=.this/role=any/briefs/grove/provision/testbound
+      fix: upgrade the box's os to one that ships systemd 243 or later (a human)

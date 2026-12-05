@@ -1,0 +1,46 @@
+
+━━ a free slot
+   • testbound: test-proof-slot<n> · cores <cpus> · 3 workers by jest's default · test.slice ✔
+
+━━ every slot has a run
+   🌙 testbound: every slot has a run, so this run shares test-proof-slot<n>'s cores, at once
+      ⇒ test-proof-slot<n> · pid <n> · <age> · <tmp>/repo
+      ⇒ it runs in test-proof-slot<n>-o<n>.scope, still in test.slice; a queue never stops a run
+      ⇒ each run on these cores is slower than alone; a timeout here may be load, not a fault
+   • testbound: test-proof-slot<n>-o<n> · cores <cpus> (shared) · 3 workers by jest's default · test.slice ✔
+
+━━ no user manager answers
+   🌙 testbound: no user manager answers on /run/user/<uid>/bus, so this run starts outside test.slice
+      ⇒ pinned to test-proof-slot<n>'s cores <cpus> · 3 workers by jest's default · memory not capped
+      ⇒ a queue, a mute bus, or a slow one never stops a run
+      read why: rhx machine.journal.read --scope system --unit user@<uid>.service --since today
+
+━━ no user manager answers, and the run goes red
+   🌙 testbound: no user manager answers on /run/user/<uid>/bus, so this run starts outside test.slice
+      ⇒ pinned to test-proof-slot<n>'s cores <cpus> · 3 workers by jest's default · memory not capped
+      ⇒ a queue, a mute bus, or a slow one never stops a run
+      read why: rhx machine.journal.read --scope system --unit user@<uid>.service --since today
+   🌙 testbound: this run exited 1 with no ram cap, so a worker the kernel killed for ram reads as a test fault
+      read why: rhx machine.journal.read --scope kernel --grep 'oom|killed' --since today
+
+━━ the manager answers, then stalls on the scope call
+   🌙 testbound: the user manager answered, then took more than 5s on the next call, so this run starts outside test.slice
+      ⇒ pinned to test-proof-slot<n>'s cores <cpus> · 3 workers by jest's default · memory not capped
+      ⇒ a queue, a mute bus, or a slow one never stops a run
+      read why: rhx machine.journal.read --scope system --unit user@<uid>.service --since today
+
+━━ taskset stalls once the scope is taken
+   🌙 testbound: taskset took more than 5s, so this run is not pinned to cores <cpus>
+      ⇒ it keeps test-proof-slot<n>.scope, so test.slice still caps its cpu and ram; its workers stay sized to the slot
+      ⇒ a queue, a mute bus, or a slow one never stops a run
+   • testbound: test-proof-slot<n> · cores <cpus> (unpinned) · 3 workers by jest's default · test.slice ✔
+
+━━ every slot has a run, and the run goes red
+   🌙 testbound: every slot has a run, so this run shares test-proof-slot<n>'s cores, at once
+      ⇒ test-proof-slot<n> · pid <n> · <age> · <tmp>/repo
+      ⇒ it runs in test-proof-slot<n>-o<n>.scope, still in test.slice; a queue never stops a run
+      ⇒ each run on these cores is slower than alone; a timeout here may be load, not a fault
+   • testbound: test-proof-slot<n>-o<n> · cores <cpus> (shared) · 3 workers by jest's default · test.slice ✔
+   🌙 testbound: this run exited 1 on cores it shared with another run
+      ⇒ a timeout here may be load, not a fault; re-run once the other runs end
+      read why: rhx testbound.slots.get

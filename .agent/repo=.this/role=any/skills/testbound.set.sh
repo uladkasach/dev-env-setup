@@ -13,6 +13,9 @@
 #   rhx testbound.set                  # plan
 #   rhx testbound.set --mode apply     # remove the marker
 #
+#   --mode   plan (default) or apply
+#   the inverse: rhx testbound.del --mode apply; the family: rhx testbound.get --help
+#
 # guarantee:
 #   - idempotent: a seat already in is a ✔
 #   - open to any caller: it restores the fence, never lifts it
@@ -22,35 +25,27 @@
 ######################################################################
 set -uo pipefail
 
-if [[ " $* " == *" --help "* || " $* " == *" -h "* || " $* " == *" help "* ]]; then
-  echo "testbound.set — opt this seat back into the test bound"
-  echo ""
-  echo "usage:"
-  echo "  rhx testbound.set [--mode apply]"
-  echo ""
-  echo "options:"
-  echo "  --mode      plan (default) or apply"
-  echo ""
-  echo "it removes ONE file. the bundle converges the real preload:"
-  echo "  rhx grove.provision --what 1.6.8.testbound --mode apply"
-  exit 0
-fi
-
-# shellcheck source=./testbound.operations.sh
-source "$(dirname "${BASH_SOURCE[0]}")/testbound.operations.sh"
-
 MODE="plan"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --mode) MODE="${2:-}"; shift 2 ;;
-    --skill|--repo|--role) shift 2 ;;
+    # a valued flag with no value stops here: a `shift 2` with one arg left shifts naught, so the loop would spin
+    --mode) [[ $# -ge 2 ]] || { echo "✋ ConstraintError: --mode needs a value" >&2
+              echo "   fix: rhx testbound.set --mode plan|apply" >&2; exit 2; }
+            MODE="$2"; shift 2 ;;
+    --skill|--repo|--role) shift "$(( $# >= 2 ? 2 : 1 ))" ;;
     --) shift ;;
+    # the header block alone: from the first rule line to the second
+    -h|--help) awk '/^#{10,}/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n >= 2 { exit }' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown argument '$1'" >&2
        echo "   see: rhx testbound.set --help" >&2; exit 2 ;;
   esac
 done
 [[ "$MODE" == "plan" || "$MODE" == "apply" ]] || {
-  echo "✋ ConstraintError: --mode is plan or apply, not '$MODE'" >&2; exit 2; }
+  echo "✋ ConstraintError: --mode is plan or apply, not '$MODE'" >&2
+  echo "   fix: rhx testbound.set --mode plan|apply" >&2; exit 2; }
+
+# shellcheck source=./testbound.operations.sh
+source "$(dirname "${BASH_SOURCE[0]}")/testbound.operations.sh"
 
 echo "🐢 lets restore the bound..."
 echo ""
@@ -73,10 +68,12 @@ if [[ "$MODE" == "plan" ]]; then
   exit 0
 fi
 
-rm -f "$GROVE_TESTBOUND_OPTOUT" || {
+# rm's own error is dropped: the 💥 below names the path and where to look
+rm -f "$GROVE_TESTBOUND_OPTOUT" 2>/dev/null || {
   echo "   └─ 💥 MalfunctionError: could not remove $GROVE_TESTBOUND_OPTOUT" >&2
+  echo "      read why: rhx globsafe --pattern '${GROVE_TESTBOUND_OPTOUT%/*}/*' --long" >&2
   exit 1
 }
-echo "   ├─ ✔ marker removed — this seat elects the bound again"
+echo "   └─ ✔ marker removed — this seat elects the bound again"
 testbound_converge_hint
 exit 0

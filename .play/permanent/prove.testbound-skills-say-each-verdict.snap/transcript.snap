@@ -33,7 +33,7 @@
 🐚 testbound.get
    ├─ election: in — each jest run takes a slot of test.slice
    │  └─ an opt-out would be at: <tmp>/home/.config/grove/testbound.optout
-   └─ converge: 💥 the installed preload is there, and cmp cannot read it
+   └─ converge: 💥 MalfunctionError: the installed preload is there, and cmp cannot read it
       ⇒ an apply would meet the same file; read its mode and owner first
       read why: stat <tmp>/home/.local/share/grove/testbound/testbound.preload.cjs
 
@@ -41,18 +41,41 @@
 in
 
 ━━ get --help · rc 0
-testbound.get — is jest bound on this seat, and is the box converged to it?
+.what = report this seat's test-bound election and whether the box is
+        converged to it, as two lines
+
+.why  = the election is a file, and a file is invisible. "is jest bound on this
+        box?" had no verb. and the marker alone is half the answer: a seat can
+        opt out and not be converged yet, which looks the same on disk and
+        behaves the opposite way. the two drift by one apply, so each gets a line
 
 usage:
-  rhx testbound.get [--quiet]
-
-options:
-  --quiet     print 'in' (bound) or 'out' (opted out) alone
+  rhx testbound.get
+  rhx testbound.get --quiet     # `in` or `out` alone, for a caller to branch on
 
 the family:
-  rhx testbound.del --mode apply   # opt this seat out (human only)
-  rhx testbound.set --mode apply   # opt this seat back in
-  rhx testbound.slots.get          # who is in each slot right now
+  rhx testbound.get                      # the election, and whether the box is converged
+  rhx testbound.del --mode apply         # opt this seat out (a human, by declaration)
+  rhx testbound.set --mode apply         # opt this seat back in
+  rhx testbound.slots.get                # every scope on each slot's cores, now
+  rhx testbound.runs.watch               # watch the next crew run, to its end
+  rhx testbound.runs.peak.get            # the most jest runs at once, from the record
+  rhx testbound.sessionless.probe        # a jest over a real ssh: where did it land?
+
+guarantee:
+  - read-only, always
+  - exit 0 = the read completed, whatever it found; exit 1 = an installed
+    preload it could not read; exit 2 = bad args
+
+━━ get: a checkout that cannot render the preload · rc 1
+🐢 lets read the bound...
+
+🐚 testbound.get
+   ├─ election: in — each jest run takes a slot of test.slice
+   │  └─ an opt-out would be at: <tmp>/home/.config/grove/testbound.optout
+   └─ converge: 💥 MalfunctionError: this checkout cannot render the preload, so no compare was read
+      ⇒ the installed preload may match; the gap is in the checkout, not the box
+      read why: rhx globsafe --pattern '<tmp>/gaptree/src/grove.provision/1.system/1.6.procs/1.6.8.testbound/*' --long
 
 ━━ del: plan · rc 0
 🐢 lets lift the bound...
@@ -61,24 +84,34 @@ the family:
    ├─ marker: <tmp>/home/.config/grove/testbound.optout
    └─ 🌙 plan — no file written
 
-   apply it: rhx testbound.del --mode apply
+   apply it, as a human: __I_AM_HUMAN=true rhx testbound.del --mode apply
 
-━━ del --mode apply, no tty · rc 2
+━━ del: plan with a --why · rc 0
+🐢 lets lift the bound...
+
+🐚 testbound.del --mode plan
+   ├─ marker: <tmp>/home/.config/grove/testbound.optout
+   └─ 🌙 plan — no file written
+
+   apply it, as a human: __I_AM_HUMAN=true rhx testbound.del --mode apply --why 'it'\''s a laptop seat'
+
+━━ del --mode apply, no human declared · rc 2
 🐢 lets lift the bound...
 
 🐚 testbound.del --mode apply
    ├─ marker: <tmp>/home/.config/grove/testbound.optout
    └─ ✋ ConstraintError: only a human may opt a seat out of the bound
       ⇒ the bound fences the crews' jest, so a crew may not lift it
-      fix: run it yourself, at a terminal on this box
+      ⇒ a human declares itself; a tty is no proof, so none is read
+      fix, as a human: __I_AM_HUMAN=true rhx testbound.del --mode apply --why '<reason>'
 
-━━ del --mode apply, as a human · rc 0
+━━ del --mode apply, as a human, a note that says help · rc 0
 🐢 lets lift the bound...
 
 🐚 testbound.del --mode apply
    ├─ marker: <tmp>/home/.config/grove/testbound.optout
-   ├─ ✔ marker placed — this seat no longer elects the bound
-   ⇒ the election is set; the BOX is not converged yet
+   └─ ✔ marker placed — this seat no longer elects the bound
+   ⇒ the election is set; the box itself is not converged yet
      converge it by the one command:
        rhx grove.provision --what 1.6.8.testbound --mode apply
    ⇒ a run already in a slot ends as it began; the next run after the apply is free
@@ -88,8 +121,18 @@ the family:
 
 🐚 testbound.del --mode apply
    ├─ marker: <tmp>/home/.config/grove/testbound.optout
-   └─ ✔ already opted out — the marker is in place
-   ⇒ the election is set; the BOX is not converged yet
+   └─ ✔ already out — the marker is in place
+   ⇒ the election is set; the box itself is not converged yet
+     converge it by the one command:
+       rhx grove.provision --what 1.6.8.testbound --mode apply
+
+━━ del: plan, already out · rc 0
+🐢 lets lift the bound...
+
+🐚 testbound.del --mode plan
+   ├─ marker: <tmp>/home/.config/grove/testbound.optout
+   └─ ✔ already out — the marker is in place
+   ⇒ the election is set; the box itself is not converged yet
      converge it by the one command:
        rhx grove.provision --what 1.6.8.testbound --mode apply
 
@@ -98,26 +141,53 @@ the family:
    see: rhx testbound.del --help
 
 ━━ del --help · rc 0
-testbound.del — opt this seat out of the test bound
+.what = opt this seat out of the test bound — place the marker that
+        `1.6.8.testbound` reads; the next apply converges the preload to an
+        inert stub
+
+.why  = the undo of the bound is an election the bundle converges to, never a
+        second writer on the preload (`rule.forbid.two-writers-on-one-artifact`).
+        the marker path is the half nobody recalls, so it is wrapped
+
+🛑 .it places one file, and it does NOT converge
+  the bundle swaps the preload; this verb names the one command that does. so the
+  installed artifacts have a single path in and out
+  (`rule.require.grove-provision-as-the-only-entrypoint`)
+
+🛑 .human only on apply
+  the bound fences the crews' jest, so `--mode apply` needs the caller to
+  declare itself a human: `__I_AM_HUMAN=true`. a tty is no proof (a duct is a
+  tmux pane, and rhx hands every skill a piped stdin), so the guard never reads
+  one (`rule.forbid.tty-as-a-proxy-for-a-human`). plan stays open; it writes naught
+  ⚠️ the guard stops an unasked apply, not a deliberate one: the marker is a
+  plain file in this seat's own `~/.config`, which the seat can write by hand.
+  the bound is a default the crews keep, never a lock they cannot open
+
+.what it leaves alone, on purpose
+  - every live scope and process: a run already in a slot ends as it began
+  - test.slice, the slot table, the shim, the zshenv.d file: inert without the
+    real preload, and the shim must stay, since old shells may have it hashed
 
 usage:
-  rhx testbound.del [--mode apply] [--why '<reason>']
+  rhx testbound.del                                                        # plan
+  __I_AM_HUMAN=true rhx testbound.del --mode apply [--why '<reason>']      # place the marker
 
-options:
-  --mode      plan (default) or apply — apply is HUMAN ONLY (needs a tty)
-  --why       a note kept in the marker, shown by testbound.get
+  --mode   plan (default) or apply; apply is a human's act, by declaration
+  --why    a note kept in the marker, shown by testbound.get
+  the inverse: rhx testbound.set --mode apply; the family: rhx testbound.get --help
 
-it places ONE file. the bundle converges the preload to an inert stub:
-  rhx grove.provision --what 1.6.8.testbound --mode apply
-
-the inverse: rhx testbound.set --mode apply
+guarantee:
+  - idempotent: a seat already out is a ✔
+  - exit 0 = the marker is placed (or would be, in plan)
+  - exit 1 = malfunction (the marker could not be written)
+  - exit 2 = constraint (bad args, or apply from a caller that did not declare itself human)
 
 ━━ get: out, drift, note shown · rc 0
 🐢 lets read the bound...
 
 🐚 testbound.get
    ├─ election: out — this seat placed <tmp>/home/.config/grove/testbound.optout
-   │  └─ note: a laptop seat
+   │  └─ note: a laptop seat; help is at hand
    └─ converge: ✋ the installed preload does not match the election
       ⇒ the next jest run acts on the prior election until the apply
       fix: rhx grove.provision --what 1.6.8.testbound --mode apply
@@ -125,12 +195,37 @@ the inverse: rhx testbound.set --mode apply
 ━━ get --quiet: out · rc 0
 out
 
+━━ get: out, converged (the bundle's stub installed) · rc 0
+🐢 lets read the bound...
+
+🐚 testbound.get
+   ├─ election: out — this seat placed <tmp>/home/.config/grove/testbound.optout
+   │  └─ note: a laptop seat; help is at hand
+   └─ converge: ✔ the installed preload matches the election
+
+━━ del --mode apply again: already out, converged · rc 0
+🐢 lets lift the bound...
+
+🐚 testbound.del --mode apply
+   ├─ marker: <tmp>/home/.config/grove/testbound.optout
+   └─ ✔ already out — the marker is in place
+
+━━ get: out, no preload installed · rc 0
+🐢 lets read the bound...
+
+🐚 testbound.get
+   ├─ election: out — this seat placed <tmp>/home/.config/grove/testbound.optout
+   │  └─ note: a laptop seat; help is at hand
+   └─ converge: 🌙 no preload is installed on this box
+      ⇒ the bundle declines off a cloud grove; on a grove, the apply is owed:
+        rhx grove.provision --what 1.6.8.testbound --mode apply
+
 ━━ set: plan · rc 0
 🐢 lets restore the bound...
 
 🐚 testbound.set --mode plan
    ├─ marker: <tmp>/home/.config/grove/testbound.optout
-   ├─ its note: a laptop seat
+   ├─ its note: a laptop seat; help is at hand
    └─ 🌙 plan — no file removed
 
    apply it: rhx testbound.set --mode apply
@@ -140,9 +235,9 @@ out
 
 🐚 testbound.set --mode apply
    ├─ marker: <tmp>/home/.config/grove/testbound.optout
-   ├─ its note: a laptop seat
-   ├─ ✔ marker removed — this seat elects the bound again
-   ⇒ the election is set; the BOX is not converged yet
+   ├─ its note: a laptop seat; help is at hand
+   └─ ✔ marker removed — this seat elects the bound again
+   ⇒ the election is set; the box itself is not converged yet
      converge it by the one command:
        rhx grove.provision --what 1.6.8.testbound --mode apply
 
@@ -159,28 +254,146 @@ out
 🐚 testbound.set --mode apply
    ├─ marker: <tmp>/home/.config/grove/testbound.optout
    └─ ✔ already in — no marker on this seat
-   ⇒ the election is set; the BOX is not converged yet
+   ⇒ the election is set; the box itself is not converged yet
+     converge it by the one command:
+       rhx grove.provision --what 1.6.8.testbound --mode apply
+
+━━ set: plan, already in · rc 0
+🐢 lets restore the bound...
+
+🐚 testbound.set --mode plan
+   ├─ marker: <tmp>/home/.config/grove/testbound.optout
+   └─ ✔ already in — no marker on this seat
+   ⇒ the election is set; the box itself is not converged yet
      converge it by the one command:
        rhx grove.provision --what 1.6.8.testbound --mode apply
 
 ━━ set --help · rc 0
-testbound.set — opt this seat back into the test bound
+.what = opt this seat back into the test bound — remove the marker that
+        `1.6.8.testbound` reads; the next apply converges the real preload
+
+.why  = a family that can opt out and not back in converges one way only.
+        the bound is the default, so this verb only removes an opt-out
+
+🛑 .it removes one file, and it does NOT converge
+  the bundle writes the preload; this verb names the one command that does
 
 usage:
-  rhx testbound.set [--mode apply]
+  rhx testbound.set                  # plan
+  rhx testbound.set --mode apply     # remove the marker
 
-options:
-  --mode      plan (default) or apply
+  --mode   plan (default) or apply
+  the inverse: rhx testbound.del --mode apply; the family: rhx testbound.get --help
 
-it removes ONE file. the bundle converges the real preload:
-  rhx grove.provision --what 1.6.8.testbound --mode apply
+guarantee:
+  - idempotent: a seat already in is a ✔
+  - open to any caller: it restores the fence, never lifts it
+  - exit 0 = no marker (or none would be, in plan)
+  - exit 1 = malfunction (the marker could not be removed)
+  - exit 2 = constraint (bad args)
+
+━━ del --mode apply, the marker dir is not writable · rc 1
+🐢 lets lift the bound...
+
+🐚 testbound.del --mode apply
+   ├─ marker: <tmp>/home/.config/grove/testbound.optout
+   └─ 💥 MalfunctionError: could not write <tmp>/home/.config/grove/testbound.optout
+      read why: rhx globsafe --pattern '<tmp>/home/.config/grove/*' --long
+
+━━ set --mode apply, the marker dir is not writable · rc 1
+🐢 lets restore the bound...
+
+🐚 testbound.set --mode apply
+   ├─ marker: <tmp>/home/.config/grove/testbound.optout
+   ├─ its note: a laptop seat
+   └─ 💥 MalfunctionError: could not remove <tmp>/home/.config/grove/testbound.optout
+      read why: rhx globsafe --pattern '<tmp>/home/.config/grove/*' --long
+
+━━ set: --mode with no value · rc 2
+✋ ConstraintError: --mode needs a value
+   fix: rhx testbound.set --mode plan|apply
+
+━━ del: --mode with no value · rc 2
+✋ ConstraintError: --mode needs a value
+   fix: rhx testbound.del --mode plan --why '<reason>'   # it names the apply, as a human
+
+━━ del: --why with no value · rc 2
+✋ ConstraintError: --why needs a value
+   fix: rhx testbound.del --why '<reason>'   # a plan; it names the apply, as a human
+
+━━ peak.get: --top with no value · rc 2
+✋ ConstraintError: --top needs a value
+   fix: rhx testbound.runs.peak.get --top <count of minutes>
+
+━━ peak.get: --since with no value · rc 2
+✋ ConstraintError: --since needs a value
+   fix: rhx testbound.runs.peak.get --since <YYYY-MM-DD>
+
+━━ peak.get: --dir with no value · rc 2
+✋ ConstraintError: --dir needs a value
+   fix: rhx testbound.runs.peak.get --dir <record dir>
+
+━━ watch: --within with no value · rc 2
+✋ ConstraintError: --within needs a value
+   fix: rhx testbound.runs.watch --within <seconds>
+
+━━ watch: --scope with no value · rc 2
+✋ ConstraintError: --scope needs a value
+   fix: rhx testbound.runs.watch --scope <scope prefix, e.g. test-slot1>
+
+━━ watch: --cwd with no value · rc 2
+✋ ConstraintError: --cwd needs a value
+   fix: rhx testbound.runs.watch --cwd <dir>
+
+━━ sessionless.probe: --host with no value · rc 2
+✋ ConstraintError: --host needs a value
+   fix: rhx testbound.sessionless.probe --host <ssh-target>
+
+━━ set: --mode neither plan nor apply · rc 2
+✋ ConstraintError: --mode is plan or apply, not 'banana'
+   fix: rhx testbound.set --mode plan|apply
+
+━━ del: --mode neither plan nor apply · rc 2
+✋ ConstraintError: --mode is plan or apply, not 'banana'
+   fix: rhx testbound.del --mode plan|apply --why '<reason>'
+
+━━ watch: --within not a number · rc 2
+✋ ConstraintError: --within takes a count of seconds, not 'abc'
+   fix: rhx testbound.runs.watch --within <seconds>
+
+━━ peak.get: --top not a number · rc 2
+✋ ConstraintError: --top takes a count of minutes, not 'abc'
+   fix: rhx testbound.runs.peak.get --top <count of minutes>
+
+━━ get: a bad arg · rc 2
+✋ ConstraintError: unknown argument '--nope'
+   see: rhx testbound.get --help
+
+━━ set: a bad arg · rc 2
+✋ ConstraintError: unknown argument '--nope'
+   see: rhx testbound.set --help
+
+━━ slots.get: a bad arg · rc 2
+✋ ConstraintError: unknown argument '--nope'
+   see: rhx testbound.slots.get --help
+
+━━ watch: a bad arg · rc 2
+✋ ConstraintError: unknown argument '--nope'
+   see: rhx testbound.runs.watch --help
 
 ━━ slots.get: no slot table · rc 2
 ✋ ConstraintError: <tmp>/home/.local/share/grove/testbound/testbound.slots is absent — this box carries no test bound
    fix: rhx grove.provision --what 1.6.8.testbound --mode apply
 
+━━ watch: no slot table · rc 2
+✋ ConstraintError: <tmp>/home/.local/share/grove/testbound/testbound.slots is absent or names no slot, so no crew scope can be told apart
+   ⇒ the bound is half-applied here; a watch would wait on runs it could never see
+   fix: rhx grove.provision --what 1.6.8.testbound --mode apply
+
 ━━ slots.get: both slots free · rc 0
-🔭 testbound.slots.get
+🐢 lets read the slots...
+
+🐚 testbound.slots.get
    ├─ table: <tmp>/home/.local/share/grove/testbound/testbound.slots
    ├─ test-proof-snap0 · cores 28-31
    │  └─ free: no scope lives on these cores
@@ -193,7 +406,9 @@ it removes ONE file. the bundle converges the real preload:
    read why: rhx machine.journal.read --scope system --unit user@<uid>.service --since today
 
 ━━ slots.get: slot 0 has a live scope · rc 0
-🔭 testbound.slots.get
+🐢 lets read the slots...
+
+🐚 testbound.slots.get
    ├─ table: <tmp>/home/.local/share/grove/testbound/testbound.slots
    ├─ test-proof-snap0 · cores 28-31
    │  └─ test-proof-snap0
@@ -203,6 +418,25 @@ it removes ONE file. the bundle converges the real preload:
    │        └─ pid <n> · ppid <n> · cpus <cpus> · /usr/bin/sleep 30
    └─ test-proof-snap1 · cores 32-35
       └─ free: no scope lives on these cores
+
+━━ slots.get: slot 1 has a stray generation and an overflow · rc 0
+🐢 lets read the slots...
+
+🐚 testbound.slots.get
+   ├─ table: <tmp>/home/.local/share/grove/testbound/testbound.slots
+   ├─ test-proof-snap0 · cores 28-31
+   │  └─ free: no scope lives on these cores
+   └─ test-proof-snap1 · cores 32-35
+      ├─ test-proof-snap1-g1
+      │  ├─ unit: active=active · sub=running · result=success
+      │  ├─ use: age <n>s · cpu <share> on average · ram <n>M
+      │  └─ processes
+      │     └─ pid <n> · ppid <n> · cpus <cpus> · /usr/bin/sleep 30
+      └─ test-proof-snap1-o4242
+         ├─ unit: active=active · sub=running · result=success
+         ├─ use: age <n>s · cpu <share> on average · ram <n>M
+         └─ processes
+            └─ pid <n> · ppid <n> · cpus <cpus> · /usr/bin/sleep 30
 
 ━━ slots.get --help · rc 0
 .what = read each testbound slot: every live scope on its cores, each one's
@@ -227,80 +461,106 @@ guarantee:
     slot table on this box
 
 ━━ peak.get: no record · rc 2
-✋ ConstraintError: no usage record under <tmp>/home/.local/state/machine.usage/log
-   └─ fix: rhx grove.provision --what 1.7.usage --mode apply, then wait a few minutes
+✋ ConstraintError: no usage record under <tmp>/home/.local/state/machine.usage
+   fix: rhx grove.provision --what 1.7.usage --mode apply, then wait a few minutes
 
 ━━ peak.get: samples, no jest · rc 0
-🔭 testbound.runs.peak.get
-   ├─ record: <tmp>/quiet/log · 1 day-files · 2 minute samples
+🐢 lets read the peak...
+
+🐚 testbound.runs.peak.get
+   ├─ record: <tmp>/quiet · 1 day-file · 2 minute samples
    ├─ minutes with ≥1 jest run: 0
    └─ peak: 0 jest runs at once — no jest run cleared the floor in this record
 
 ━━ peak.get: two runs at once · rc 0
-🔭 testbound.runs.peak.get
-   ├─ record: <tmp>/busy/log · 1 day-files · 2 minute samples
+🐢 lets read the peak...
+
+🐚 testbound.runs.peak.get
+   ├─ record: <tmp>/busy · 1 day-file · 2 minute samples
    ├─ minutes with ≥1 jest run: 2
    ├─ peak: 2 jest runs at once
    ├─ minutes, by runs at once
-   │  ├─ 1: 1
-   │  └─ 2: 1
+   │  ├─ 1 at once: 1 minute
+   │  └─ 2 at once: 1 minute
    ├─ jest ram, peak of one minute: 1900M at 2025-11-30 00:00 (rss of jest bins + workers)
-   ├─ one run's ram, peak: 1400M · 1 worker records · 1400M per worker
+   ├─ one run's ram, peak: 1400M · 1 worker record · 1400M per worker
    ├─ ram per worker across runs: p50 1400M · p90 1400M
    ├─ run life, in minutes seen: 2 runs · p50 1 · p90 1 · p99 1 · max 2
-   ├─ the 5 busiest minutes (utc · runs · worker records)
-   │  ├─ 2025-11-30 00:00 · 2 runs · 1 worker records
-   │  └─ 2025-11-30 00:01 · 1 runs · 0 worker records
+   ├─ the 2 busiest minutes (utc · runs · worker records)
+   │  ├─ 2025-11-30 00:00 · 2 runs · 1 worker record
+   │  └─ 2025-11-30 00:01 · 1 run · 0 worker records
    └─ the runs of the latest peak minute (pid · where · args)
       ├─ 200 · test-slot0.scope · node /r/a/node_modules/jest/bin/jest.js
       └─ 300 · test-slot1.scope · node /r/b/node_modules/.bin/jest --ci
 
 ━━ peak.get --since the record day --top 1 · rc 0
-🔭 testbound.runs.peak.get
-   ├─ record: <tmp>/busy/log · 1 day-files · 2 minute samples
+🐢 lets read the peak...
+
+🐚 testbound.runs.peak.get
+   ├─ record: <tmp>/busy · 1 day-file · 2 minute samples
    ├─ minutes with ≥1 jest run: 2
    ├─ peak: 2 jest runs at once
    ├─ minutes, by runs at once
-   │  ├─ 1: 1
-   │  └─ 2: 1
+   │  ├─ 1 at once: 1 minute
+   │  └─ 2 at once: 1 minute
    ├─ jest ram, peak of one minute: 1900M at 2025-11-30 00:00 (rss of jest bins + workers)
-   ├─ one run's ram, peak: 1400M · 1 worker records · 1400M per worker
+   ├─ one run's ram, peak: 1400M · 1 worker record · 1400M per worker
    ├─ ram per worker across runs: p50 1400M · p90 1400M
    ├─ run life, in minutes seen: 2 runs · p50 1 · p90 1 · p99 1 · max 2
-   ├─ the 1 busiest minutes (utc · runs · worker records)
-   │  └─ 2025-11-30 00:00 · 2 runs · 1 worker records
+   ├─ the busiest minute (utc · runs · worker records)
+   │  └─ 2025-11-30 00:00 · 2 runs · 1 worker record
    └─ the runs of the latest peak minute (pid · where · args)
       ├─ 200 · test-slot0.scope · node /r/a/node_modules/jest/bin/jest.js
       └─ 300 · test-slot1.scope · node /r/b/node_modules/.bin/jest --ci
 
 ━━ peak.get --since past every day-file · rc 2
-✋ ConstraintError: no usage record under <tmp>/busy/log
-   └─ fix: rhx grove.provision --what 1.7.usage --mode apply, then wait a few minutes
+✋ ConstraintError: no usage record under <tmp>/busy from 2025-12-01 on
+   fix: rhx grove.provision --what 1.7.usage --mode apply, then wait a few minutes
+
+━━ peak.get: one run in band, no worker records · rc 0
+🐢 lets read the peak...
+
+🐚 testbound.runs.peak.get
+   ├─ record: <tmp>/inband · 1 day-file · 2 minute samples
+   ├─ minutes with ≥1 jest run: 1
+   ├─ peak: 1 jest run at once
+   ├─ minutes, by runs at once
+   │  └─ 1 at once: 1 minute
+   ├─ jest ram, peak of one minute: 500M at 2025-11-30 00:00 (rss of jest bins + workers)
+   ├─ one run's ram, peak: 500M · 0 worker records · in band, no per-worker share
+   ├─ ram per worker across runs: none — no run in this record had worker records
+   ├─ run life, in minutes seen: 1 run · p50 1 · p90 1 · p99 1 · max 1
+   ├─ the busiest minute (utc · runs · worker records)
+   │  └─ 2025-11-30 00:00 · 1 run · 0 worker records
+   └─ the runs of the latest peak minute (pid · where · args)
+      └─ 500 · test-slot0.scope · node /r/c/node_modules/jest/bin/jest.js --runInBand
 
 ━━ peak.get: a P line of another width · rc 0
-🔭 testbound.runs.peak.get
-   ├─ record: <tmp>/busy/log · 1 day-files · 2 minute samples
+🐢 lets read the peak...
+
+🐚 testbound.runs.peak.get
+   ├─ record: <tmp>/busy · 1 day-file · 2 minute samples
    ├─ minutes with ≥1 jest run: 2
-   ├─ ⚠️ 1 P line(s) skipped: their width is not the 12 columns the writer declares
-   │  ⇒ the record was written by another version of machine_usage_record; the peak omits them
+   ├─ ⚠️ 1 P line skipped: a width other than the 12 columns the writer declares
+   │  ⇒ another version of machine_usage_record wrote it; the peak omits it
    ├─ peak: 2 jest runs at once
    ├─ minutes, by runs at once
-   │  ├─ 1: 1
-   │  └─ 2: 1
+   │  ├─ 1 at once: 1 minute
+   │  └─ 2 at once: 1 minute
    ├─ jest ram, peak of one minute: 1900M at 2025-11-30 00:00 (rss of jest bins + workers)
-   ├─ one run's ram, peak: 1400M · 1 worker records · 1400M per worker
+   ├─ one run's ram, peak: 1400M · 1 worker record · 1400M per worker
    ├─ ram per worker across runs: p50 1400M · p90 1400M
    ├─ run life, in minutes seen: 2 runs · p50 1 · p90 1 · p99 1 · max 2
-   ├─ the 5 busiest minutes (utc · runs · worker records)
-   │  ├─ 2025-11-30 00:00 · 2 runs · 1 worker records
-   │  └─ 2025-11-30 00:01 · 1 runs · 0 worker records
+   ├─ the 2 busiest minutes (utc · runs · worker records)
+   │  ├─ 2025-11-30 00:00 · 2 runs · 1 worker record
+   │  └─ 2025-11-30 00:01 · 1 run · 0 worker records
    └─ the runs of the latest peak minute (pid · where · args)
       ├─ 200 · test-slot0.scope · node /r/a/node_modules/jest/bin/jest.js
       └─ 300 · test-slot1.scope · node /r/b/node_modules/.bin/jest --ci
 
 ━━ peak.get: a bad arg · rc 2
-✋ ConstraintError: unknown flag --nope
-   fix: rhx testbound.runs.peak.get --help
+✋ ConstraintError: unknown argument '--nope'
+   see: rhx testbound.runs.peak.get --help
 
 ━━ peak.get --help · rc 0
 .what = read how many jest runs lived on this box at once, per minute,
@@ -333,11 +593,36 @@ guarantee:
   - a lower bound: a run that never cleared the floor in a minute, and had
     no worker that did, is not seen in that minute
   - a record with samples and no jest run reads `peak: 0`, and exits 0
-  - reads each column by the name `machine_usage_record --columns P` declares,
-    and its dir from `--record-dir`; a P line of another width is counted, said,
-    and left out of the peak
+  - reads the record only through its writer: `machine_usage_record --read` for
+    the lines, `--days` for the files, `--columns` for each column's name (the
+    kind first); a name the writer no longer declares fails loud, never reads $0;
+    a P line of another width is counted, said, and left out of the peak
   - exit 0 = read; 1 = the record's writer is unreadable; 2 = no record found,
     or a bad arg
+
+━━ peak.get: the record writer is unreadable · rc 1
+💥 MalfunctionError: the usage record's writer is unreadable, so its columns have no declaration
+   looked for: <tmp>/peaktree/src/machine/machine_usage_record
+   fix: run this from a complete checkout of dev-env-setup
+
+━━ peak.get: the writer faults on --days · rc 1
+💥 MalfunctionError: machine_usage_record --days faulted (rc 1)
+   read why: bash <tmp>/peaktree/src/machine/machine_usage_record --days --dir <tmp>/busy
+
+━━ peak.get: the writer declares no rss_mb column · rc 1
+💥 MalfunctionError: machine_usage_record declares no 'rss_mb' column for its P lines
+   ⇒ no peak was counted from its 1 day-file
+   read why: bash <tmp>/peaktree/src/machine/machine_usage_record --columns P
+
+━━ peak.get: the writer does not answer --columns · rc 1
+💥 MalfunctionError: machine_usage_record did not answer --columns or --record-dir
+   ⇒ its contract is how this reader names each column; with none, no peak is read
+   read why: bash <tmp>/peaktree/src/machine/machine_usage_record --columns P
+
+━━ peak.get: the writer faults on --read · rc 1
+💥 MalfunctionError: the usage record under <tmp>/busy could not be read
+   ⇒ no peak was counted from its 1 day-file
+   read why: bash <tmp>/peaktree/src/machine/machine_usage_record --read --dir <tmp>/busy
 
 ━━ watch --help · rc 0
 .what = wait for the next crew jest run to enter a test slot, then watch it
@@ -352,11 +637,13 @@ usage:
   rhx testbound.runs.watch                 # wait up to 30m for one run
   rhx testbound.runs.watch --within 600    # wait up to 10m
   rhx testbound.runs.watch --scope test-slot1   # only a run whose scope starts so
+  rhx testbound.runs.watch --cwd <dir>          # only a run started in that dir
 
 .how
   - a run = a jest bin pid in a scope under test.slice, one the watch did not
-    see at its start; `test-proof-*` scopes (the plays') are skipped, unless
-    --scope names that prefix outright — the one way a play watches its own
+    see at its start, named for a slot of this box's own table; a scope of
+    another table (a play's) is skipped, unless --scope names it outright —
+    the one way a play watches its own
   - at the catch: the run's door — whether its env had XDG_RUNTIME_DIR, and
     the hops up to its first sshd ancestor (a session-less ssh run reads
     `unset` with a number of hops)
@@ -376,24 +663,92 @@ guarantee:
    fix: rhx grove.provision --what 1.6.8.testbound --mode apply
 
 ━━ watch: no run within 1s · rc 2
-🔭 testbound.runs.watch
+🐢 lets watch the next run...
+
+🐚 testbound.runs.watch
    ├─ slice: /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/test.slice
    ├─ runs alive at start, skipped: <n>
    └─ ✋ ConstraintError: no crew jest run entered test.slice within 1s
       ⇒ the watch saw naught to read; start a crew suite, then watch again
       fix: rhx testbound.runs.watch --within <more seconds>
 
-━━ watch: one run, watched to its end · rc 0
-🔭 testbound.runs.watch
+━━ watch: no run within 1s, with a --cwd filter · rc 2
+🐢 lets watch the next run...
+
+🐚 testbound.runs.watch
    ├─ slice: /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/test.slice
+   ├─ only a run with: cwd <tmp>/nowhere
+   ├─ runs alive at start, skipped: <n>
+   └─ ✋ ConstraintError: no crew jest run with cwd <tmp>/nowhere entered test.slice within 1s
+      ⇒ a run outside the filter is not counted; a typo in it reads the same as an idle box
+      read why: rhx testbound.slots.get
+      fix: rhx testbound.runs.watch --within <more seconds>, with the filter checked or dropped
+
+━━ watch: one run, watched to its end · rc 0
+🐢 lets watch the next run...
+
+🐚 testbound.runs.watch
+   ├─ slice: /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/test.slice
+   ├─ only a run with: scope test-proof-snapwatch-<n>*
    ├─ runs alive at start, skipped: <n>
    ├─ run: pid <n> · test-proof-snapwatch-<n>
-   ├─ door: XDG_RUNTIME_DIR <set|unset> · sshd ancestor <n> hop(s) up
+   ├─ door: XDG_RUNTIME_DIR <set|unset> · <sshd ancestor, n hops up, or none>
    ├─ cwd: <tmp>/watched
    ├─ jest args: (none)
    ├─ default worker count: yes
    ├─ pin, last seen: <cpus>
-   ├─ workers, most at once: 1 · their cores: <cpus>
+   ├─ workers, most in one 1s sample: 1 · worker cores: <cpus>
+   ├─ cpu: <n>s over <n>s · <share>
+   └─ ram peak of its scope: <n>M
+
+━━ watch: one in-band run, seen once · rc 0
+🐢 lets watch the next run...
+
+🐚 testbound.runs.watch
+   ├─ slice: /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/test.slice
+   ├─ only a run with: scope test-proof-snapinband-<n>*
+   ├─ runs alive at start, skipped: <n>
+   ├─ run: pid <n> · test-proof-snapinband-<n>
+   ├─ door: XDG_RUNTIME_DIR <set|unset> · <sshd ancestor, n hops up, or none>
+   ├─ cwd: <tmp>/inbandwatch
+   ├─ jest args: --runInBand
+   ├─ default worker count: no — its cmdline sets --runInBand
+   ├─ pin, last seen: <cpus> (read only at its start; a pin set after it is not seen)
+   ├─ workers, most in one 1s sample: 0 · worker cores: none seen
+   ├─ cpu: <n>s over <n>s · <share>
+   └─ ram peak of its scope: <n>M
+
+━━ watch: a run whose jest.config names maxWorkers · rc 0
+🐢 lets watch the next run...
+
+🐚 testbound.runs.watch
+   ├─ slice: /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/test.slice
+   ├─ only a run with: scope test-proof-snapcfg-<n>*
+   ├─ runs alive at start, skipped: <n>
+   ├─ run: pid <n> · test-proof-snapcfg-<n>
+   ├─ door: XDG_RUNTIME_DIR <set|unset> · <sshd ancestor, n hops up, or none>
+   ├─ cwd: <tmp>/cfgwatch
+   ├─ jest args: (none)
+   ├─ default worker count: no — jest.config.js names maxWorkers
+   ├─ pin, last seen: <cpus> (read only at its start; a pin set after it is not seen)
+   ├─ workers, most in one 1s sample: 0 · worker cores: none seen
+   ├─ cpu: <n>s over <n>s · <share>
+   └─ ram peak of its scope: <n>M
+
+━━ watch: a run whose -c config names maxWorkers · rc 0
+🐢 lets watch the next run...
+
+🐚 testbound.runs.watch
+   ├─ slice: /sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/test.slice
+   ├─ only a run with: scope test-proof-snapcfgflag-<n>*
+   ├─ runs alive at start, skipped: <n>
+   ├─ run: pid <n> · test-proof-snapcfgflag-<n>
+   ├─ door: XDG_RUNTIME_DIR <set|unset> · <sshd ancestor, n hops up, or none>
+   ├─ cwd: <tmp>/cfgflagwatch
+   ├─ jest args: -c ./jest.unit.config.ts
+   ├─ default worker count: no — jest.unit.config.ts names maxWorkers
+   ├─ pin, last seen: <cpus> (read only at its start; a pin set after it is not seen)
+   ├─ workers, most in one 1s sample: 0 · worker cores: none seen
    ├─ cpu: <n>s over <n>s · <share>
    └─ ram peak of its scope: <n>M
 
@@ -436,10 +791,104 @@ guarantee:
     --here in a shell no ssh started
 
 ━━ sessionless.probe: a bad arg · rc 2
-✋ ConstraintError: unknown arg: --nope
-   fix: rhx testbound.sessionless.probe --help
+✋ ConstraintError: unknown argument '--nope'
+   see: rhx testbound.sessionless.probe --help
 
 ━━ sessionless.probe: no key reaches the host · rc 2
 ✋ ConstraintError: no ssh key of this seat reaches testbound-probe.invalid without a prompt
    ⇒ the probe must ride a real ssh, so it does not run here
    read why: ssh -o BatchMode=yes testbound-probe.invalid true
+   fix: load a key that testbound-probe.invalid accepts (rhx ssh.agent.set), then probe again
+
+━━ sessionless.probe: jest started in test.slice · rc 0
+🐢 lets probe the ssh door...
+
+🐚 testbound.sessionless.probe — via ssh to localhost
+   ├─ the ssh shell
+   │  ├─ SSH_CONNECTION: set
+   │  ├─ sshd ancestor 2 hops up
+   │  ├─ process line: bash ← bash ← sshd-session
+   │  ├─ XDG_RUNTIME_DIR as ssh gave it: (none)
+   │  ├─ login session id: (none)
+   │  └─ the run's env: XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS dropped
+   ├─ the jest run
+   │  ├─ preload named in NODE_OPTIONS: yes
+   │  ├─ scope: test-slot0.scope
+   │  ├─ cgroup: 0::/user.slice/user-4242.slice/user@4242.service/test.slice/test-slot0.scope
+   │  ├─ cores: 28-31 · jest reads 4, so 3 workers
+   │  └─ rc: 0
+   └─ ✔ jest started in test.slice
+
+━━ sessionless.probe: jest started outside test.slice · rc 1
+🐢 lets probe the ssh door...
+
+🐚 testbound.sessionless.probe — via ssh to localhost
+   ├─ the ssh shell
+   │  ├─ SSH_CONNECTION: set
+   │  ├─ sshd ancestor 2 hops up
+   │  ├─ process line: bash ← bash ← sshd-session
+   │  ├─ XDG_RUNTIME_DIR as ssh gave it: (none)
+   │  ├─ login session id: (none)
+   │  └─ the run's env: XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS dropped
+   ├─ the jest run
+   │  ├─ preload named in NODE_OPTIONS: no
+   │  ├─ scope: session-7.scope
+   │  ├─ cgroup: 0::/user.slice/user-4242.slice/session-7.scope
+   │  ├─ cores: 0-35 · jest reads 36, so 35 workers
+   │  └─ rc: 0
+   └─ 💥 MalfunctionError: jest started outside test.slice
+      ⇒ the session-less run is unbound: its shell did not load the bind
+      read why: rhx testbound.get
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply, then probe again from a fresh ssh
+
+━━ sessionless.probe: jest did not report · rc 1
+🐢 lets probe the ssh door...
+
+🐚 testbound.sessionless.probe — via ssh to localhost
+   ├─ the ssh shell
+   │  ├─ SSH_CONNECTION: set
+   │  ├─ sshd ancestor 2 hops up
+   │  ├─ process line: bash ← bash ← sshd-session
+   │  ├─ XDG_RUNTIME_DIR as ssh gave it: (none)
+   │  ├─ login session id: (none)
+   │  └─ the run's env: XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS dropped
+   └─ 💥 MalfunctionError: jest did not report (rc 127)
+      ⇒ the run said
+         zsh:1: command not found: node
+      read why: ssh localhost 'command -v node'
+      fix: if node is absent there, rhx grove.provision --what 5.1.node --mode apply on that box; then probe again
+
+━━ sessionless.probe: the run ssh drops after the key check · rc 1
+💥 MalfunctionError: the run via ssh to localhost failed or ran past 120s
+   ⇒ no jest report came back, so no verdict is read
+   ⇒ the run said
+      Connection to localhost closed by remote host.
+   read why: ssh -o BatchMode=yes -o ServerAliveInterval=5 localhost 'sleep 120 && echo the session stayed up'
+   fix: probe again once the ssh stays up for a whole run
+
+━━ sessionless.probe: the remote half run end to end, with no bind in its env · rc 1
+🐢 lets probe the ssh door...
+
+🐚 testbound.sessionless.probe — via ssh to localhost
+   ├─ the ssh shell
+   │  ├─ SSH_CONNECTION: <set|none>
+   │  ├─ <sshd ancestor, n hops up, or none>
+   │  ├─ process line: <the line>
+   │  ├─ XDG_RUNTIME_DIR as ssh gave it: <dir|none>
+   │  ├─ login session id: <id|none>
+   │  └─ the run's env: XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS dropped
+   ├─ the jest run
+   │  ├─ preload named in NODE_OPTIONS: no
+   │  ├─ scope: <scope>
+   │  ├─ cgroup: <cgroup>
+   │  ├─ cores: <cpus> · jest reads <n>, so <n> workers
+   │  └─ rc: 0
+   └─ 💥 MalfunctionError: jest started outside test.slice
+      ⇒ the session-less run is unbound: its shell did not load the bind
+      read why: rhx testbound.get
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply, then probe again from a fresh ssh
+
+━━ sessionless.probe --here, in a shell no sshd started · rc 2
+✋ ConstraintError: --here runs in a shell no sshd started
+   ⇒ the probe reads the ssh door; a seat with a stale SSH_CONNECTION is not that door
+   fix: ssh <box> 'cd <checkout> && rhx testbound.sessionless.probe --here'

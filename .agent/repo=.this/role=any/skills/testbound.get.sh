@@ -12,6 +12,15 @@
 #   rhx testbound.get
 #   rhx testbound.get --quiet     # `in` or `out` alone, for a caller to branch on
 #
+# the family:
+#   rhx testbound.get                      # the election, and whether the box is converged
+#   rhx testbound.del --mode apply         # opt this seat out (a human, by declaration)
+#   rhx testbound.set --mode apply         # opt this seat back in
+#   rhx testbound.slots.get                # every scope on each slot's cores, now
+#   rhx testbound.runs.watch               # watch the next crew run, to its end
+#   rhx testbound.runs.peak.get            # the most jest runs at once, from the record
+#   rhx testbound.sessionless.probe        # a jest over a real ssh: where did it land?
+#
 # guarantee:
 #   - read-only, always
 #   - exit 0 = the read completed, whatever it found; exit 1 = an installed
@@ -19,36 +28,22 @@
 ######################################################################
 set -uo pipefail
 
-if [[ " $* " == *" --help "* || " $* " == *" -h "* || " $* " == *" help "* ]]; then
-  echo "testbound.get — is jest bound on this seat, and is the box converged to it?"
-  echo ""
-  echo "usage:"
-  echo "  rhx testbound.get [--quiet]"
-  echo ""
-  echo "options:"
-  echo "  --quiet     print 'in' (bound) or 'out' (opted out) alone"
-  echo ""
-  echo "the family:"
-  echo "  rhx testbound.del --mode apply   # opt this seat out (human only)"
-  echo "  rhx testbound.set --mode apply   # opt this seat back in"
-  echo "  rhx testbound.slots.get          # who is in each slot right now"
-  exit 0
-fi
-
-# shellcheck source=./testbound.operations.sh
-source "$(dirname "${BASH_SOURCE[0]}")/testbound.operations.sh"
-
 QUIET=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --quiet) QUIET=1; shift ;;
     # rhachet passes these into every skill it runs
-    --skill|--repo|--role) shift 2 ;;
+    --skill|--repo|--role) shift "$(( $# >= 2 ? 2 : 1 ))" ;;
     --) shift ;;
+    # the header block alone: from the first rule line to the second
+    -h|--help) awk '/^#{10,}/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n >= 2 { exit }' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown argument '$1'" >&2
        echo "   see: rhx testbound.get --help" >&2; exit 2 ;;
   esac
 done
+
+# shellcheck source=./testbound.operations.sh
+source "$(dirname "${BASH_SOURCE[0]}")/testbound.operations.sh"
 
 ELECTION="$(testbound_election)"
 if [[ "$QUIET" -eq 1 ]]; then
@@ -80,9 +75,15 @@ case "$CONVERGE" in
     echo "        rhx grove.provision --what 1.6.8.testbound --mode apply"
     ;;
   unread)
-    echo "   └─ converge: 💥 the installed preload is there, and cmp cannot read it"
+    echo "   └─ converge: 💥 MalfunctionError: the installed preload is there, and cmp cannot read it"
     echo "      ⇒ an apply would meet the same file; read its mode and owner first"
     echo "      read why: stat $(grove_provision_1_6_8_testbound_share_dir)/testbound.preload.cjs"
+    exit 1
+    ;;
+  unrendered)
+    echo "   └─ converge: 💥 MalfunctionError: this checkout cannot render the preload, so no compare was read"
+    echo "      ⇒ the installed preload may match; the gap is in the checkout, not the box"
+    echo "      read why: rhx globsafe --pattern '$(grove_provision_1_6_8_testbound_bundle_dir)/*' --long"
     exit 1
     ;;
   *)

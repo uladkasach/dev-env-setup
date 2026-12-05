@@ -1,0 +1,18 @@
+
+━━ local@unix
+   🌙 testbound: this box is local@unix, not a cloud grove, so jest keeps its own workers here
+      ⇒ many crews share one box only on a cloud grove, so the bound is scoped there
+
+━━ local@cicd
+   🌙 testbound: this box is local@cicd, not a cloud grove, so jest keeps its own workers here
+      ⇒ many crews share one box only on a cloud grove, so the bound is scoped there
+
+━━ house@unix
+   🌙 testbound: this box is house@unix, not a cloud grove, so jest keeps its own workers here
+      ⇒ many crews share one box only on a cloud grove, so the bound is scoped there
+
+━━ cloud@hetzner.hetzbot
+   (no line said; drove: 1.6.8.testbound.provision.upsert 1.6.8.testbound.provision.verify)
+
+━━ cloud@aws.ec2
+   (no line said; drove: 1.6.8.testbound.provision.upsert 1.6.8.testbound.provision.verify)

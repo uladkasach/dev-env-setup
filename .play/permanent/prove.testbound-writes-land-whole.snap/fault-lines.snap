@@ -1,0 +1,9 @@
+
+━━ a renderer that fails mid-stream · rc 1
+   💥 MalfunctionError: say_half_then_fail failed (rc 3), so <tmp>/ok/node was left as it was
+      ⇒ a half text never lands; the error above it names the cause
+
+━━ an unwritable dir · rc 1
+   💥 MalfunctionError: could not write <tmp>/shut/node
+      ⇒ the dir is unwritable, or the disk is full
+      read why: rhx globsafe --pattern '<tmp>/shut/*' --long

@@ -58,7 +58,7 @@ if [[ ! -f "$BUNDLE/testbound.preload.cjs" || ! -f "$BUNDLE/_.sh" ]]; then
   echo "   💥 MalfunctionError: this checkout lacks the testbound bundle — no claim can be asked"
   exit 1
 fi
-if [[ "$(timeout -k 2 10 systemctl --user show test.slice -p FragmentPath --value 2>/dev/null)" != "$HOME/.config/systemd/user/test.slice" ]]; then
+if [[ "$(timeout -k 2 10 systemctl --user show test.slice -p FragmentPath --value < /dev/null 2>/dev/null)" != "$HOME/.config/systemd/user/test.slice" ]]; then
   echo "   ✋ ConstraintError: test.slice is not loaded from its unit on this box — no slot can be asked"
   echo "      fix: rhx grove.provision --what 1.6.8.testbound --mode apply"
   exit 2
@@ -102,7 +102,7 @@ chmod 755 "$TMP_ROOT/repo/node_modules/jest/bin/jest.js"
 
 # the real node, past the testbound shim: the shim would add the INSTALLED
 #   preload, which would take a real slot and leave the checkout's untested
-SHIM_DIR="$HOME/.local/share/grove/testbound/bin"
+SHIM_DIR="$(grove_provision_1_6_8_testbound_share_dir)/bin"
 REAL_NODE=""
 IFS=: read -r -a path_dirs <<< "$PATH"
 for d in "${path_dirs[@]}"; do
@@ -196,11 +196,11 @@ fi
 # end the stray this play made; its scope then empties and collects
 kill "$STRAY_PID" 2>/dev/null; STRAY_PID=""
 sleep 2
-left="$(timeout -k 2 10 systemctl --user list-units --all --plain --no-legend 'test-proof-*' 2>/dev/null | wc -l)"
+left="$(timeout -k 2 10 systemctl --user list-units --all --plain --no-legend 'test-proof-*' < /dev/null 2>/dev/null | wc -l)"
 if [[ "$left" -eq 0 ]]; then
   claim_pass "every test-proof scope collected once its last process ended"
 else
-  claim_fail "$left test-proof scope(s) remain after the stray ended" "$(timeout -k 2 10 systemctl --user list-units --all --plain --no-legend 'test-proof-*' 2>/dev/null | head -n 3 | tr '\n' ' ')"
+  claim_fail "$left test-proof scope(s) remain after the stray ended" "$(timeout -k 2 10 systemctl --user list-units --all --plain --no-legend 'test-proof-*' < /dev/null 2>/dev/null | head -n 3 | tr '\n' ' ')"
 fi
 
 # 4. a sealed stray (its cwd link unreadable, as `op daemon`'s is) is still a stray:
@@ -230,5 +230,5 @@ kill "$SEALED_PID" 2>/dev/null; SEALED_PID=""
 sleep 2
 
 [[ "$FAILED" -eq 0 ]] && { echo "🌲 every claim passed"; exit 0; }
-echo "💥 $FAILED claim(s) failed — each is named above"
+echo "💥 MalfunctionError: $FAILED claim(s) failed — each is named above"
 exit 1

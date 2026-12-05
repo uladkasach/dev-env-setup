@@ -1,0 +1,12 @@
+
+━━ the slot table is absent
+   ✋ ConstraintError: <tmp>/lone/testbound.slots is absent, so this jest run has no slot to take
+      ⇒ the preload is present but the slot table is not: a half-done apply
+      ⇒ jest did not start, so no run went unbound
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply
+
+━━ the slot table names no slot
+   ✋ ConstraintError: <tmp>/lone/testbound.slots names no slot, so this jest run has no slot to take
+      ⇒ the table is empty or hand-edited; each line must read `<scope name> <cpus>`
+      ⇒ jest did not start, so no run went unbound
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply

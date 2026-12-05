@@ -19,4 +19,5 @@
 | S15 | the sessionless proof achievement: three proven lines in `.temp/sessionless.proof.md`, the live one after the gate; review turn first | `.temp/sessionless.proof.md` |
 | S18 | no cross-repo run; a percent `maxWorkers` is the default case; report a percent run's workers and cpu share beside the before read | yield `.the sessionless redo` |
 | S17 | the two surdirector runs count as S15 line 3; a default-config crew suite read is owed by 18:00Z, beside the before read | `.temp/sessionless.proof.md`, yield `.the sessionless redo` |
+| S19 | the clean fulcrums disputed to council stand as ruled, kept; r9 cured upstream; untracked files wait on the global meter | fulcrums F13–F17, F19–F21, F25, F26, F28, F30–F32 |
 | S16 | rulings: F3 (b), F11/F12/F18 kept, worker count accepted on the slice cap; the redo go in order; the faults play waits on the stage | fulcrums, `inventory.approved-divergences`, yield `.the sessionless redo` |

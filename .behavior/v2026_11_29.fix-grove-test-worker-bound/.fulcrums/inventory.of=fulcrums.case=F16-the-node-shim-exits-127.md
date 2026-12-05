@@ -23,3 +23,7 @@ clean: one line.
 ## .where
 
 `src/grove.provision/1.system/1.6.procs/1.6.8.testbound/_.sh`, `shim_text`
+
+## .verdict
+
+ruled: kept (director review, clean rework), seed S19; taste goes to the commander at the pr

@@ -26,3 +26,7 @@ rule's own why.
 ## .where
 
 `.play/permanent/prove.test*bound*.play.sh`, `.agent/repo=.this/role=any/skills/testbound.*.sh`
+
+## .verdict
+
+ruled: kept (director review, clean rework), seed S19; taste goes to the commander at the pr

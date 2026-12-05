@@ -47,9 +47,6 @@
   };
   if (!isJestBin()) return;
 
-  // a jest inside a run rides its parent's slot: it must never wait on its own parent
-  if (process.env.GROVE_TESTBOUND_SLOT) return;
-
   // a call that spawns no workers needs no slot (git.repo.test's scope check is one)
   const NO_WORKER_FLAGS = new Set([
     '--listTests',
@@ -68,7 +65,19 @@
   const SLICE = 'test.slice';
   const FIX_APPLY = 'rhx grove.provision --what 1.6.8.testbound --mode apply';
 
-  const say = (lines) => fs.writeSync(2, `${lines.join('\n')}\n`);
+  // .what = write lines to stderr; a stderr that cannot take them never stops the run
+  // .why  = a closed or full stderr (`jest 2>&- `, a pipe whose reader left, a pty at
+  //   teardown) throws here. a status line must never cost the run it describes, so
+  //   these three are dropped and any other is rethrown
+  const isStderrGoneError = (error) =>
+    error instanceof Error && ['EAGAIN', 'EPIPE', 'EBADF'].includes(error.code);
+  const say = (lines) => {
+    try {
+      fs.writeSync(2, `${lines.join('\n')}\n`);
+    } catch (error) {
+      if (!isStderrGoneError(error)) throw error;
+    }
+  };
   const sleep = (ms) =>
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
   const asDuration = (ms) => {
@@ -91,9 +100,30 @@
     process.env.XDG_RUNTIME_DIR || !fs.existsSync(path.join(RUNTIME_DIR_STANDARD, 'bus'))
       ? process.env
       : { ...process.env, XDG_RUNTIME_DIR: RUNTIME_DIR_STANDARD };
-  // .what = run one command, bounded at 5s, its output read as text
+  // .what = run one command within a bound, its output read as text
+  const runWithin = ({ cmd, args: cmdArgs, timeoutMs }) =>
+    childProcess.spawnSync(cmd, cmdArgs, { encoding: 'utf8', timeout: timeoutMs, env: busEnv });
+  // .what = the one bound on each call to the manager or the kernel, and on each wait
+  const CALL_BOUND_MS = 5000;
+  const CALL_BOUND_SAID = `${CALL_BOUND_MS / 1000}s`;
+
+  // .what = the outcome of one bounded call, as one of three kinds
+  //           ok      it exited 0
+  //           slow    it ran past its bound: the box is loaded, not wrong
+  //           failed  it exited non-zero, or never ran; `said` names why
+  // .why  = a caller reads the kind, never a bare status, so a slow call can never fall
+  //   into the failed bucket by omission — a slow manager or kernel must not stop a run
+  const asCallOutcome = (result) => {
+    const said = `${result.stderr || ''}${result.error ? result.error.message : ''}`.trim();
+    if (result.status === 0) return { kind: 'ok', stdout: result.stdout || '', said };
+    if (result.error instanceof Error && result.error.code === 'ETIMEDOUT')
+      return { kind: 'slow', stdout: '', said };
+    return { kind: 'failed', stdout: result.stdout || '', said: said || `exited ${result.status}` };
+  };
+
+  // .what = run one command within the one call bound, read as an outcome kind
   const run = ({ cmd, args: cmdArgs }) =>
-    childProcess.spawnSync(cmd, cmdArgs, { encoding: 'utf8', timeout: 5000, env: busEnv });
+    asCallOutcome(runWithin({ cmd, args: cmdArgs, timeoutMs: CALL_BOUND_MS }));
 
   // .what = a file's text, or null where the file is absent
   const getOneFileText = (file) => {
@@ -134,31 +164,87 @@
     return slots;
   };
 
-  // .what = how many cpus a block like `28-31` or `0` names
-  const getOneCpuCount = (cpus) =>
-    cpus
-      .split(',')
-      .map((part) => part.split('-').map(Number))
-      .reduce((sum, [a, b]) => sum + ((b ?? a) - a + 1), 0);
+  // .what = the cpus a block like `28-31` or `0,2-3` names, one number each
+  // .why  = the one reader of the cpu-list grammar; the count and the key derive from it
+  const asCpuList = (cpus) =>
+    cpus.split(',').flatMap((part) => {
+      const [lo, hi = lo] = part.split('-');
+      return Array.from({ length: Number(hi) - Number(lo) + 1 }, (_, i) => Number(lo) + i);
+    });
 
-  // .what = give an old node the parallelism read jest asks for, sized to the pin
-  // ⚠️ jest sizes its pool by `os.availableParallelism()` where node has it (≥ 18.14),
-  //    else by `os.cpus().length`, which ignores affinity: 35 workers on 4 cores. jest
-  //    reads the `os` module's own field at call time, after this file runs, so a
-  //    definition here reaches it. a node that has the function is left untouched
-  const setOsParallelismToPin = ({ cpus }) => {
+  // .what = how many cpus a block like `28-31` or `0` names
+  const getOneCpuCount = (cpus) => asCpuList(cpus).length;
+
+  // .what = the cpus a block names, as one sorted key
+  // .why  = two blocks that name the same cpus compare equal, whatever their form
+  const asCpuSetKey = (cpus) => [...asCpuList(cpus)].sort((x, y) => x - y).join(',');
+
+  // .what = this process's own cgroup v2 path, or null where the box has no unified
+  //         hierarchy (cgroup v1 names no `0::` line)
+  const getOneOwnCgroup = () => {
+    const line = (getOneFileText('/proc/self/cgroup') ?? '').split('\n').find((each) => each.startsWith('0::'));
+    return line === undefined ? null : line.slice('0::'.length);
+  };
+
+  const slots = getAllSlots();
+
+  // .what = does this process carry the bound its marker names?
+  // .why  = the marker rides the env, and env outlives the bound: a process a test left
+  //   behind can pass it to a shell that sits outside test.slice and is pinned to no
+  //   slot. so the marker is honored only where the process proves it. the marker
+  //   has two shapes, one proof each:
+  //     <scope name>        set by a scope run: proven where this process sits in test.slice
+  //     <slot name>-pinned  set by a run outside the slice whose pin landed: proven by a
+  //                         pin on that slot's cpus. a run whose pin did not land sets none
+  const isMarkerProven = ({ marker }) => {
+    if ((getOneOwnCgroup() ?? '').includes(`/${SLICE}/`)) return true;
+    if (!marker.endsWith('-pinned')) return false;
+    const allowed = /Cpus_allowed_list:\s*(\S+)/.exec(getOneFileText('/proc/self/status') ?? '');
+    const slotNamed = slots.find((slot) => slot.name === marker.slice(0, -'-pinned'.length));
+    return allowed !== null && slotNamed !== undefined && asCpuSetKey(slotNamed.cpus) === asCpuSetKey(allowed[1]);
+  };
+
+  // .what = size the parallelism read jest asks for to the slot's cores, on every node
+  // .why  = the worker count must never rest on taskset alone: a slow or failed pin
+  //   would leave jest to read all of the box's cores, the incident's own 35 workers.
+  //   so the count is bound here, by a field, and the pin only places the workers
+  // ⚠️ jest 29 and 30 each read `require('os').availableParallelism` at call time
+  //    (`(0, _os().availableParallelism)()`), after this file runs, so a definition
+  //    here reaches it, on a node that has the function and on one that lacks it
+  const setOsParallelismToSlot = ({ cpus }) => {
     const os = require('os');
-    if (typeof os.availableParallelism === 'function') return;
     os.availableParallelism = () => getOneCpuCount(cpus);
   };
 
+  // .what = the slot a marker names: `<slot>`, `<slot>-g<N>`, `<slot>-o<pid>…`, `<slot>-pinned`
+  const getOneSlotOfMarker = ({ marker }) =>
+    slots.find((slot) => marker === slot.name || marker.startsWith(`${slot.name}-`));
+
+  // a jest inside a run rides its parent's slot: it must never wait on its own parent.
+  //   it still sizes its own worker count to that slot, since its parent's pin may be
+  //   absent (a slow taskset) and an old node reads every box cpu. a marker this
+  //   process cannot prove is dropped, and the run takes a slot of its own
+  if (process.env.GROVE_TESTBOUND_SLOT) {
+    const marker = process.env.GROVE_TESTBOUND_SLOT;
+    const slotRidden = getOneSlotOfMarker({ marker });
+    if (slotRidden && isMarkerProven({ marker })) return setOsParallelismToSlot({ cpus: slotRidden.cpus });
+    delete process.env.GROVE_TESTBOUND_SLOT;
+  }
+
   // .what = the worker count jest will read, for the one status line
+  // .why "by jest's default": the pin sets what jest's default reads; a repo config's
+  //   own maxWorkers sizes the pool apart from it, and the preload cannot see that, so
+  //   the label names the default and never claims the count. the default itself is
+  //   cores - 1, or half the cores under --watch / --watchAll
+  const isWorkersFlag = (a) =>
+    a === '-w' || a.startsWith('-w=') || a === '--maxWorkers' || a.startsWith('--maxWorkers=');
+  const isWatchFlag = (a) => a === '--watch' || a === '--watchAll';
   const getOneWorkersLabel = (cpus) => {
     if (args.some((a) => a === '-i' || a === '--runInBand')) return '1 worker';
-    const flag = args.find((a) => a.startsWith('--maxWorkers') || a.startsWith('-w'));
-    if (flag) return 'workers per its own flag';
-    const workers = Math.max(1, getOneCpuCount(cpus) - 1);
-    return `${workers} worker${workers === 1 ? '' : 's'}`;
+    if (args.some(isWorkersFlag)) return 'workers per its own flag';
+    const cores = getOneCpuCount(cpus);
+    const workers = Math.max(1, args.some(isWatchFlag) ? Math.floor(cores / 2) : cores - 1);
+    return `${workers} worker${workers === 1 ? '' : 's'} by jest's default`;
   };
 
   // .what = the user manager's cgroup root: `.../user@<uid>.service`
@@ -166,10 +252,14 @@
   //    crew seat). a shell from a login session sits in `session-N.scope`, and one
   //    with no session in sshd's own cgroup — neither is the manager's, so the
   //    standard path for this uid answers there
+  // .returns null where the box has no unified cgroup v2 hierarchy [a002]: no slice,
+  //   no scope, and no count could be read there, so the run takes the pinned path.
+  //   unified = a `0::` line for this process AND a v2 root at /sys/fs/cgroup — the
+  //   root the verify reads (`cgroup2fs`). a hybrid box has the line, not the root
   const getOneManagerCgroup = () => {
     const uid = process.getuid();
-    const line = fs.readFileSync('/proc/self/cgroup', 'utf8').trim().split('\n').pop();
-    const cg = line.slice(line.indexOf('::') + 2);
+    const cg = getOneOwnCgroup();
+    if (cg === null || !fs.existsSync('/sys/fs/cgroup/cgroup.controllers')) return null;
     const own = new RegExp(`^(.*/user@${uid}\\.service)(/|$)`).exec(cg);
     if (own) return path.join('/sys/fs/cgroup', own[1]);
     return path.join('/sys/fs/cgroup/user.slice', `user-${uid}.slice`, `user@${uid}.service`);
@@ -184,9 +274,21 @@
   //    on to its next generation name
   const GENERATION_MAX = 20;
 
+  // .what = the scope-name grammar of a slot, as one encode/decode pair:
+  //           <slot>              its own name
+  //           <slot>-g<N>         its Nth name, past scopes left to strays
+  //           <slot>-o<pid>[-<i>] an overflow run that shares its cores
+  // .why  = the builders and the reader of live names must agree; one pair keeps them so
+  const asScopeName = ({ slot, generation = 0, overflowPid = null, retry = 0 }) => {
+    if (overflowPid !== null) return `${slot.name}-o${overflowPid}${retry === 0 ? '' : `-${retry}`}`;
+    return generation === 0 ? slot.name : `${slot.name}-g${generation}`;
+  };
+  const isScopeOfSlot = ({ slot, entryName }) =>
+    new RegExp(`^${slot.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(-g\\d+|-o\\d+(-\\d+)?)?\\.scope$`).test(entryName);
+
   // .what = the scope names one slot may take, in order: its own, then -g1, -g2, …
   const getAllScopeNames = (slot) =>
-    Array.from({ length: GENERATION_MAX }, (_, g) => (g === 0 ? slot.name : `${slot.name}-g${g}`));
+    Array.from({ length: GENERATION_MAX }, (_, generation) => asScopeName({ slot, generation }));
 
   // .what = the pids in a scope; null where the scope is gone
   const getAllScopePids = (scopeName) => {
@@ -201,16 +303,28 @@
   const isSealedError = (error) =>
     error instanceof Error && ['EACCES', 'EPERM'].includes(error.code);
 
+  // .what = does one arg of a pid's argv name jest's bin, from that pid's cwd?
+  const isJestBinArg = ({ cwd, arg }) => {
+    try {
+      return JEST_BIN.test(fs.realpathSync(path.resolve(cwd, arg)));
+    } catch (error) {
+      // the arg names no file: a flag's value, a module name (`-r ts-node/register`)
+      if (!isAbsentError(error) && !isSealedError(error)) throw error;
+      return false;
+    }
+  };
+
   // .what = is this pid a jest run's own entry, not a worker and not a stray?
+  // .why  = every non-flag arg is tried, never the first alone: node's own flags take
+  //   values (`-r ts-node/register`, `--require dotenv/config`), and a guess at the
+  //   first would read a live run as a stray, so the next run would take its cores
   const isJestRunPid = (pid) => {
     try {
       const argv = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
-      const entryArg = argv.slice(1).find((arg) => arg && !arg.startsWith('-'));
-      if (!entryArg) return false;
       const cwd = fs.readlinkSync(`/proc/${pid}/cwd`);
-      return JEST_BIN.test(fs.realpathSync(path.resolve(cwd, entryArg)));
+      return argv.slice(1).some((arg) => arg && !arg.startsWith('-') && isJestBinArg({ cwd, arg }));
     } catch (error) {
-      // the pid can exit between two reads, its arg names no file, or it is sealed
+      // the pid can exit between two reads, or it is sealed
       if (!isAbsentError(error) && !isSealedError(error)) throw error;
       return false;
     }
@@ -230,11 +344,12 @@
 
   // .what = every live scope on a slot's cores: its own names, -g<N>, and overflow -o<pid>
   const getAllLiveScopeNames = (slot) => {
-    const own = new RegExp(`^${slot.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(-g\\d+|-o\\d+(-\\d+)?)?\\.scope$`);
+    // no unified hierarchy: no scope can live, so none is counted
+    if (managerCgroup === null) return [];
     try {
       return fs
         .readdirSync(path.join(managerCgroup, SLICE))
-        .filter((entryName) => own.test(entryName))
+        .filter((entryName) => isScopeOfSlot({ slot, entryName }))
         .map((entryName) => entryName.slice(0, -'.scope'.length));
     } catch (error) {
       if (!isAbsentError(error)) throw error;
@@ -262,20 +377,28 @@
       }
     });
 
-  // .what = does the user manager answer on its bus? polled up to 5s
-  // .why  = a mute manager can be one that is still at start; past 5s it is no answer
+  // .what = does the user manager answer on its bus? polled within the one call bound
+  // .why  = a mute manager can be one that is still at start; past the bound it is no
+  //   answer. the bound is one deadline across every try, so a bus that hangs costs one
+  //   bound, not one a try
   const isManagerAnswered = () => {
-    for (let i = 0; i < 10; i++) {
-      if (run({ cmd: 'systemctl', args: ['--user', 'show-environment'] }).status === 0) return true;
-      sleep(500);
+    const deadline = Date.now() + CALL_BOUND_MS;
+    while (Date.now() < deadline) {
+      const timeoutMs = Math.max(100, Math.min(1000, deadline - Date.now()));
+      const call = asCallOutcome(runWithin({ cmd: 'systemctl', args: ['--user', 'show-environment'], timeoutMs }));
+      if (call.kind === 'ok') return true;
+      if (Date.now() < deadline) sleep(Math.min(500, Math.max(0, deadline - Date.now())));
     }
     return false;
   };
 
   // .what = ask the user manager for one scope, with this pid inside it
-  // .returns 'taken' | 'busy' | the manager's refusal text
+  // .returns { kind: 'taken' | 'busy' | 'slow' | 'refused', said }
+  //   a slow manager neither took nor refused: the caller sends the run down the pinned
+  //   path, as on a mute one — a manager under page-in pressure can answer the first
+  //   poll and then stall, and a run must never stop on it
   const setScopeStarted = (scopeName) => {
-    const result = run({ cmd: 'busctl', args: [
+    const call = run({ cmd: 'busctl', args: [
       '--user',
       'call',
       'org.freedesktop.systemd1',
@@ -306,172 +429,260 @@
       `jest in ${asHomeShort(process.cwd())}`,
       '0',
     ] });
-    if (result.status === 0) return 'taken';
-    const said = `${result.stderr || ''}${result.error ? result.error.message : ''}`.trim();
-    if (/already exists|already loaded|has a fragment/i.test(said)) return 'busy';
-    return said || `busctl exited ${result.status}`;
+    if (call.kind === 'ok') return { kind: 'taken', said: '' };
+    if (call.kind === 'slow') return { kind: 'slow', said: call.said };
+    // busy is read from the scope's own cgroup, never from the manager's words alone: a
+    //   reworded systemd must not turn a busy slot into a refusal that stops the run.
+    //   the words stay as a second signal, for a unit loaded with no live cgroup
+    if (getAllScopePids(scopeName) !== null) return { kind: 'busy', said: call.said };
+    if (/already exists|already loaded|has a fragment/i.test(call.said)) return { kind: 'busy', said: call.said };
+    return { kind: 'refused', said: call.said };
   };
 
   // .what = take a slot: its first scope name that is free, past each one left to strays
-  // .returns the scope name taken, or null when a jest run has the slot (or every
-  //          name is left to strays — then the run overflows, as it would on a busy slot)
+  // .returns { kind: 'taken', scopeName } | { kind: 'slow' } | { kind: 'busy' }
+  //          | { kind: 'refused', scopeName, said } — busy when a jest run has the slot,
+  //          or every name is left to strays: the run then overflows. data only; the
+  //          main flow alone decides what each kind does to the run
   const setSlotTaken = (slot) => {
     for (const scopeName of getAllScopeNames(slot)) {
       const outcome = setScopeStarted(scopeName);
-      if (outcome === 'taken') return scopeName;
-      if (outcome !== 'busy') sayRefused({ scopeName, said: outcome });
-      if (!isScopeLeftToStrays(scopeName)) return null;
+      if (outcome.kind === 'taken') return { kind: 'taken', scopeName };
+      if (outcome.kind === 'slow') return { kind: 'slow' };
+      if (outcome.kind === 'refused') return { kind: 'refused', scopeName, said: outcome.said };
+      if (!isScopeLeftToStrays(scopeName)) return { kind: 'busy' };
       // only strays live there: they keep their scope; the slot moves to its next name
     }
-    return null;
+    return { kind: 'busy' };
   };
 
   // .what = take an overflow scope on a slot's cores, named for this pid
   // .why  = a pid is unique while it lives, so the name is free; a stray of an
   //         older run with this pid may still sit in it, so a suffix steps past
+  // .returns { kind: 'taken', scopeName } | { kind: 'slow' } | { kind: 'refused', scopeName, said }
+  //          — data only; the main flow alone decides what each kind does to the run
   const setOverflowTaken = (slot) => {
     for (let i = 0; i < GENERATION_MAX; i++) {
-      const scopeName = `${slot.name}-o${process.pid}${i === 0 ? '' : `-${i}`}`;
+      const scopeName = asScopeName({ slot, overflowPid: process.pid, retry: i });
       const outcome = setScopeStarted(scopeName);
-      if (outcome === 'taken') return scopeName;
-      if (outcome !== 'busy') sayRefused({ scopeName, said: outcome });
+      if (outcome.kind === 'taken') return { kind: 'taken', scopeName };
+      if (outcome.kind === 'slow') return { kind: 'slow' };
+      if (outcome.kind === 'refused') return { kind: 'refused', scopeName, said: outcome.said };
     }
-    return sayRefused({
-      scopeName: `${slot.name}-o${process.pid}`,
+    return {
+      kind: 'refused',
+      scopeName: asScopeName({ slot, overflowPid: process.pid }),
       said: `all ${GENERATION_MAX} overflow names for pid ${process.pid} are taken`,
-    });
+    };
   };
 
-  // .what = wait until the manager has moved this pid into the scope
+  // .what = wait, within the one call bound, until the manager has moved this pid in
   const awaitScopeEntered = (scopeName) => {
-    for (let i = 0; i < 100; i++) {
-      const cg = fs.readFileSync('/proc/self/cgroup', 'utf8');
-      if (cg.includes(`/${SLICE}/${scopeName}.scope`)) return true;
+    const deadline = Date.now() + CALL_BOUND_MS;
+    while (Date.now() < deadline) {
+      if ((getOneOwnCgroup() ?? '').includes(`/${SLICE}/${scopeName}.scope`)) return true;
       sleep(50);
     }
     return false;
   };
 
-  // .what = say the manager refused this scope, then stop jest before it runs unbound
-  const sayRefused = ({ scopeName, said }) => {
-    say([
-      `   💥 MalfunctionError: the user manager refused to start ${scopeName}.scope for pid ${process.pid}`,
-      `      ⇒ it said: ${said.split('\n')[0]}`,
-      '      ⇒ jest did not start, so no run went unbound',
-      `      read why: rhx grove.provision --what 1.6.8.testbound --mode plan`,
-      `      fix:      ${FIX_APPLY}`,
-    ]);
+  // .what = say why, then stop jest before it starts — the one exit past the gates
+  const setRunStopped = ({ lines }) => {
+    say([...lines, `      read why: rhx grove.provision --what 1.6.8.testbound --mode plan`, `      fix: ${FIX_APPLY}`]);
     process.exit(1);
   };
 
-  const slots = getAllSlots();
+  // .what = say the manager refused this scope, then stop jest before it runs unbound
+  const sayRefused = ({ scopeName, said }) =>
+    setRunStopped({
+      lines: [
+        `   💥 MalfunctionError: the user manager refused to start ${scopeName}.scope for pid ${process.pid}`,
+        `      ⇒ it said: ${said.split('\n')[0]}`,
+        '      ⇒ jest did not start, so no run went unbound',
+      ],
+    });
 
   // .what = the slot with the fewest live jest runs — read from the cgroup files alone
-  const getOneSlotLeastRun = () =>
-    slots
-      .map((slot) => ({ slot, runs: getOneRunCount(slot) }))
-      .reduce((least, each) => (each.runs < least.runs ? each : least)).slot;
+  // .why  = a tie breaks by this pid, never to the first slot: two runs that start at
+  //   once read the same counts, since neither scope exists yet. by pid, most such pairs
+  //   spread with no coordination; a pair whose pids share a remainder still meet
+  const getOneSlotLeastRun = () => {
+    const counted = Array.from(slots, (slot) => ({ slot, runs: getOneRunCount(slot) }));
+    const fewest = counted.reduce((min, each) => Math.min(min, each.runs), Infinity);
+    const tied = counted.filter((each) => each.runs === fewest);
+    return tied[process.pid % tied.length].slot;
+  };
 
-  // a mute manager never stops a run: jest starts pinned to a slot's cores, with no
-  // scope, so its worker count is bound and its memory is not. said, never silent
-  if (!isManagerAnswered()) {
-    const slotPinned = getOneSlotLeastRun();
+  // .what = start the run pinned to a slot's cores, outside test.slice, and say why
+  // .why  = a mute, slow, or absent manager never stops a run: its worker count is
+  //   bound and its memory is not. said, never silent
+  // .note = `slot` is the slot of a scope the manager took but never moved this pid
+  //   into: a late move lands the run there, so its pin must name the same cores
+  const setRunPinnedOutsideSlice = ({ cause, slot = null }) => {
+    const slotPinned = slot ?? getOneSlotLeastRun();
     const pinned = run({ cmd: 'taskset', args: ['-a', '-cp', slotPinned.cpus, String(process.pid)] });
-    process.env.GROVE_TESTBOUND_SLOT = `${slotPinned.name}-nobus`;
-    if (pinned.status === 0) setOsParallelismToPin({ cpus: slotPinned.cpus });
+    // the marker says what it proves: a pin. a run whose pin did not land carries none,
+    //   so a nested jest of it takes the gate itself rather than ride an unproven mark
+    if (pinned.kind === 'ok') process.env.GROVE_TESTBOUND_SLOT = `${slotPinned.name}-pinned`;
+    setOsParallelismToSlot({ cpus: slotPinned.cpus });
     say([
-      `   🌙 testbound: no user manager answers on ${busEnv.XDG_RUNTIME_DIR || '$XDG_RUNTIME_DIR'}/bus, so this run starts outside ${SLICE}`,
-      pinned.status === 0
+      `   🌙 testbound: ${cause}, so this run starts outside ${SLICE}`,
+      pinned.kind === 'ok'
         ? `      ⇒ pinned to ${slotPinned.name}'s cores ${slotPinned.cpus} · ${getOneWorkersLabel(slotPinned.cpus)} · memory not capped`
-        : `      ⇒ not pinned either (taskset said: ${(pinned.stderr || '').trim().split('\n')[0]}); jest picks its own workers`,
-      '      ⇒ a queue or a mute bus never stops a run',
+        : `      ⇒ not pinned (taskset ${pinned.kind}: ${pinned.said.split('\n')[0]}) · ${getOneWorkersLabel(slotPinned.cpus)}, sized to ${slotPinned.name} · memory not capped`,
+      '      ⇒ a queue, a mute bus, or a slow one never stops a run',
       `      read why: rhx machine.journal.read --scope system --unit user@${process.getuid()}.service --since today`,
     ]);
-    return;
-  }
+    // no scope, so no oom count to read at exit: a red run says a ram kill is possible.
+    //   a manager that moved this pid in late put it under the cap after all, so the
+    //   line is said only where the run still sits outside the slice
+    process.on('exit', (code) => {
+      if (code === 0) return;
+      if ((getOneOwnCgroup() ?? '').includes(`/${SLICE}/`)) return;
+      say([
+        `   🌙 testbound: this run exited ${code} with no ram cap, so a worker the kernel killed for ram reads as a test fault`,
+        "      read why: rhx machine.journal.read --scope kernel --grep 'oom|killed' --since today",
+      ]);
+    });
+  };
+  const SLOW_CAUSE = `the user manager answered, then took more than ${CALL_BOUND_SAID} on the next call`;
+
+  // no unified cgroup v2 hierarchy [a002]: no scope could cap the run
+  if (managerCgroup === null)
+    return setRunPinnedOutsideSlice({ cause: 'this box has no unified cgroup v2 hierarchy' });
+  if (!isManagerAnswered())
+    return setRunPinnedOutsideSlice({
+      cause: `no user manager answers on ${busEnv.XDG_RUNTIME_DIR || '$XDG_RUNTIME_DIR'}/bus`,
+    });
 
   // take a free slot; when every slot has a run, overflow at once — a queue never stops a run
   // the first slot that takes this run, and no further: each try may start a scope
   const slotFree = (() => {
     for (const slot of slots) {
-      const scopeName = setSlotTaken(slot);
-      if (scopeName) return { slot, scopeName };
+      const taken = setSlotTaken(slot);
+      if (taken.kind !== 'busy') return { ...taken, slot };
     }
     return null;
   })();
-  const slotShared = slotFree
-    ? null
-    : slots
-        .map((slot) => ({ slot, runs: getOneRunCount(slot) }))
-        .reduce((least, each) => (each.runs < least.runs ? each : least)).slot;
-  const slotTaken = slotFree
-    ? { name: slotFree.scopeName, cpus: slotFree.slot.cpus }
-    : { name: setOverflowTaken(slotShared), cpus: slotShared.cpus };
+  // the policy, in one place: a slow call degrades to the pinned path; a refusal stops
+  //   the run, said, so no run goes unbound (F12, F27). no leaf exits the process.
+  //   a slow call may still land in the manager after its bound, so the pin names the
+  //   slot of the scope it asked for: a late move then lands the run on its own cores
+  if (slotFree?.kind === 'slow') return setRunPinnedOutsideSlice({ cause: SLOW_CAUSE, slot: slotFree.slot });
+  if (slotFree?.kind === 'refused') return sayRefused(slotFree);
+  const slotShared = slotFree ? null : getOneSlotLeastRun();
+  const overflow = slotShared ? setOverflowTaken(slotShared) : null;
+  if (overflow?.kind === 'slow') return setRunPinnedOutsideSlice({ cause: SLOW_CAUSE, slot: slotShared });
+  if (overflow?.kind === 'refused') return sayRefused(overflow);
+  const slotOfScope = slotFree ? slotFree.slot : slotShared;
+  const slotTaken = { name: slotFree ? slotFree.scopeName : overflow.scopeName, cpus: slotOfScope.cpus };
   if (slotShared)
     say([
       `   🌙 testbound: every slot has a run, so this run shares ${slotShared.name}'s cores, at once`,
       ...getAllSlotRunsSaid(slotShared).map((said) => `      ⇒ ${said}`),
       `      ⇒ it runs in ${slotTaken.name}.scope, still in ${SLICE}; a queue never stops a run`,
+      '      ⇒ each run on these cores is slower than alone; a timeout here may be load, not a fault',
     ]);
 
+  // the manager accepted the scope but never moved this pid in: a slow manager, so the
+  //   run takes the pinned path, on the cores of the scope it took — a late move then
+  //   lands it on the cores it is pinned to; an empty scope collects on its own
   if (!awaitScopeEntered(slotTaken.name))
-    sayRefused({
-      scopeName: slotTaken.name,
-      said: `pid ${process.pid} never appeared in ${slotTaken.name}.scope within 5s`,
+    return setRunPinnedOutsideSlice({
+      cause: `the user manager took ${slotTaken.name}.scope but did not move pid ${process.pid} in within ${CALL_BOUND_SAID}`,
+      slot: slotOfScope,
     });
 
   // ⚠️ the manager makes an implicit test.slice for any name, with no bounds — so a
   //    deleted unit file never refuses the scope. the cap the manager applied to the
   //    slice is the proof: an implicit slice reads MemoryMax=infinity
-  const getOneSliceMemoryMax = () => {
-    const shown = run({ cmd: 'systemctl', args: ['--user', 'show', SLICE, '-p', 'MemoryMax', '--value'] });
-    if (shown.status !== 0) return `unread (systemctl exited ${shown.status})`;
-    return (shown.stdout || '').trim() || 'empty';
-  };
-  const sliceMemoryMax = getOneSliceMemoryMax();
-  if (!/^\d+$/.test(sliceMemoryMax)) {
+  const capShown = run({ cmd: 'systemctl', args: ['--user', 'show', SLICE, '-p', 'MemoryMax', '--value'] });
+  const sliceMemoryMax = capShown.kind === 'ok' ? capShown.stdout.trim() || 'empty' : null;
+  const capSaid =
+    sliceMemoryMax === null ? 'its cap' : `MemoryMax=${Math.round(Number(sliceMemoryMax) / 1024 ** 3)}G`;
+  // a read of the cap that never answered, slow or failed: the run is already in its
+  //   scope, so it keeps it, and says the cap went unread — never "no cap", a cause
+  //   the read did not see
+  if (sliceMemoryMax === null)
     say([
-      `   💥 MalfunctionError: ${SLICE} carries no memory cap (MemoryMax = ${sliceMemoryMax})`,
-      '      ⇒ its unit file is absent or unloaded, so the manager made an implicit slice with no bounds',
-      '      ⇒ jest did not start, so no run went uncapped',
-      `      read why: rhx grove.provision --what 1.6.8.testbound --mode plan`,
-      `      fix:      ${FIX_APPLY}`,
+      capShown.kind === 'slow'
+        ? `   🌙 testbound: the user manager took more than ${CALL_BOUND_SAID} to say ${SLICE}'s cap, so the cap is unread`
+        : `   🌙 testbound: the user manager could not say ${SLICE}'s cap (${capShown.said.split('\n')[0]}), so the cap is unread`,
+      `      ⇒ the run keeps ${slotTaken.name}.scope; the plan proves the cap`,
+      '      read why: rhx grove.provision --what 1.6.8.testbound --mode plan',
     ]);
-    process.exit(1);
-  }
+  if (sliceMemoryMax !== null && !/^\d+$/.test(sliceMemoryMax))
+    setRunStopped({
+      lines: [
+        `   💥 MalfunctionError: ${SLICE} carries no memory cap (MemoryMax = ${sliceMemoryMax})`,
+        '      ⇒ its unit file is absent or unloaded, so the manager made an implicit slice with no bounds',
+        '      ⇒ jest did not start, so no run went uncapped',
+      ],
+    });
 
   // pin every thread of this process; the workers fork later and inherit it
   const pin = run({ cmd: 'taskset', args: ['-a', '-cp', slotTaken.cpus, String(process.pid)] });
-  if (pin.status !== 0)
-    sayRefused({
-      scopeName: slotTaken.name,
-      said: `taskset could not pin cores ${slotTaken.cpus}: ${(pin.stderr || '').trim()}`,
-    });
+  // a pin that did not land, slow or failed: no bound breaks. the run keeps its scope,
+  //   so test.slice still caps its cpu and ram, and its worker count stays sized to the
+  //   slot below. so it degrades, said, and never blames the manager that took the scope
+  if (pin.kind !== 'ok')
+    say([
+      pin.kind === 'slow'
+        ? `   🌙 testbound: taskset took more than ${CALL_BOUND_SAID}, so this run is not pinned to cores ${slotTaken.cpus}`
+        : `   🌙 testbound: taskset could not pin cores ${slotTaken.cpus} (${pin.said.split('\n')[0]}), so this run is not pinned`,
+      `      ⇒ it keeps ${slotTaken.name}.scope, so ${SLICE} still caps its cpu and ram; its workers stay sized to the slot`,
+      '      ⇒ a queue, a mute bus, or a slow one never stops a run',
+    ]);
 
   // the marker: every child of this run — workers, a nested jest — rides this slot
   process.env.GROVE_TESTBOUND_SLOT = slotTaken.name;
-  setOsParallelismToPin({ cpus: slotTaken.cpus });
+  setOsParallelismToSlot({ cpus: slotTaken.cpus });
 
   say([
-    `   • testbound: ${slotTaken.name} · cores ${slotTaken.cpus}${slotShared ? ' (shared)' : ''} · ${getOneWorkersLabel(slotTaken.cpus)} · ${SLICE} ✔`,
+    `   • testbound: ${slotTaken.name} · cores ${slotTaken.cpus}${slotShared ? ' (shared)' : ''}${pin.kind !== 'ok' ? ' (unpinned)' : ''} · ${getOneWorkersLabel(slotTaken.cpus)} · ${SLICE} ✔`,
   ]);
 
   // at exit: name a ram kill, since jest's own crash text never says "ram"
+  // ⚠️ a SIGKILL of the coordinator itself runs no exit hook, so jest's bare `Killed`
+  //    is all the crew sees; `rhx testbound.slots.get` reads the scope's oom count
   const eventsFile = path.join(getOneScopeDir(slotTaken.name), 'memory.events');
   const getOneOomKillCount = () => {
     const match = /^oom_kill (\d+)$/m.exec(getOneFileText(eventsFile) ?? '');
     return match ? Number(match[1]) : 0;
   };
+  // the other jest runs in the slice right now: they share the one cap, so a kill may
+  //   be their load and not this run's; this run's own scope is the one subtracted.
+  //   every crew run takes its scope from the one slot table, so the table's scopes
+  //   are every run the cap counts
+  const getOneOtherRunCount = () =>
+    Math.max(0, slots.reduce((sum, slot) => sum + getOneRunCount(slot), 0) - 1);
   const oomAtStart = getOneOomKillCount();
+  // a red run on shared cores: the crew decides "fault or load" at the red summary, so
+  //   the load is named there too, not only in the header above the log
+  process.on('exit', (code) => {
+    if (code === 0 || !slotShared) return;
+    if (getOneOomKillCount() - oomAtStart > 0) return; // the ram line below names it
+    say([
+      `   🌙 testbound: this run exited ${code} on cores it shared with another run`,
+      '      ⇒ a timeout here may be load, not a fault; re-run once the other runs end',
+      '      read why: rhx testbound.slots.get',
+    ]);
+  });
   process.on('exit', () => {
     const kills = getOneOomKillCount() - oomAtStart;
     if (kills <= 0) return;
+    const others = getOneOtherRunCount();
     say([
       `   ✋ ConstraintError: a jest worker in ${slotTaken.name} was killed for ram, not for a test fault`,
-      `      ⇒ ${SLICE} reached MemoryMax=${Math.round(Number(sliceMemoryMax) / 1024 ** 3)}G; the kernel reaped ${kills} worker${kills === 1 ? '' : 's'} (oom_kill ${kills})`,
+      `      ⇒ ${SLICE} reached ${capSaid}; the kernel reaped ${kills} worker${kills === 1 ? '' : 's'} (oom_kill ${kills})`,
+      others > 0
+        ? `      ⇒ ${others} other jest run${others === 1 ? '' : 's'} share${others === 1 ? 's' : ''} this cap, so ${others === 1 ? 'its' : 'their'} load counts too`
+        : '      ⇒ no other jest run is live now; a run that ended first may have shared the load',
       '      ⇒ the seats in claude.slice were not touched',
       '      read why: rhx testbound.slots.get',
-      '      fix:      re-run with --maxWorkers=2, or split the heaviest suite',
+      others > 0
+        ? `      fix: re-run once the other run${others === 1 ? ' ends' : 's end'}, or with --maxWorkers=2`
+        : '      fix: re-run with --maxWorkers=2, or split the heaviest suite',
     ]);
   });
 })();

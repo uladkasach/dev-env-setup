@@ -1,0 +1,9 @@
+   • test.slice matches this checkout ✔
+   • the user manager loaded test.slice from this bundle's unit ✔
+   • testbound.slots matches this box's cores ✔
+   • testbound.preload.cjs matches this checkout ✔
+   • the node shim matches this checkout ✔
+   • the zshenv.d file matches this checkout ✔
+   • no other uid on this box has a live test.slice, so the slots are this uid's alone ✔
+   • the cgroup root is a unified v2 hierarchy (cgroup2fs) ✔
+   • systemd <n> takes OOMPolicy on a scope (243 or later) ✔

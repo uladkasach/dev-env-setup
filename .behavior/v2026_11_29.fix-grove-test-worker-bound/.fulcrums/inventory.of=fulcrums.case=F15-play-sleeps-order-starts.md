@@ -27,3 +27,7 @@ a box under heavy load could stretch a start past a sleep; no such red has been 
 
 `.play/permanent/prove.test-runs-keep-their-bound.play.sh`, `prove.testbound-queues-turn-no-test-red.play.sh`,
 `prove.testbound-strays-free-their-slot.play.sh`
+
+## .verdict
+
+ruled: kept (director review, clean rework), seed S19; taste goes to the commander at the pr

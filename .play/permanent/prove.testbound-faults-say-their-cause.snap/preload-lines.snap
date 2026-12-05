@@ -1,0 +1,32 @@
+
+━━ the manager refuses the scope
+   💥 MalfunctionError: the user manager refused to start test-proof-fault<n>.scope for pid <n>
+      ⇒ it said: Call failed: Access denied
+      ⇒ jest did not start, so no run went unbound
+      read why: rhx grove.provision --what 1.6.8.testbound --mode plan
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply
+
+━━ test.slice is implicit
+   💥 MalfunctionError: test.slice carries no memory cap (MemoryMax = infinity)
+      ⇒ its unit file is absent or unloaded, so the manager made an implicit slice with no bounds
+      ⇒ jest did not start, so no run went uncapped
+      read why: rhx grove.provision --what 1.6.8.testbound --mode plan
+      fix: rhx grove.provision --what 1.6.8.testbound --mode apply
+
+━━ a worker killed for ram
+   • testbound: test-proof-fault<n> · cores <cpus> · 3 workers by jest's default · test.slice ✔
+   ✋ ConstraintError: a jest worker in test-proof-fault<n> was killed for ram, not for a test fault
+      ⇒ test.slice reached MemoryMax=16G; the kernel reaped <workers> (oom_kill <n>)
+      ⇒ no other jest run is live now; a run that ended first may have shared the load
+      ⇒ the seats in claude.slice were not touched
+      read why: rhx testbound.slots.get
+      fix: re-run with --maxWorkers=2, or split the heaviest suite
+
+━━ a worker killed for ram beside another run
+   • testbound: test-proof-fault<n> · cores <cpus> · 3 workers by jest's default · test.slice ✔
+   ✋ ConstraintError: a jest worker in test-proof-fault<n> was killed for ram, not for a test fault
+      ⇒ test.slice reached MemoryMax=16G; the kernel reaped <workers> (oom_kill <n>)
+      ⇒ 1 other jest run shares this cap, so its load counts too
+      ⇒ the seats in claude.slice were not touched
+      read why: rhx testbound.slots.get
+      fix: re-run once the other run ends, or with --maxWorkers=2

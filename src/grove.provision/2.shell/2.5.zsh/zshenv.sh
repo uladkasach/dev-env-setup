@@ -91,10 +91,16 @@ esac
 # ⚠️ `find`, never a glob: bash sources this file too (`grove.provision._.sh`), and
 #    zsh aborts on a glob that matches no file (`rule.forbid.bare-globs-in-dual-shell-files`).
 #    the `-d` test first, so a box with no such dir pays no fork
+# ⚠️ its cost per zsh start: ~6ms (5ms → 11ms, mean of 20), read by the spares
+#    play's `q2` line on every run; a rise there is the signal to cache the list
 ZSHENV_D="$HOME/.local/share/grove/zshenv.d"
 if [ -d "$ZSHENV_D" ]; then
   while IFS= read -r ZSHENV_D_FILE; do
-    [ -r "$ZSHENV_D_FILE" ] && . "$ZSHENV_D_FILE"
+    # an `if`, never `&&`: an unreadable entry (or the one empty line an empty dir
+    #   yields) is a skip, and must not end the loop non-zero under `set -e`
+    if [ -n "$ZSHENV_D_FILE" ] && [ -r "$ZSHENV_D_FILE" ]; then
+      . "$ZSHENV_D_FILE"
+    fi
   done <<ZSHENV_D_LIST
 $(find "$ZSHENV_D" -maxdepth 1 -type f -name '*.zsh' 2>/dev/null | sort)
 ZSHENV_D_LIST

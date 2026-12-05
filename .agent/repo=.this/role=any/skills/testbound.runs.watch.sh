@@ -16,8 +16,9 @@
 #
 # .how
 #   - a run = a jest bin pid in a scope under test.slice, one the watch did not
-#     see at its start; `test-proof-*` scopes (the plays') are skipped, unless
-#     --scope names that prefix outright — the one way a play watches its own
+#     see at its start, named for a slot of this box's own table; a scope of
+#     another table (a play's) is skipped, unless --scope names it outright —
+#     the one way a play watches its own
 #   - at the catch: the run's door — whether its env had XDG_RUNTIME_DIR, and
 #     the hops up to its first sshd ancestor (a session-less ssh run reads
 #     `unset` with a number of hops)
@@ -38,14 +39,24 @@ SCOPE_PREFIX=""
 CWD_WANTED=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --within) WITHIN="$2"; shift 2 ;;
+    # a valued flag with no value stops here, named, and the fix shows the value it takes
+    --within) [[ $# -ge 2 ]] || { echo "✋ ConstraintError: --within needs a value" >&2
+                echo "   fix: rhx testbound.runs.watch --within <seconds>" >&2; exit 2; } ;;&
+    --scope) [[ $# -ge 2 ]] || { echo "✋ ConstraintError: --scope needs a value" >&2
+               echo "   fix: rhx testbound.runs.watch --scope <scope prefix, e.g. test-slot1>" >&2; exit 2; } ;;&
+    --cwd) [[ $# -ge 2 ]] || { echo "✋ ConstraintError: --cwd needs a value" >&2
+             echo "   fix: rhx testbound.runs.watch --cwd <dir>" >&2; exit 2; } ;;&
+    --within) [[ "$2" =~ ^[1-9][0-9]*$ ]] || { echo "✋ ConstraintError: --within takes a count of seconds, not '$2'" >&2
+                echo "   fix: rhx testbound.runs.watch --within <seconds>" >&2; exit 2; }
+              WITHIN="$2"; shift 2 ;;
     --scope) SCOPE_PREFIX="$2"; shift 2 ;;
     --cwd) CWD_WANTED="$(realpath -m -- "$2")"; shift 2 ;;
-    --skill|--repo|--role) shift 2 ;;   # rhx passes these into every skill it runs
+    --skill|--repo|--role) shift "$(( $# >= 2 ? 2 : 1 ))" ;;   # rhx passes these into every skill it runs
     # the header block alone: from the first rule line to the second
-    -h|--help) awk '/^#{10,}/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n >= 2 { exit }' "$0"; exit 0 ;;
-    *) echo "✋ ConstraintError: unknown arg: $1" >&2
-       echo "   fix: rhx testbound.runs.watch --help" >&2; exit 2 ;;
+    --) shift ;;
+    -h|--help) awk '/^#{10,}/ { n++; next } n == 1 { sub(/^# ?/, ""); print } n >= 2 { exit }' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) echo "✋ ConstraintError: unknown argument '$1'" >&2
+       echo "   see: rhx testbound.runs.watch --help" >&2; exit 2 ;;
   esac
 done
 
@@ -64,25 +75,33 @@ if [[ -z "$slice_cg" || ! -d "$SLICE_DIR" ]]; then
   exit 2
 fi
 
-is_jest_bin() { tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null | grep -Eq '(jest|jest-cli)/bin/jest(\.js)?( |$)|node_modules/\.bin/jest( |$)'; }
-is_jest_worker() { tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null | grep -Eq 'jest-worker|processChild\.js'; }
+# a pid can end between its list and this read; redirects apply left to right, so the
+#   stderr redirect comes first, or bash says the absent file itself
+is_jest_bin() { tr '\0' ' ' 2>/dev/null < "/proc/$1/cmdline" | grep -Eq '(jest|jest-cli)/bin/jest(\.js)?( |$)|node_modules/\.bin/jest( |$)'; }
+is_jest_worker() { tr '\0' ' ' 2>/dev/null < "/proc/$1/cmdline" | grep -Eq 'jest-worker|processChild\.js'; }
 
-# .what = how many cpus a list like `28-31` or `0,4-5` names
-get_one_cpu_count() {
-  awk -F, '{ n = 0; for (i = 1; i <= NF; i++) { split($i, r, "-"); n += (r[2] == "" ? 1 : r[2] - r[1] + 1) } print n }' <<< "${1#cpus=}"
-}
-
-# .what = the cpu share a run used; named args: cpu_s= wall= ncores=
-get_one_cpu_share() {
-  local cpu_s="" wall="" ncores="" arg
+# .what = whole seconds between two boot-clock reads; named args: since= until=
+as_elapsed_s() {
+  local since="" until="" arg
   for arg in "$@"; do
     case "$arg" in
-      cpu_s=*) cpu_s="${arg#cpu_s=}" ;;
-      wall=*) wall="${arg#wall=}" ;;
-      ncores=*) ncores="${arg#ncores=}" ;;
+      since=*) since="${arg#since=}" ;;
+      until=*) until="${arg#until=}" ;;
     esac
   done
-  awk -v c="$cpu_s" -v w="$wall" -v n="$ncores" 'BEGIN { if (w > 0) printf "%.0f%% of one cpu · %.0f%% of its %d pinned cores", c / w * 100, c / w / n * 100, n; else print "n/a (ended within its first second)" }'
+  awk -v a="$since" -v b="$until" 'BEGIN { printf "%.0f", b - a }'
+}
+
+# .what = cpu seconds between two scope usage reads, in microseconds; named args: from= to=
+as_cpu_s() {
+  local from="" to="" arg
+  for arg in "$@"; do
+    case "$arg" in
+      from=*) from="${arg#from=}" ;;
+      to=*) to="${arg#to=}" ;;
+    esac
+  done
+  awk -v a="${from:-0}" -v b="${to:-0}" 'BEGIN { printf "%.1f", (b - a) / 1e6 }'
 }
 
 # .what = seconds since boot — monotonic, so a clock step cannot skew a wall time
@@ -113,6 +132,14 @@ get_one_sshd_hops() {
   echo none
 }
 
+# .what = a hop count to the first sshd ancestor, as prose; named args: hops=<n|none>
+as_sshd_hops_said() {
+  local hops="${1#hops=}"
+  [[ -z "$hops" || "$hops" == none ]] && { echo "no sshd ancestor"; return 0; }
+  [[ "$hops" == 1 ]] && { echo "sshd ancestor 1 hop up"; return 0; }
+  echo "sshd ancestor $hops hops up"
+}
+
 # .what = the cpu microseconds a scope has used since it began; named args: dir=<scope dir>
 get_one_scope_cpu_us() { awk '/^usage_usec/ { print $2 }' "${1#dir=}/cpu.stat" 2>/dev/null; }
 
@@ -122,7 +149,7 @@ get_one_scope_ram_peak() { cat "${1#dir=}/memory.peak" 2>/dev/null || cat "${1#d
 
 # .what = the args a run asked of jest: its cmdline past jest's own entry; named args: pid=
 get_one_jest_args() {
-  tr '\0' ' ' < "/proc/${1#pid=}/cmdline" 2>/dev/null \
+  tr '\0' ' ' 2>/dev/null < "/proc/${1#pid=}/cmdline" \
     | sed -E 's#^.*(jest|jest-cli)/bin/jest(\.js)?##; s#^.*node_modules/\.bin/jest##; s# +$##' | cut -c1-140
 }
 
@@ -148,19 +175,42 @@ get_one_default_config() {
   echo "yes"
 }
 
+# .what = whether a scope is named for a slot of this box's own table: the slot's
+#         name, alone or with a `-g<N>` / `-o<pid>` suffix
+# .why  = a crew run takes its scope from the box's table; a play brings a table of
+#   its own, so its scopes match no slot here, with no name convention to keep in step
+SLOTS_FILE="$(grove_provision_1_6_8_testbound_share_dir)/testbound.slots"
+mapfile -t CREW_SLOTS < <(awk 'NF == 2 { print $1 }' "$SLOTS_FILE" 2>/dev/null)
+# no table, no crew scope to name: a half-done apply, never "no run" — unless --scope
+#   names the scope outright, as a play does with its own table
+if [[ ${#CREW_SLOTS[@]} -eq 0 && -z "$SCOPE_PREFIX" ]]; then
+  echo "✋ ConstraintError: $SLOTS_FILE is absent or names no slot, so no crew scope can be told apart" >&2
+  echo "   ⇒ the bound is half-applied here; a watch would wait on runs it could never see" >&2
+  echo "   fix: rhx grove.provision --what 1.6.8.testbound --mode apply" >&2
+  exit 2
+fi
+is_crew_scope() {
+  local slot
+  for slot in "${CREW_SLOTS[@]}"; do
+    [[ "$1" == "$slot" || "$1" == "$slot"-* ]] && return 0
+  done
+  return 1
+}
+
 # .what = every jest bin pid in a crew scope right now, as "pid scope"
 get_all_runs() {
   local dir scope pid
   for dir in "$SLICE_DIR"/*.scope; do
-    [[ -d "$dir" ]] || continue
+    # a scope that collects between the glob and the read is silent and skipped
+    [[ -r "$dir/cgroup.procs" ]] || continue
     scope="$(basename "$dir" .scope)"
-    [[ "$scope" == test-proof-* && "$SCOPE_PREFIX" != test-proof-* ]] && continue
+    [[ -z "$SCOPE_PREFIX" ]] && ! is_crew_scope "$scope" && continue
     [[ -n "$SCOPE_PREFIX" && "$scope" != "$SCOPE_PREFIX"* ]] && continue
     while read -r pid; do
       [[ -n "$pid" ]] && is_jest_bin "$pid" || continue
       [[ -n "$CWD_WANTED" && "$(readlink "/proc/$pid/cwd" 2>/dev/null)" != "$CWD_WANTED" ]] && continue
       echo "$pid $scope"
-    done < "$dir/cgroup.procs"
+    done < <(cat "$dir/cgroup.procs" 2>/dev/null)
   done
 }
 
@@ -168,8 +218,18 @@ get_all_runs() {
 declare -A seen=()
 while read -r pid _; do [[ -n "$pid" ]] && seen[$pid]=1; done < <(get_all_runs)
 
-echo "🔭 testbound.runs.watch"
+# the filters a caller set, said once: a filter that matches no run must read as the filter, never as an idle box
+filters=()
+[[ -n "$SCOPE_PREFIX" ]] && filters+=("scope $SCOPE_PREFIX*")
+[[ -n "$CWD_WANTED" ]] && filters+=("cwd $CWD_WANTED")
+filters_said="$(IFS='|'; printf '%s' "${filters[*]}")"
+filters_said="${filters_said//|/ · }"
+
+echo "🐢 lets watch the next run..."
+echo ""
+echo "🐚 testbound.runs.watch"
 echo "   ├─ slice: $SLICE_DIR"
+[[ -n "$filters_said" ]] && echo "   ├─ only a run with: $filters_said"
 echo "   ├─ runs alive at start, skipped: ${#seen[@]}"
 
 # wait for the next run
@@ -180,6 +240,13 @@ run_pid=""; run_scope=""
 while [[ -z "$run_pid" ]]; do
   now_s="$(get_one_uptime_s)"
   if [[ "${now_s%.*}" -ge "$deadline" ]]; then
+    if [[ -n "$filters_said" ]]; then
+      echo "   └─ ✋ ConstraintError: no crew jest run with $filters_said entered test.slice within ${WITHIN}s"
+      echo "      ⇒ a run outside the filter is not counted; a typo in it reads the same as an idle box"
+      echo "      read why: rhx testbound.slots.get"
+      echo "      fix: rhx testbound.runs.watch --within <more seconds>, with the filter checked or dropped"
+      exit 2
+    fi
     echo "   └─ ✋ ConstraintError: no crew jest run entered test.slice within ${WITHIN}s"
     echo "      ⇒ the watch saw naught to read; start a crew suite, then watch again"
     echo "      fix: rhx testbound.runs.watch --within <more seconds>"
@@ -200,7 +267,7 @@ pin="$(get_one_cpus_of_pid pid="$run_pid")"
 default="$(get_one_default_config args="$run_args" cwd="$cwd")"
 
 echo "   ├─ run: pid $run_pid · $run_scope"
-echo "   ├─ door: XDG_RUNTIME_DIR $(get_one_runtime_dir_said pid="$run_pid") · sshd ancestor $(get_one_sshd_hops pid="$run_pid") hop(s) up"
+echo "   ├─ door: XDG_RUNTIME_DIR $(get_one_runtime_dir_said pid="$run_pid") · $(as_sshd_hops_said hops="$(get_one_sshd_hops pid="$run_pid")")"
 echo "   ├─ cwd: ${cwd/#$HOME/~}"
 echo "   ├─ jest args:${run_args:- (none)}"
 echo "   ├─ default worker count: $default"
@@ -217,7 +284,7 @@ while [[ -d "/proc/$run_pid" ]] && is_jest_bin "$run_pid"; do
     [[ -n "$pid" ]] && is_jest_worker "$pid" || continue
     workers=$((workers + 1))
     pins+=("$(get_one_cpus_of_pid pid="$pid")")
-  done < "$scope_dir/cgroup.procs" 2>/dev/null
+  done < <(cat "$scope_dir/cgroup.procs" 2>/dev/null)
   # the most workers seen at once, and the distinct cores they ran on then
   [[ "$workers" -gt "$workers_max" ]] && { workers_max="$workers"; worker_pins="$(printf '%s\n' "${pins[@]}" | sort -u | paste -sd ' ' -)"; }
   c="$(get_one_scope_cpu_us dir="$scope_dir")"; [[ -n "$c" ]] && cpu_last="$c"
@@ -226,14 +293,14 @@ while [[ -d "/proc/$run_pid" ]] && is_jest_bin "$run_pid"; do
 done
 end_s="$(get_one_uptime_s)"
 
-wall="$(awk -v a="$born_s" -v b="$end_s" 'BEGIN { printf "%.0f", b - a }')"
-cpu_s="$(awk -v a="${cpu0:-0}" -v b="${cpu_last:-0}" 'BEGIN { printf "%.1f", (b - a) / 1e6 }')"
-ncores="$(get_one_cpu_count cpus="$pin")"
-share="$(get_one_cpu_share cpu_s="$cpu_s" wall="$wall" ncores="$ncores")"
+wall="$(as_elapsed_s since="$born_s" until="$end_s")"
+cpu_s="$(as_cpu_s from="$cpu0" to="$cpu_last")"
+ncores="$(testbound_cpu_count cpus="$pin")"
+share="$(testbound_cpu_share cpu_s="$cpu_s" wall="$wall" ncores="$ncores")"
 
 # a run that ended before a second read was seen only at its start, maybe before its pin
-pin_said="$pin"; [[ "$pin_reads" -le 2 ]] && pin_said="$pin (read only at its start; a pin set after it is not seen)"
+pin_said="${pin:-unread}"; [[ "$pin_reads" -le 2 ]] && pin_said="${pin:-unread} (read only at its start; a pin set after it is not seen)"
 echo "   ├─ pin, last seen: $pin_said"
-echo "   ├─ workers, most at once: $workers_max · their cores: ${worker_pins:-none seen}"
+echo "   ├─ workers, most in one 1s sample: $workers_max · worker cores: ${worker_pins:-none seen}"
 echo "   ├─ cpu: ${cpu_s}s over ${wall}s · $share"
 echo "   └─ ram peak of its scope: $(( mem_peak / 1048576 ))M"

@@ -54,8 +54,8 @@ box outside `cloud@*`, and its subject is the PREMISES, never the hardware. a cl
 where crews share one box, so the bound keeps one crew's jest run from taking every core from
 the rest. a laptop seat is not that premises: the human there runs jest at its default worker
 count. the bundle could run on a laptop, so this is a choice (`nurture`), never forced by the
-box, and the test below would read it as a miss. the director ruled it approved (fulcrum F3,
-arm b, seed S16). its decline names the scope: `the bound is scoped to cloud groves (fulcrum F3)`.
+box, so the test below admits it only through its last case: the director ruled it approved
+on record (fulcrum F3, arm b, seed S16). its decline names the premise and the scope: `⇒ many crews share one box only on a cloud grove, so the bound is scoped there`.
 
 | absent from | the unit | the bundle that declines it | the subject it names |
 |---|---|---|---|
@@ -68,6 +68,10 @@ arm b, seed S16). its decline names the scope: `the bound is scoped to cloud gro
 - a screen, a mic, a bus, a hand, a window → **approved.** the box genuinely cannot use it
 - a binary, a version, a config file → **a miss.** those exist on any box, so no decline is earned
 - no decline at all, and the tool is still absent → **a miss.** the bundle simply never ran there
+- a premises, not the hardware (who shares the box) → **a miss**, unless a director approved it
+  on record: a fulcrum verdict and a seed, named in its entry here. that is the one `nurture`
+  carve-out, and `1.6.8.testbound` (F3, S16) is its only entry. a premises decline with no
+  verdict on record stays a miss
 
 ⇒ the second and third rows are what `yq` and `git-credential-keyrack` each turned out to be.
 
@@ -128,7 +132,10 @@ so read the table as a **lower bound on what is settled**, never as a census.
   find the bundle that owes it, or write one
 - a row added here with no bundle named = **blocker**; the bundle is what makes it checkable
 - a decline that names a capability rather than a physical subject = **blocker**
-  (`rule.forbid.tty-as-a-proxy-for-a-human` is this same defect one layer down)
+  (`rule.forbid.tty-as-a-proxy-for-a-human` is this same defect one layer down), save a
+  premises decline a director approved on record, whose entry here names the fulcrum and
+  the seed (`.the test`, last case)
+- a premises decline whose entry names no fulcrum verdict and no seed = **blocker**
 
 ## .see also
 

@@ -28,3 +28,7 @@ clean: a flag on the play, or a fixture slot table for every door.
 ## .where
 
 `.play/permanent/prove.test-runs-keep-their-bound.play.sh` header `.the write`
+
+## .verdict
+
+ruled: kept (director review, clean rework), seed S19; taste goes to the commander at the pr

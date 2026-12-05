@@ -1,0 +1,16 @@
+
+━━ the upsert, a preload node cannot parse · rc 1
+   💥 MalfunctionError: node cannot parse the preload this checkout renders
+      ⇒ every node on the box loads it, so it would stop every node start; naught was written
+      ⇒ node said
+         SyntaxError: Unexpected token '='
+      fix: repair <src>/grove.provision/1.system/1.6.procs/1.6.8.testbound/testbound.preload.cjs, then apply again
+
+━━ the upsert, a node that crashes on --check · rc 1
+   💥 MalfunctionError: the preload's parse could not be read, so naught was written
+      ⇒ the check never reached a verdict; the preload text may be sound
+      ⇒ the check said
+         Segmentation fault
+         node --check exited 139
+      read why: node --check <src>/grove.provision/1.system/1.6.procs/1.6.8.testbound/testbound.preload.cjs
+      fix: clear what the read names, then rhx grove.provision --what 1.6.8.testbound --mode apply

@@ -11,7 +11,9 @@
 #              MemoryMax=infinity) → 💥 MalfunctionError, exit 1, jest never ran
 #           3. a worker is killed for ram (the run's own scope capped at 96M, a
 #              child that grows past it) → ✋ ConstraintError "killed for ram" at
-#              jest's exit, with the kernel's oom_kill count
+#              jest's exit, with the kernel's oom_kill count, and no other run
+#           3b. the same kill while a second run keeps the other slot → the ✋ names
+#              that run as load on the one cap, and the fix waits on it
 #
 # .why  = the vision promises each line; a fault that read as a test failure, or
 #         a run that went on unbound, is the defect the bound exists to stop
@@ -54,7 +56,7 @@ if [[ ! -f "$BUNDLE/testbound.preload.cjs" || ! -f "$BUNDLE/_.sh" ]]; then
   echo "   💥 MalfunctionError: this checkout lacks the testbound bundle — no claim can be asked"
   exit 1
 fi
-if [[ "$(timeout -k 2 10 systemctl --user show test.slice -p FragmentPath --value 2>/dev/null)" != "$HOME/.config/systemd/user/test.slice" ]]; then
+if [[ "$(timeout -k 2 10 systemctl --user show test.slice -p FragmentPath --value < /dev/null 2>/dev/null)" != "$HOME/.config/systemd/user/test.slice" ]]; then
   echo "   ✋ ConstraintError: test.slice is not loaded from its unit on this box — no slot can be asked"
   echo "      fix: rhx grove.provision --what 1.6.8.testbound --mode apply"
   exit 2
@@ -74,6 +76,11 @@ const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
 const report = { ran: true, slot: process.env.GROVE_TESTBOUND_SLOT || '' };
+if (process.env.FIXTURE_KEEP_UNTIL) {
+  // keep this run's slot until the play releases it, at most 60s
+  const end = Date.now() + 60000;
+  while (!fs.existsSync(process.env.FIXTURE_KEEP_UNTIL) && Date.now() < end) cp.execFileSync('sleep', ['0.2']);
+}
 if (process.env.FIXTURE_OOM === '1') {
   // cap THIS run's own scope, for its life alone, then grow a child past the cap
   cp.execFileSync('systemctl', ['--user', 'set-property', '--runtime', `${report.slot}.scope`, 'MemoryMax=96M', 'MemorySwapMax=0'], { timeout: 10000 });
@@ -93,7 +100,7 @@ printf '#!/bin/sh\ncase "$*" in *"show test.slice -p MemoryMax"*) echo infinity;
 chmod 755 "$TMP_ROOT/implicit/systemctl"
 
 # the real node, past the testbound shim: the shim would add the INSTALLED preload
-SHIM_DIR="$HOME/.local/share/grove/testbound/bin"
+SHIM_DIR="$(grove_provision_1_6_8_testbound_share_dir)/bin"
 REAL_NODE=""
 IFS=: read -r -a path_dirs <<< "$PATH"
 for d in "${path_dirs[@]}"; do
@@ -144,12 +151,47 @@ run_jest tag=oom FIXTURE_OOM=1
 rc=$?
 if [[ -f "$TMP_ROOT/reports/oom.json" ]] \
   && grep -q 'ConstraintError: a jest worker in test-proof-fault[0-9]* was killed for ram, not for a test fault' "$TMP_ROOT/oom.err" \
-  && grep -q 'the kernel reaped [0-9]* worker' "$TMP_ROOT/oom.err"; then
-  claim_pass "a worker killed for ram says ✋ at jest's exit, with the kernel's count (rc $rc)"
+  && grep -q 'the kernel reaped [0-9]* worker' "$TMP_ROOT/oom.err" \
+  && grep -q 'no other jest run is live now; a run that ended first may have shared the load' "$TMP_ROOT/oom.err"; then
+  claim_pass "a worker killed for ram says ✋ at jest's exit, with the kernel's count, and that no other run is live now (rc $rc)"
 else
-  claim_fail "a worker killed for ram went unsaid" "rc $rc · report: $(cat "$TMP_ROOT/reports/oom.json" 2>/dev/null)" "stderr: $(said_by tag=oom)"
+  claim_fail "a worker killed for ram went unsaid, or misread its company" "rc $rc · report: $(cat "$TMP_ROOT/reports/oom.json" 2>/dev/null)" "stderr: $(said_by tag=oom)"
 fi
 
+# 3b. a worker killed for ram while another run shares the cap: the line names the other run
+run_jest tag=keeper FIXTURE_KEEP_UNTIL="$TMP_ROOT/release" &
+keeper_pid=$!
+for _ in $(seq 1 75); do
+  grep -q 'testbound: test-proof-fault' "$TMP_ROOT/keeper.err" 2>/dev/null && break
+  sleep 0.2
+done
+run_jest tag=oomshared FIXTURE_OOM=1
+rc=$?
+touch "$TMP_ROOT/release"
+wait "$keeper_pid"
+if grep -q 'killed for ram, not for a test fault' "$TMP_ROOT/oomshared.err" \
+  && grep -q '1 other jest run shares this cap, so its load counts too' "$TMP_ROOT/oomshared.err" \
+  && grep -q 're-run once the other run ends' "$TMP_ROOT/oomshared.err"; then
+  claim_pass "a worker killed for ram beside another run names that run as load on the cap (rc $rc)"
+else
+  claim_fail "a ram kill beside another run did not name it" "rc $rc · keeper said: $(said_by tag=keeper)" "stderr: $(said_by tag=oomshared)"
+fi
+
+# 4. the lines a crew reads, snapped: a reword is a reviewed diff, never a silent drift
+# shellcheck source=/dev/null
+source "$(dirname "${BASH_SOURCE[0]}")/play.testbound.operations.sh"
+PRELOAD_LINES="$(
+  for case_line in 'refused|the manager refuses the scope' 'implicit|test.slice is implicit' 'oom|a worker killed for ram' 'oomshared|a worker killed for ram beside another run'; do
+    echo ""   # one blank line before each ━━ title: the space every testbound snap shares
+    echo "━━ ${case_line#*|}"
+    testbound_preload_lines_masked tmp="$TMP_ROOT" < "$TMP_ROOT/${case_line%%|*}.err"
+  done
+)"
+# shellcheck source=/dev/null
+source "$(dirname "${BASH_SOURCE[0]}")/play.snap.operations.sh"
+play_snap_verify dir="$(dirname "${BASH_SOURCE[0]}")/prove.testbound-faults-say-their-cause.snap" \
+  name=preload-lines actual="$PRELOAD_LINES" || FAILED=$((FAILED + 1))
+
 [[ "$FAILED" -eq 0 ]] && { echo "🌲 every claim passed"; exit 0; }
-echo "💥 $FAILED claim(s) failed — each is named above"
+echo "💥 MalfunctionError: $FAILED claim(s) failed — each is named above"
 exit 1

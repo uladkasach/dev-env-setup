@@ -17,3 +17,4 @@
 - confidence: 70%. low because the reviewer reads the rule with no exception for a variadic
   line printer
 - where: `claim_fail` / `claim_pass` in each `prove.test*bound*` play
+- verdict: ruled: kept (director review, clean rework), seed S19; taste goes to the commander at the pr
