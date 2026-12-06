@@ -24,7 +24,7 @@
 
 # absent
 ✋ ConstraintError: 'dist/none.sh' is absent from the pristine package
-   └─ name a path relative to /tmp/tmp.DGtTxWAAto/repo/node_modules/.pnpm/widget@1.0.0_abc/node_modules/widget
+   └─ name a path relative to <fixture>/repo/node_modules/.pnpm/widget@1.0.0_abc/node_modules/widget
 
 # nopkg
 ✋ ConstraintError: found 0 pristine dirs for gadget@2.0.0 under node_modules/.pnpm
