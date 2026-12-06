@@ -432,7 +432,7 @@ rc=0
 🐢 lets read the tree...
 
 🗄️ grove.backup.tree.fingerprint --path <repo>
-   ├─ digest: fd23f58a348eafcd
+   ├─ digest: 70cc556f89f4484b
    ├─ head: <sha>
    ├─ checkout: refs/heads/main
    ├─ branches: 1
@@ -479,7 +479,7 @@ usage:
   --path      a package-relative file to swap; repeat per file
   --mode      plan (default) shows the sections; apply writes the patch
 
-## pnpm.patch · no --path refuses
+## pnpm.patch · a package of no <name@version> shape refuses
 rc=2
 ✋ ConstraintError: --package must read <name@version>, got 'x'
    └─ e.g. --package rhachet-roles-ehmpathy@1.43.0

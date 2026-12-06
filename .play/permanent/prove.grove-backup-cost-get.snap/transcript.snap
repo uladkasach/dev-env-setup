@@ -1,0 +1,45 @@
+# passes
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   ├─ passes (the last 3 of 3 kept)
+   │  ├─ 2026-12-02T06:01Z · ✓ · 3 put · 160 skipped · 2 KB · 42s
+   │  ├─ 2026-12-02T09:01Z · ✗ · 1 put · 162 skipped · 1 KB · 1m
+   │  └─ 2026-12-02T12:20Z · ✓ · 2 put · 161 skipped · 3.0 MB · 20m
+   ├─ across those passes: 3.0 MB
+   └─ heaviest, the last pass
+      ├─ 2.9 MB    org=acme/repo=widget/tree=widget.feat-x
+      └─ 142 KB    home=.claude
+
+# last1
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   ├─ passes (the last 1 of 3 kept)
+   │  └─ 2026-12-02T12:20Z · ✓ · 2 put · 161 skipped · 3.0 MB · 20m
+   ├─ across those passes: 3.0 MB
+   └─ heaviest, the last pass
+      ├─ 2.9 MB    org=acme/repo=widget/tree=widget.feat-x
+      └─ 142 KB    home=.claude
+
+# why
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get --why
+   ├─ since: <stamp>
+   ├─ moved, by dir: the bytes of each file changed since
+   │  ├─ 39 KB     org=acme/repo=widget/tree=widget · src
+   │  └─ 5 B       org=acme/repo=widget/tree=widget · .agent/.actors  (rides in its chain: the bytes alone)
+   └─ 1 unit moved · walked at idle priority in 0s
+
+# why-last
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get --why
+   ├─ since: 2026-12-02T12:00Z
+   ├─ moved, by dir: the bytes of each file changed since
+   │  ├─ 39 KB     org=acme/repo=widget/tree=widget · src
+   │  └─ 5 B       org=acme/repo=widget/tree=widget · .agent/.actors  (rides in its chain: the bytes alone)
+   └─ 1 unit moved · walked at idle priority in 0s
+
+
