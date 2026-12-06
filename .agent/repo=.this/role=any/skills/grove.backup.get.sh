@@ -91,7 +91,10 @@ get_status() {
   echo "   │  └─ last run: $(jq -r '
     ((.units // 0) - (.put // 0) - (.skipped // 0) - (.failed // 0)) as $unreached
     | "\(.at) · \(.units) units · \(.put) put · \(.skipped) skipped · \(.failed) failed"
-      + (if $unreached > 0 then " · \($unreached) not reached" else "" end)' "$status")"
+      + (if $unreached > 0 then " · \($unreached) not reached" else "" end)
+      # a failure that is no unit (the gap) lifts the parts past the units: name the excess,
+      #   so the line reads as units plus that excess, never as counts that disagree
+      + (if $unreached < 0 then " · \(-$unreached) of the failed is no unit" else "" end)' "$status")"
   fix="$(jq -r '.fix // empty' "$status")"
   failures="$(jq -r '.failures[]? | "\(.unit): \(.why)"' "$status")"
   # a ✓ line needs no why; a ✗ line with no stored cause (a STALE one) still names the journal

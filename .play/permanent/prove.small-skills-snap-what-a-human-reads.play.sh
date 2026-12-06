@@ -217,7 +217,7 @@ case_run "switch.await · an unknown answer is a malfunction" 1 git.commit.switc
 export PATH="$SAVED_PATH"
 
 case_run "pnpm.patch · --help"                           0 pnpm.patch.whole.set --help
-case_run "pnpm.patch · no --path refuses"                2 pnpm.patch.whole.set --package x
+case_run "pnpm.patch · a package of no <name@version> shape refuses" 2 pnpm.patch.whole.set --package x
 case_run "pnpm.patch · an unknown arg refuses"           2 pnpm.patch.whole.set --bogus
 case_run "pnpm.patch · a bare --package refuses"         2 pnpm.patch.whole.set --package
 
