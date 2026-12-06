@@ -432,7 +432,7 @@ rc=0
 🐢 lets read the tree...
 
 🗄️ grove.backup.tree.fingerprint --path <repo>
-   ├─ digest: 70cc556f89f4484b
+   ├─ digest: <digest>
    ├─ head: <sha>
    ├─ checkout: refs/heads/main
    ├─ branches: 1

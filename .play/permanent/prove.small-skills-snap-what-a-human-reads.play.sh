@@ -45,7 +45,7 @@ case_run() {
   shift 3
   OUT="$(cd "$repo" && env HOME="$home" timeout -k 2 20 bash "$SKILLS/$skill.sh" "$@" </dev/null 2>&1)" && rc=0 || rc=$?
   OUT="$(printf '%s\n' "$OUT" | sed -e "s#$repo#<repo>#g" -e "s#$home#<home>#g" -e "s#$HERE#<checkout>#g" \
-           -e 's#\b[0-9a-f]\{40\}\b#<sha>#g' -e 's#jq: .*#jq: <jq>#')"
+           -e 's#\b[0-9a-f]\{40\}\b#<sha>#g' -e 's#jq: .*#jq: <jq>#' -e 's#digest: [0-9a-f]\{16\}#digest: <digest>#')"
   transcript+=$'\n'"## $label"$'\n'"rc=$rc"$'\n'"$OUT"$'\n'
   if [[ "$rc" -eq "$want" ]]; then echo "   • $label → rc=$rc ✔"; return 0; fi
   fail "$label → rc=$rc, expected rc=$want"

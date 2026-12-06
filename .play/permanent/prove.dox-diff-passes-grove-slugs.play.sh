@@ -87,6 +87,16 @@ repo_with "# measured on $INST, camper seat"
 out="$(scan_with "$FIX/scan.cut.sh")"; rc=$?
 claim "4. without the instance pattern, the id passes clean (exit 0)" [ "$rc" -eq 0 ]
 
+# the renders a human reads: the clean verdict (one and multi-segment slug) and the machine hit
+repo_with "# measured on $ONE, camper seat"; out1="$(scan_with "$SKILL")"
+repo_with "# measured on $TWO, camper seat"; out2="$(scan_with "$SKILL")"
+repo_with "# measured on $INST, camper seat"; out3="$(scan_with "$SKILL")"
+transcript="# one-segment slug"$'\n'"$out1"$'\n\n'"# multi-segment slug"$'\n'"$out2"$'\n\n'"# instance id"$'\n'"$out3"$'\n'
+# shellcheck source=/dev/null
+source "$ROOT/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$ROOT/.play/permanent/prove.dox-diff-passes-grove-slugs.snap" name=transcript actual="${transcript//"$FIX"/<fixture>}" \
+  || failed=$((failed + 1))
+
 echo ""
 echo "🌊 $passed true · $failed failed"
 [[ "$failed" -eq 0 ]] || exit 1
