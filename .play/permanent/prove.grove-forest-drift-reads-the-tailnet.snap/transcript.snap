@@ -96,8 +96,23 @@ rc=0
 ## network.tailnet.peers.get · tags
 rc=0
 🛰️ network.tailnet.peers.get
-   ├─ grove-a  online ✔  · tag:grove,tag:hetzner
+   ├─ grove-a  online ✔ · direct  · tag:grove,tag:hetzner
    └─ laptop-1  offline · last seen 2026-01-02T03:04
+
+## network.tailnet.peers.get --ping · direct
+rc=0
+🛰️ network.tailnet.peers.get --ping
+   └─ grove-a  online ✔ · direct  · rtt 12ms via direct
+
+## network.tailnet.peers.get --ping · relay
+rc=0
+🛰️ network.tailnet.peers.get --ping
+   └─ grove-a  online ✔ · direct  · rtt 41ms via relay sfo
+
+## network.tailnet.peers.get --ping · no pong
+rc=0
+🛰️ network.tailnet.peers.get --ping
+   └─ grove-a  online ✔ · direct  · rtt no pong in 15s
 
 ## sync · no tailnet
 rc=2
