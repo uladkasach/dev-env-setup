@@ -79,6 +79,8 @@ for name in plan apply same absent nopkg nopath; do
   transcript+="# $name"$'\n'"$(cat "$fixture/$name.out")"$'\n\n'
 done
 transcript+="# patch"$'\n'"$(cat "$patch")"$'\n'
+# the temp dir differs per run: mask it
+transcript="${transcript//"$fixture"/<fixture>}"
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"
 play_snap_verify dir="$HERE/.play/permanent/prove.pnpm-patch-whole-set-writes-a-swap.snap" name=transcript actual="$transcript" \
