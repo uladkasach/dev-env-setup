@@ -95,14 +95,16 @@ main() {
           path: (if (.CurAddr // "") != "" then "direct" elif (.Relay // "") != "" then "relay " + .Relay else "no path yet" end) }
       | select($m == "" or (.name | contains($m))) ]
     | sort_by(.name) | .[]
-    | [ .name, (if .online then "online ✔ · " + .path else "offline · last seen " + .seen end),
-        (if .tags == "" then "" else "  · " + .tags end), (if .online then "1" else "0" end) ] | @tsv')"
+    | [ (if .online then "1" else "0" end), .name, (if .online then "online ✔ · " + .path else "offline · last seen " + .seen end),
+        (if .tags == "" then "" else "  · " + .tags end) ] | @tsv')"
+  # the tags field sits last: a tab is IFS whitespace, so an empty field between two others
+  #   collapses, and the one after it would shift left into its place
 
   if [[ -z "$lines" ]]; then echo "   └─ no peer matched"; return 0; fi
 
   local n i=0 name state tags online glyph
   n="$(printf '%s\n' "$lines" | count_lines)"
-  while IFS=$'\t' read -r name state tags online; do
+  while IFS=$'\t' read -r online name state tags; do
     i=$((i + 1)); glyph="├─"; [[ $i -eq $n ]] && glyph="└─"
     if peer_is_asked_to_ping "$ping" "$online"; then
       echo "   $glyph $name  $state$tags  · rtt $(__peer_ping "$name")"

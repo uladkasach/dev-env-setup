@@ -55,12 +55,14 @@ printf '# a human line\nexport FOO=bar\n' > "$fixture/profile.before"
 printf '# a human line\n%s\n%s\nexport FOO=bar\n' "$marker" "$legacy" > "$profile"
 chmod 0644 "$profile"
 out="$(run_as local@unix 2>&1)"; rc=$?
+transcript="# local@unix, first run"$'\n'"$out"$'\n\n'
 check "local@unix · exits 0" test "$rc" -eq 0
 check "local@unix · no keynav line is left in ~/.profile" bash -c "! grep -q keynav '$profile'"
 check "local@unix · the human lines stay byte for byte" cmp -s "$profile" "$fixture/profile.before"
 check "local@unix · the profile mode is kept" test "$(stat -c %a "$profile")" = 644
 check "local@unix · the entry matches the checkout" cmp -s "$entry" "$B/keynav.desktop"
 out="$(run_as local@unix 2>&1)"; rc=$?
+transcript+="# local@unix, re-run"$'\n'"$out"$'\n\n'
 check "local@unix · a re-run exits 0" test "$rc" -eq 0
 check "local@unix · a re-run says the entry matches" bash -c '[[ "$1" == *"entry matches this checkout"* ]]' _ "$out"
 check "local@unix · a re-run says the profile is clean" bash -c '[[ "$1" == *"starts no keynav"* ]]' _ "$out"
@@ -71,6 +73,7 @@ check "local@unix · a re-run says the profile is clean" bash -c '[[ "$1" == *"s
 rm -rf "$fixture/home/.config"
 printf '# a human line\n%s\nexport FOO=bar\n' "$legacy" > "$profile"
 out="$(run_as cloud@hetzner.hetzbot 2>&1)"; rc=$?
+transcript+="# cloud seat"$'\n'"$out"$'\n\n'
 check "cloud · exits 0" test "$rc" -eq 0
 check "cloud · says it removed the start" bash -c '[[ "$1" == *"removed from ~/.profile"* ]]' _ "$out"
 check "cloud · the legacy line is removed, the human lines stay" cmp -s "$profile" "$fixture/profile.before"
@@ -83,9 +86,16 @@ check "cloud · no entry is written" test ! -e "$entry"
 ####################################################################
 rm -f "$profile"
 out="$(run_as local@cicd 2>&1)"; rc=$?
+transcript+="# local@cicd, no profile"$'\n'"$out"$'\n'
 check "no profile · local@cicd exits 0" test "$rc" -eq 0
 check "no profile · none is made" test ! -e "$profile"
 check "no profile · local@cicd writes no entry" test ! -e "$entry"
+
+# the lines a human reads, snapped; the fixture dir is masked
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$HERE/.play/permanent/prove.keynav-autostart-needs-a-display.snap" name=transcript \
+  actual="${transcript//"$fixture"/<fixture>}" || failed=1
 
 echo
 if [[ "$failed" -ne 0 ]]; then echo "💥 prove.keynav-autostart-needs-a-display — a claim missed" >&2; exit 1; fi
