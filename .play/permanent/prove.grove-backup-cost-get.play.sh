@@ -100,8 +100,7 @@ gx() { git -c user.name=t -c user.email=t@example.com -c init.defaultBranch=main
 clone="$fixture/seat/$ME/git/acme/widget"
 mkdir -p "$clone/src" "$clone/docs" "$clone/.agent/.actors/a"
 gx init -q "$clone"
-printf 'old\n' >"$clone/docs/readme.md"
-touch -d '2026-01-01' "$clone/docs/readme.md"
+# docs has no file: ctime cannot be backdated, so a file there would read as changed
 stamp="$(date -u -d '-1 hour' +%FT%H:%MZ)"
 head -c 40000 /dev/zero >"$clone/src/big.bin"
 printf 'line\n' >"$clone/.agent/.actors/a/s.jsonl"
@@ -109,14 +108,26 @@ printf 'line\n' >"$clone/.agent/.actors/a/s.jsonl"
 read_cost "$fixture/why.out" --why --since "$stamp"; rc=$?
 claim "--why · exits 0" test "$rc" -eq 0
 claim "--why · names the moment it measured from" has "$fixture/why.out" "since: $stamp"
-claim "--why · the heaviest dir leads" bash -c "grep -m1 -F ' · ' '$fixture/why.out' | grep -qF 'org=acme/repo=widget · src'"
+claim "--why · the heaviest dir leads" bash -c "grep -m1 -F ' · ' '$fixture/why.out' | grep -qF 'org=acme/repo=widget/tree=widget · src'"
 claim "--why · the chain dir is named, and marked as a chain" has "$fixture/why.out" ".agent/.actors  (rides in its chain: the bytes alone)"
-claim "--why · a dir that did not move is absent" lacks "$fixture/why.out" "· docs"
+claim "--why · a dir with no changed file is absent" lacks "$fixture/why.out" "· docs"
 claim "--why · the walk ran at idle priority, and says so" has "$fixture/why.out" "walked at idle priority"
 
 # with no --since, the last pass's start is the moment
 read_cost "$fixture/why-last.out" --why
 claim "--why · with no --since, it measures from the last pass's start" has "$fixture/why-last.out" "since: 2026-12-02T12:00Z"
+
+# the work output a traveler meets first, snapped: the pass list, the last-1 list, and the
+#   by-dir walk. the run's stamp and its own seat name are masked; every other byte is read
+mask() { sed -e "s/$stamp/<stamp>/g" -e "s/$ME/<seat>/g" -e "s#$fixture#<fixture>#g" "$1"; }
+transcript=""
+for name in passes last1 why why-last; do
+  transcript+="# $name"$'\n'"$(mask "$fixture/$name.out")"$'\n\n'
+done
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$HERE/.play/permanent/prove.grove-backup-cost-get.snap" name=transcript actual="$transcript" \
+  || failed=1
 
 if [[ "$failed" -ne 0 ]]; then
   sed 's/^/      │ /' "$fixture"/*.out >&2
