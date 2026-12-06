@@ -1,0 +1,53 @@
+# plan
+🐢 heres the wave...
+
+🐚 git.branch.set --name feat-c --from @this --mode plan
+   ├─ from:   feat-b @ <sha>
+   ├─ onto:   HEAD @ <sha>
+   └─ carry:  1 staged file(s)
+
+🥥 run with --mode apply to move the branch
+
+# this
+🐢 heres the wave...
+
+🐚 git.branch.set --name feat-c --from @this --mode apply
+   ├─ from:   feat-b @ <sha>
+   ├─ onto:   HEAD @ <sha>
+   └─ carry:  1 staged file(s)
+
+🐢 righteous! on feat-c @ <sha>, 1 staged file(s) carried
+
+# ref
+🐢 heres the wave...
+
+🐚 git.branch.set --name feat-d --from feat-a --mode apply
+   ├─ from:   feat-c @ <sha>
+   ├─ onto:   feat-a @ <sha>
+   └─ carry:  1 staged file(s)
+
+🐢 righteous! on feat-d @ <sha>, 1 staged file(s) carried
+
+# main
+🐢 heres the wave...
+
+🐚 git.branch.set --name feat-e --from @main --mode apply
+   ├─ from:   feat-d @ <sha>
+   ├─ onto:   origin/main @ <sha>
+   └─ carry:  1 staged file(s)
+
+🐢 righteous! on feat-e @ <sha>, 1 staged file(s) carried
+
+# badref
+✋ ConstraintError: --from 'no-such-ref' is not @main, @this, or a ref
+
+# badname
+fatal: 'bad name' is not a valid branch name
+✋ ConstraintError: 'bad name' is not a valid branch name
+
+# dirty
+✋ ConstraintError: the tree holds unstaged edits to tracked files
+   ├─ root.txt
+   └─ stage them (rhx git.stage.add …) or discard them, then retry
+
+

@@ -29,6 +29,8 @@ trap 'rm -rf "$stubs" "$home"' EXIT
 cat > "$stubs/tailscale" <<'STUB'
 #!/usr/bin/env bash
 [[ -n "${STUB_TS_RC:-}" ]] && exit "$STUB_TS_RC"
+# `tailscale ping <name>` answers the case's text; an empty text is a peer that never answers
+[[ "${1:-}" == ping ]] && { printf '%s' "${STUB_PING_OUT:-}"; exit 0; }
 printf '%s' "$STUB_TS_JSON"
 STUB
 # ssh: `camper@<box> cat /etc/grove/platform` — a box in STUB_HETZNER declares hetzner
@@ -141,10 +143,10 @@ skill git.grove.list; snap "git.grove.list · aliases differ"
 claim "git.grove.list · aliases differ · rc 0"               test "$RC" -eq 0
 claim "git.grove.list · aliases differ · warns on stdout"    has "~/.bash_aliases differs from this checkout"
 claim "git.grove.list · aliases differ · names the bundle"   has "--what 2.7.aliases"
-STUB_TS_JSON='{"Peer":{"a":{"DNSName":"grove-a.tailnet.example.","Online":true,"Tags":["tag:grove","tag:hetzner"]},"b":{"DNSName":"laptop-1.tailnet.example.","Online":false,"LastSeen":"2026-01-02T03:04:05Z"}}}'
+STUB_TS_JSON='{"Peer":{"a":{"DNSName":"grove-a.tailnet.example.","Online":true,"CurAddr":"192.0.2.7:41641","Tags":["tag:grove","tag:hetzner"]},"b":{"DNSName":"laptop-1.tailnet.example.","Online":false,"LastSeen":"2026-01-02T03:04:05Z"}}}'
 skill network.tailnet.peers.get; snap "network.tailnet.peers.get · tags"
 claim "peers.get · rc 0"                       test "$RC" -eq 0
-claim "peers.get · a tagged peer shows its tags" has "grove-a  online ✔  · tag:grove,tag:hetzner"
+claim "peers.get · a tagged peer shows its tags" has "grove-a  online ✔ · direct  · tag:grove,tag:hetzner"
 claim "peers.get · an untagged peer shows none" has "laptop-1  offline · last seen 2026-01-02T03:04"
 
 # a tailnet that holds NO grove peer is likely another tailnet: it judges no entry dead
@@ -152,6 +154,20 @@ STUB_TS_JSON="$(peers_json laptop-1)"
 drift
 claim "no grove peer · reads, rc 0"              test "$RC" -eq 0
 claim "no grove peer · no entry is called gone"  lacks "gone"
+
+# the flag --ping: the round trip and its path, for a direct peer, a relayed peer, and one that never answers
+STUB_TS_JSON='{"Peer":{"a":{"DNSName":"grove-a.tailnet.example.","Online":true,"CurAddr":"192.0.2.7:41641"}}}'
+export STUB_PING_OUT
+STUB_PING_OUT=$'pong from grove-a (grove-a) via 192.0.2.7:41641 in 12ms\n'
+skill network.tailnet.peers.get --ping; snap "network.tailnet.peers.get --ping · direct"
+claim "peers.get --ping · a direct path reads its rtt" has "rtt 12ms via direct"
+claim "peers.get --ping · no address is printed"        lacks "192.0.2.7"
+STUB_PING_OUT=$'pong from grove-a (grove-a) via DERP(sfo) in 41ms\n'
+skill network.tailnet.peers.get --ping; snap "network.tailnet.peers.get --ping · relay"
+claim "peers.get --ping · a relayed path names its region" has "rtt 41ms via relay sfo"
+STUB_PING_OUT=""
+skill network.tailnet.peers.get --ping; snap "network.tailnet.peers.get --ping · no pong"
+claim "peers.get --ping · a peer that never answers says so" has "rtt no pong in 15s"
 
 # no tailnet at all: the read refuses, and sync names the bundle that lays tailscale
 STUB_TS_RC=1
