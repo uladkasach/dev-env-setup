@@ -111,9 +111,6 @@ function use.aether.prod { _use_aws_profile prod "$@"; }
 function use.aether.camp { _use_aws_profile camp "$@"; }
 function use.aether.root { _use_aws_profile sudo "$@"; }
 
-# terraform caching, for when on slow internet
-alias use.terraform.caching='mkdir -p $HOME/.terraform.d/plugin-cache && export TF_PLUGIN_CACHE_DIR="$HOME/.terraform.d/plugin-cache"' # https://www.terraform.io/docs/cli/config/config-file.html#provider-plugin-cache
-
 # vpn — route through a mullvad exit node, or back to direct (`plan.exit-node`)
 #
 # .why no password

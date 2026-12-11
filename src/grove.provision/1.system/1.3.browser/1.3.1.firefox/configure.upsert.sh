@@ -68,6 +68,17 @@ grove_provision_1_3_1_firefox_configure_upsert() {
   fi
 
   ####################################################################
+  # 0a'. keyhop — this repo's own extension, signed by `rhx firefox.addon.sign`
+  #   - the signed package rides the same channel: the host dir `keyhop/` is
+  #     `/app/etc/firefox/keyhop/` in the sandbox, the path policies.json pins
+  #   - one package per version name, so a new version is a new install_url,
+  #     and the prior package leaves this dir with it
+  ####################################################################
+  if ! grove_provision_1_3_1_firefox_keyhop_sync "$ff_assets" "$ext_dir"; then
+    return 1
+  fi
+
+  ####################################################################
   # 0b. ctrl+w deletes a word in text fields — a gtk keybind scoped to the
   #     flatpak's OWN config dir, so only firefox reads it. it reaches a field
   #     only because firefox.cfg above frees ctrl+w from close-tab

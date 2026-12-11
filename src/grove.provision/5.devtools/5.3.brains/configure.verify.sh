@@ -367,7 +367,8 @@ _grove_provision_5_3_brains_settings_claims() {
     '.feedbackDrafts' '"off"' 'the claude-drafted feedback queue' \
     '.enabledPlugins["cc-plugin-diff@builtin"]' 'false' 'the built-in diff panel mod, off (it auto-opens beside the transcript and polls git; /diff still works without it)' \
     '.skillOverrides["auto-mode-setup"]' '"off"' 'the auto-mode environment setup, off (its "teach auto mode about your environment?" popup and its mode-switch offer both gate on this)' \
-    '.cleanupPeriodDays' '36500' 'the never-prune transcript retention'
+    '.cleanupPeriodDays' '36500' 'the never-prune transcript retention' \
+    '[.hooks.PreModelSwitch[]?.hooks[]?.command]' "$(jq -cn --arg cmd "$_GROVE_PROVISION_5_3_BRAINS_BRAIN_SWITCH_HOOK" '[$cmd]')" 'the brain-switch hook that answers allow, so no cache-miss confirm stalls a crew'
 }
 
 # .what = print the compact json value <path> reads from the settings <file>

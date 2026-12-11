@@ -26,4 +26,29 @@
 grove_provision_5_7_terraform() {
   bundle.upgrade 5.7.terraform.provision.upsert
   bundle.upgrade 5.7.terraform.provision.verify
+  bundle.upgrade 5.7.terraform.configure.upsert
+  bundle.upgrade 5.7.terraform.configure.verify
+}
+
+# 🛑 .the provider cache — one copy per provider version, shared by every stack on the box
+#   - with no cache, each `terraform init` downloads every provider into that dir's
+#     own `.terraform/providers`, ~1G per stack
+#   - 📜 measured 2026-12-03 on a cloud grove: 12.7G across 13 worktrees of one repo
+#   - terraform reads `plugin_cache_dir` from `~/.terraformrc` on every launch, from any
+#     shell, so the cli config file is the one home — never a per-shell env var
+#   - ⚠️ `~/.terraformrc` may also carry a human's `credentials` blocks, so the upsert
+#     adds its one line and never rewrites the file
+
+# .what = the cache dir terraform should share across stacks
+grove_provision_5_7_terraform_cache_dir() { echo "$HOME/.terraform.d/plugin-cache"; }
+
+# .what = the terraform cli config file
+grove_provision_5_7_terraform_rc() { echo "$HOME/.terraformrc"; }
+
+# .what = print the plugin_cache_dir value the cli config declares, or naught
+# .why  = one reader for upsert and verify, so the two cannot disagree on what counts
+grove_provision_5_7_terraform_rc_cache_dir() {
+  local rc; rc="$(grove_provision_5_7_terraform_rc)"
+  [[ -f "$rc" ]] || return 0
+  sed -n -E 's/^[[:space:]]*plugin_cache_dir[[:space:]]*=[[:space:]]*"([^"]*)".*/\1/p' "$rc" | head -n 1
 }

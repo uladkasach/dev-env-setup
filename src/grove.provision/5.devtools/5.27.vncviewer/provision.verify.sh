@@ -30,4 +30,5 @@ grove_provision_5_27_vncviewer_provision_verify() {
   fi
 
   echo "   • tigervnc-viewer is present ($version) ✔"
+  echo "   🌅 deprecated: 5.28.xpra replaces it once browser.share is off x11vnc (gate in 5.27.vncviewer/_.sh)"
 }

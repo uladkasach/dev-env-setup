@@ -36,6 +36,31 @@ started, so the policy lands on a fresh box.
   `rhx firefox.addon.get --name <part of name>`
 - `force_installed` also stops a human from uninstall of it. `normal_installed` would allow that.
 
+## .our own extension — keyhop, signed unlisted, installed from a file
+
+release firefox installs only a mozilla-signed package, policy or not. keyhop (`firefox/keyhop/`:
+`f` hints, `j`/`k`, `gg`/`G`) is signed **unlisted**: mozilla signs it automatically and it never
+shows on addons.mozilla.org.
+
+```sh
+rhx firefox.addon.sign                          # plan: lint + what would be signed
+rhx firefox.addon.sign --mode apply             # sign, write firefox/keyhop.signed/, pin policies.json
+rhx grove.provision --what 1.3.1.firefox --mode apply   # ship to this box; fully quit + reopen firefox
+```
+
+- the amo api keys (`AMO_JWT_ISSUER`, `AMO_JWT_SECRET`, org ahbode, env prep) live in keyrack. only
+  the sign needs them; a box gets the signed file, never a key
+- the policy entry is `file:///app/etc/firefox/keyhop/keyhop-<version>.xpi` — the host dir
+  `<systemconfig>/keyhop/` seen from inside the sandbox (`rhx firefox.systemconfig probe` proves the mount)
+- policy takes `file:///` urls only, never a bare path
+- a change owes a higher `version` in `keyhop/manifest.json`: mozilla never signs one version twice,
+  and the sign refuses a changed source at a signed version
+- the key test: `rhx browser.start --mode headless --session keyhop`, then
+  `rhx browser.action --session keyhop --play src/grove.provision/1.system/1.3.browser/1.3.1.firefox/firefox/keyhop.test/keyhop.play.ts`
+
+⚠️ unproven: that firefox replaces an installed version when the pinned `install_url` changes. the
+version is in the filename so the url changes per release; the first upgrade on a box is the proof.
+
 ## 🛑 .what a policy can NOT set — the 1password autofill menu
 
 the ask was to turn off 1password's "universal autofill" popup by bundle. no policy can.

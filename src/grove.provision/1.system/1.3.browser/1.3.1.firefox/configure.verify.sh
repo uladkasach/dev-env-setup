@@ -71,6 +71,26 @@ grove_provision_1_3_1_firefox_configure_verify() {
   echo "   🌙 unverified — whether a LIVE firefox has read them. autoconfig is"
   echo "      read once at start, so a full quit is what makes the rebind take"
 
+  # 0a'. keyhop — the signed package the policy pins, `cmp`ed as copied
+  local keyhop_name keyhop_why keyhop_rc keyhop_err
+  keyhop_err="$(mktemp)" || return 1
+  keyhop_name="$(grove_provision_1_3_1_firefox_keyhop_package "$ff_assets" 2>"$keyhop_err")"; keyhop_rc=$?
+  keyhop_why="$(<"$keyhop_err")"; rm -f "$keyhop_err"
+  if [[ "$keyhop_rc" -eq 3 ]]; then
+    echo "   🌙 keyhop is not signed yet — no package to ship. fix: rhx firefox.addon.sign --mode apply"
+  elif [[ "$keyhop_rc" -ne 0 ]]; then
+    echo "   ✋ the keyhop package and its policy pin disagree: $keyhop_why" >&2
+    echo "      fix: rhx firefox.addon.sign --mode apply" >&2
+    failed=$(( failed + 1 ))
+  elif cmp -s "$ff_assets/keyhop.signed/$keyhop_name" "$ext_dir/keyhop/$keyhop_name"; then
+    echo "   • keyhop $keyhop_name matches this checkout ✔"
+  else
+    echo "   ✋ keyhop $keyhop_name is absent from $ext_dir/keyhop, or stale" >&2
+    echo "      ⇒ the policy points firefox at a package it cannot find" >&2
+    echo "      fix: rhx grove.provision --what 1.3.1.firefox --mode apply" >&2
+    failed=$(( failed + 1 ))
+  fi
+
   # 0c. the fleet board grant — read from the override file, the declaration itself
   local overrides="$HOME/.local/share/flatpak/overrides/org.mozilla.firefox"
   if grep -qF '~/.rhachet/fleet:ro' "$overrides" 2>/dev/null; then
@@ -225,14 +245,16 @@ grove_provision_1_3_1_firefox_configure_verify() {
   # 4. the extensions — named when not yet installed, never failed
   ####################################################################
   local addons="$profile/extensions.json" owed=()
-  local name
-  for name in '1password' 'firefox color' 'vimium'; do
+  local name declared=('1password' 'firefox color' 'vimium')
+  # keyhop is declared only once a signed package ships (0a' above)
+  [[ "$keyhop_rc" -eq 0 ]] && declared+=('keyhop@dev-env-setup')
+  for name in "${declared[@]}"; do
     if [[ -f "$addons" ]] && grep -qiF "$name" "$addons"; then continue; fi
     owed+=("$name")
   done
 
   if [[ ${#owed[@]} -eq 0 ]]; then
-    echo "   • all three extensions are installed ✔"
+    echo "   • all ${#declared[@]} declared extensions are installed ✔"
   else
     echo "   🌙 ${#owed[@]} extension(s) not installed yet: ${owed[*]}"
     echo "      the policy above declares them; firefox installs them at its next"

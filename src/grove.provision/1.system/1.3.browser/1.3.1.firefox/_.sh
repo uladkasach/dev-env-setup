@@ -11,6 +11,9 @@
 #     through `ExtensionSettings`. flatpak firefox ignores the host's
 #     `/etc/firefox/policies` and reads `/app/etc/firefox/policies/policies.json`,
 #     the SAME systemconfig channel the ctrl+N rebind rides, so it needs no root
+#   - keyhop, this repo's own extension (`firefox/keyhop/`: f hints, j/k, gg/G),
+#     ships the same way from a package `rhx firefox.addon.sign` signed
+#     (unlisted) and pinned in policies.json; a box needs no amo key
 #   - the profile is resolved by `[Install…] Default=`, never by its name: a
 #     "Profile 1" dir is common, and a grep on `default-release` found none
 #   - the ctrl+N tab rebind ships via the flatpak systemconfig extension point,
@@ -42,6 +45,68 @@ grove_provision_1_3_1_firefox() {
   bundle.upgrade 1.3.1.firefox.provision.verify
   bundle.upgrade 1.3.1.firefox.configure.upsert
   bundle.upgrade 1.3.1.firefox.configure.verify
+}
+
+# .what = the keyhop package this checkout ships, and whether the policy pins it
+# .why  = one reader for both phases, so the upsert and the verify cannot
+#         disagree about which package is current
+#   - `rhx firefox.addon.sign` is the one writer of `firefox/keyhop.signed/`
+#     and of keyhop's policies.json entry; this only reads them
+# .exit = 0 the name of the signed package, printed · 3 none signed yet ·
+#         2 the policy pins another package (a repo defect), the reason on stderr
+grove_provision_1_3_1_firefox_keyhop_package() {
+  local ff_assets="$1"
+  local packages=() pinned
+  packages=("$ff_assets"/keyhop.signed/keyhop-*.xpi)
+  [[ -f "${packages[0]}" ]] || return 3
+  if [[ "${#packages[@]}" -ne 1 ]]; then
+    echo "the checkout carries ${#packages[@]} keyhop packages; the sign keeps one" >&2
+    return 2
+  fi
+
+  pinned="$(jq -r '.policies.ExtensionSettings["keyhop@dev-env-setup"].install_url // ""' "$ff_assets/policies.json" 2>/dev/null)"
+  if [[ "$pinned" != "file:///app/etc/firefox/keyhop/${packages[0]##*/}" ]]; then
+    echo "policies.json pins '${pinned:-no keyhop entry}', yet the checkout signs ${packages[0]##*/}" >&2
+    return 2
+  fi
+  printf '%s' "${packages[0]##*/}"
+}
+
+# .what = ship the signed keyhop package into the systemconfig channel
+# .why  = the policy installs keyhop from `file:///app/etc/firefox/keyhop/`,
+#         which is this host dir inside the flatpak sandbox
+# usage: grove_provision_1_3_1_firefox_keyhop_sync <ff_assets> <ext_dir>
+grove_provision_1_3_1_firefox_keyhop_sync() {
+  local ff_assets="$1" ext_dir="$2"
+  local name why rc errfile f
+  errfile="$(mktemp)" || return 1
+  name="$(grove_provision_1_3_1_firefox_keyhop_package "$ff_assets" 2>"$errfile")"; rc=$?
+  why="$(<"$errfile")"; rm -f "$errfile"
+
+  if [[ "$rc" -eq 3 ]]; then
+    # no package declared ⇒ none shipped: a package a prior revision left goes too
+    rm -f "$ext_dir/keyhop"/*.xpi
+    echo "   🌙 keyhop is not signed yet, so no box gets it"
+    echo "      fix, once, on a laptop with the amo keys: rhx firefox.addon.sign --mode apply"
+    return 0
+  fi
+  if [[ "$rc" -ne 0 ]]; then
+    echo "   ✋ the keyhop package and its policy pin disagree: $why" >&2
+    echo "      ⇒ firefox would look for a package this box does not have" >&2
+    echo "      fix: rhx firefox.addon.sign --mode apply   # re-pins the policy to the signed package" >&2
+    return 1
+  fi
+
+  mkdir -p "$ext_dir/keyhop" || { echo "   ✋ could not create $ext_dir/keyhop" >&2; return 1; }
+  for f in "$ext_dir/keyhop"/*.xpi; do
+    [[ -f "$f" && "${f##*/}" != "$name" ]] && rm -f "$f"
+  done
+  if cp "$ff_assets/keyhop.signed/$name" "$ext_dir/keyhop/$name"; then
+    echo "   • keyhop declared: $name (installed at next firefox start)"
+  else
+    echo "   ✋ could not write $ext_dir/keyhop/$name" >&2
+    return 1
+  fi
 }
 
 # .what = print the dir name of the profile firefox LAUNCHES, or naught

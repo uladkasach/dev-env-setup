@@ -46,4 +46,5 @@ grove_provision_5_20_xvfb_provision_verify() {
   fi
 
   echo "   • Xvfb + x11vnc + xdotool + socat are present, and none listens ✔"
+  echo "   🌅 deprecated: x11vnc + socat, once browser.share is off x11vnc (gate in 5.20.xvfb/_.sh)"
 }
