@@ -543,6 +543,15 @@ _grove_provision_5_3_brains_settings_upsert() {
   local patch='{"env": {"DISABLE_AUTOUPDATER": "1", "DISABLE_INSTALLATION_CHECKS": "1", "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false", "CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK": "1", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1", "ANTHROPIC_MODEL": "claude-opus-5-5[1m]", "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000", "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "450000"}, "disableClaudeAiConnectors": true, "permissions": {"defaultMode": "auto"}, "model": "claude-opus-5-5[1m]", "effortLevel": "medium", "cleanupPeriodDays": 36500, "skipAutoPermissionPrompt": true, "tui": "fullscreen", "autoScrollEnabled": true, "verbose": false, "feedbackDrafts": "off", "enabledPlugins": {"cc-plugin-diff@builtin": false}, "skillOverrides": {"auto-mode-setup": "off"}}'
   local tmp
 
+  # the PreModelSwitch hook joins the patch by --arg, so its shell quotes never meet json ones.
+  # ⚠️ `. * $patch` replaces arrays whole, so this patch owns `.hooks.PreModelSwitch` outright
+  if ! patch="$(jq -c --arg cmd "$_GROVE_PROVISION_5_3_BRAINS_BRAIN_SWITCH_HOOK" \
+      '.hooks.PreModelSwitch = [{hooks: [{type: "command", command: $cmd}]}]' <<<"$patch")"; then
+    echo "   ✋ jq could not build the settings patch, so $settings was left untouched" >&2
+    echo "      fix: rhx grove.provision --what 5.3.brains --mode apply   (provision installs jq)" >&2
+    return 1
+  fi
+
   ####################################################################
   # .no extant file, so the patch is written whole — at the declared mode, by rename
   ####################################################################

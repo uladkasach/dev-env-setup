@@ -40,6 +40,15 @@
 #     socket, and `5.27.vncviewer`'s tigervnc (1.11+) dials that socket
 #   - it grants naught new: nc, python3, and `ssh -L` can already listen here
 #
+# 🌅 .deprecated — x11vnc and socat alone; xvfb and xdotool stay
+#   - replaced by `5.28.xpra`, whose server depends on xvfb itself
+#   - the gate: bhrowser's browser.share no longer calls x11vnc. check it
+#     (0 matches on main = off):
+#       rhx git.repo.get lines --in ehmpathy/rhachet-roles-bhrowser --words 'x11vnc'
+#     📜 2026-12-09: 119 matches — still on vnc
+#   - removal owes an uninstall step for x11vnc + socat; a line dropped from the
+#     upsert leaves both on every box that has them. see `5.27.vncviewer` too
+#
 # usage:
 #   rhx grove.provision --what 5.20.xvfb --mode apply
 ######################################################################

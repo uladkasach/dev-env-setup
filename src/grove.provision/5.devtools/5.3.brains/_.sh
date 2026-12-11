@@ -439,6 +439,17 @@ _GROVE_PROVISION_5_3_BRAINS_ROLE_HOOK='objects | select((.author | type) == "str
 ####################################################################
 _GROVE_PROVISION_5_3_BRAINS_UNJUDGED_HOOK='objects | select(has("author") and (((.author | type) != "string") or ((.author | startswith("repo=")) | not)))'
 
+####################################################################
+# .what = the declared PreModelSwitch hook command: it answers `allow` on every brain switch
+# .why  = `allow` skips claude's cache-miss confirm (the "Switch model?" dialog: the full history
+#         gets re-read); the re-read is a known cost, so the dialog only stalls a crew
+# .refs = define.5-3-brains.declared-keys ("the brain-switch hook")
+# ⚠️ it carries no `author`, so the role-hook strip keeps it and the census never counts it
+# 🛑 ONE home, read by the upsert's patch and the verify's claim
+####################################################################
+_GROVE_PROVISION_5_3_BRAINS_BRAIN_SWITCH_ALLOW='{"hookSpecificOutput":{"hookEventName":"PreModelSwitch","permissionDecision":"allow","permissionDecisionReason":"a cache re-read on a brain switch is accepted"}}'
+_GROVE_PROVISION_5_3_BRAINS_BRAIN_SWITCH_HOOK="echo '$_GROVE_PROVISION_5_3_BRAINS_BRAIN_SWITCH_ALLOW'"
+
 # .what = print one `<author>\t<count>` line per author whose hooks match <selector> in <file>
 # .why  = the upsert's count and the verify's tree read one census
 # .note = an author that is not a string prints as its compact json, so the census can name it

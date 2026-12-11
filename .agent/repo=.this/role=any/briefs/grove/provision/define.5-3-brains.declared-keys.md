@@ -169,6 +169,16 @@ claude deletes a session transcript N days after its last activity. N defaults t
 - the global config's `autoModeEnvSetup.dismissed` also hides it, but that file is mutable state claude rewrites; the settings shelf is the one declared home.
 - the cost: `/auto-mode-setup` is gone too. to run it once, drop the key from the patch and re-apply.
 
+## the brain-switch hook — no cache-miss confirm
+
+a `PreModelSwitch` hook answers `permissionDecision: "allow"` on every switch, so claude never opens its cache-miss confirm (the *"Switch model?"* dialog: the conversation is cached for the current brain, and a switch re-reads the full history).
+
+- the re-read is a known, accepted cost. the dialog adds no information and stalls a crew that no human watches.
+- 2.1.330's hook schema says `allow` proceeds past the interactive cache-miss confirm; the switch path hands `skipConfirm` to the dialog's gate.
+- ⚠️ the effort-level twin (*"Change effort level?"*) runs a second gate that the hook does not reach. a `/effort` or shift-arrow step mid-session can still ask.
+- the command is one constant, `_GROVE_PROVISION_5_3_BRAINS_BRAIN_SWITCH_HOOK` in `_.sh`, read by the patch and the verify.
+- it carries no `author`, so the role-hook strip keeps it. `. * $patch` replaces arrays whole, so the patch owns `.hooks.PreModelSwitch` outright; a hand-added hook on that event is overwritten at the next apply.
+
 ## subagents are allowed
 
 - a subagent holds research in its own context, so the main one stays lean, and `/batch` can fan out across worktree agents.

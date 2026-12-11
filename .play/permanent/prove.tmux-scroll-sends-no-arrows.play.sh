@@ -25,6 +25,8 @@
 #   keys, main screen       C-Up → copy-mode
 #   old-key-bind            the C-Up bind as it stood before 2026-11-21 →
 #                           the app MUST receive `ESC [ 1 ; 5 A`
+#   ctrl+z, alt, mouse      tmux swallows it → no key at all, never a suspend
+#   no-z-bind               the swallow lifted → the app MUST read `1a`
 #
 # .the shape — the same nest as prove.copy-kitten-finds-the-client
 #   the probe server (-L scroll-<pid>) runs the app under test; an outer
@@ -81,6 +83,8 @@ WHEEL_UP='1b 5b 3c 36 34 3b 31 30 3b 35 4d'
 WHEEL_DOWN='1b 5b 3c 36 35 3b 31 30 3b 35 4d'
 KEY_UP='1b 5b 31 3b 35 41'
 KEY_DOWN='1b 5b 31 3b 35 42'
+# ctrl+z as a terminal sends it: the one byte a raw app (claude-cli) reads as suspend
+KEY_Z='1a'
 
 # what the app must (or must never) read, as hex
 TICK_UP_AT_CURSOR='1b5b3c36343b313b314d'
@@ -117,6 +121,13 @@ ln -s "$(command -v python3)" "$NODE"
   cat "$CONF"
   echo "bind -n C-Up if -F '#{alternate_on}' 'send-keys C-Up' 'copy-mode -e ; send -N 3 -X scroll-up'"
 } >"$OLD"
+
+# the shipped conf with the ctrl+z swallow lifted — stock tmux passes the byte through
+NOZ="$TMPD/noz.conf"
+{
+  cat "$CONF"
+  echo "unbind -n C-z"
+} >"$NOZ"
 
 # down <socket> — the server is gone and its socket file with it
 #   - a new server on a socket whose last server still exits dies at birth
@@ -258,6 +269,19 @@ main_screen "ctrl+up, main screen — a plain app" "$CONF" "$KEY_UP"
 
 if tui "old-key-bind — ctrl+up re-sent as-is → must read the arrow (the defect)" "$OLD" alt-mouse "$KEY_UP"; then
   saw "ESC [ 1 ; 5 A received — the defect, reproduced" "$LOG" '1b5b313b3541' yes
+fi
+
+if tui "ctrl+z, alt, mouse — claude shape (pane command: node)" "$CONF" alt-mouse "$KEY_Z" "$NODE"; then
+  # the app read `z` and naught else: tmux swallowed the suspend key
+  if [[ "$(grep -v '^ready$' "$LOG" | tr -d '\n')" == 7a ]]; then
+    echo "   │  ✔ no ctrl+z — only the settle key arrived"
+  else
+    echo "   │  ✋ the app read more than the settle key: $(grep -v '^ready$' "$LOG" | tr '\n' ' ')"
+    FAILED=1
+  fi
+fi
+if tui "no-z-bind — the swallow lifted → must read ctrl+z (the bite)" "$NOZ" alt-mouse "$KEY_Z" "$NODE"; then
+  saw "ctrl+z (1a) received — the suspend key reaches the app" "$LOG" '^1a|1a7a' yes
 fi
 
 echo ""

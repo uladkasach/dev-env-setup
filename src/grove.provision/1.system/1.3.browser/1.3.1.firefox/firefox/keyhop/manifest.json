@@ -1,0 +1,23 @@
+{
+  "manifest_version": 2,
+  "name": "keyhop",
+  "version": "0.1.0",
+  "description": "f to hint and click, j/k to scroll, gg/G to jump. idle until a key is pressed.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "keyhop@dev-env-setup",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["keyhop.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

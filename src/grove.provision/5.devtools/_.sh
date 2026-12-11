@@ -44,6 +44,10 @@ grove_provision_5_devtools() {
   bundle.upgrade 5.10.repos
   bundle.upgrade 5.13.reach
   bundle.upgrade 5.20.xvfb
+
+  # AFTER 5.20.xvfb: xpra-server depends on xvfb, which that bundle installs from
+  #   ubuntu's own repo rather than through xpra.org's
+  bundle.upgrade 5.28.xpra
   bundle.upgrade 5.22.waypipe
   bundle.upgrade 5.27.vncviewer
 

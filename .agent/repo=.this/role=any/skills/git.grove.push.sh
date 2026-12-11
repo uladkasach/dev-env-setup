@@ -565,9 +565,11 @@ if [[ "$VIA" == "rsync" ]] \
     echo "   ⇒ a push adds and overwrites; it removes none. so these are files"
     echo "     deleted from the checkout, still live on the grove — and a proof"
     echo "     run there reads a tree this repo does not describe"
+    # ⚠️ each path above is relative to --into, and a --bare send runs from $HOME, so the
+    #    template roots it at $INTO — a bare `<the path>` matches naught and rm -rf says so silently
     echo "   remove them by hand, once you have read the list:"
     echo "     rhx git.grove.send $GROVE --bare --why 'sweep a stale path' \\"
-    echo "       --what 'rm -rf <the path>'"
+    echo "       --what 'rm -rf $INTO/<the path>'"
   fi
 fi
 
