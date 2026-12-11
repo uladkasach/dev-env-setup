@@ -792,7 +792,10 @@ patch="$fix/home2/.claude/settings.json"
 seed2="$(jq -c '.hooks.Notification = [] | .hooks.SessionStart += [{"matcher": "x", "hooks": []}]' <<< "$seed")"
 chmod u+w "$settings"; printf '%s\n' "$seed2" > "$settings"; chmod 0644 "$settings"
 out="$(apply 2>&1)"; code=$?
-[[ "$code" == 0 && "$(jq -S -c '.hooks' "$settings")" == "$(jq -S -c . <<< '{"SessionStart": [{"matcher": "*", "hooks": [{"type": "command", "command": "echo hello", "timeout": 5}]}, {"matcher": "x", "hooks": []}], "Notification": []}')" ]] \
+# the patch owns .hooks.PreModelSwitch (the declared brain-switch hook), so the kept set is the
+# commander's hooks plus that one, read from the fresh-home patch rather than restated here
+declared_switch="$(jq -c '.hooks.PreModelSwitch // empty' "$patch")"
+[[ "$code" == 0 && -n "$declared_switch" && "$(jq -S -c '.hooks' "$settings")" == "$(jq -S -c --argjson pms "$declared_switch" '. + {PreModelSwitch: $pms}' <<< '{"SessionStart": [{"matcher": "*", "hooks": [{"type": "command", "command": "echo hello", "timeout": 5}]}, {"matcher": "x", "hooks": []}], "Notification": []}')" ]] \
   && pass "18a the commander's empty event and empty block are kept; only the strip's own empties go" || fail "18a strip empties: exit $code, hooks $(jq -c '.hooks' "$settings"): $out"
 [[ "$(jq -S -c --slurpfile p "$patch" '(del(.hooks) * ($p[0] | del(.hooks)))' <<< "$seed2")" == "$(jq -S -c 'del(.hooks)' "$settings")" ]] \
   && pass "18b outside the hooks, the file is exactly the seed with the patch merged — no other key moved" || fail "18b a key outside the patch moved: $(jq -S -c 'del(.hooks)' "$settings")"

@@ -31,6 +31,7 @@
          • the built-in diff panel mod, off (it auto-opens beside the transcript and polls git; /diff still works without it) holds the declared value ✔
          • the auto-mode environment setup, off (its "teach auto mode about your environment?" popup and its mode-switch offer both gate on this) holds the declared value ✔
          • the never-prune transcript retention holds the declared value ✔
+         • the brain-switch hook that answers allow, so no cache-miss confirm stalls a crew holds the declared value ✔
          • no role-authored hook in <seam>/home/.claude/settings.json ✔
          • <seam>/home/.claude/settings.json is read-only (mode 400) ✔
          • enter = queue, ctrl+enter = send now, ctrl+x ctrl+s unbound ✔
