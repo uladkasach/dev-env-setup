@@ -34,6 +34,7 @@ rc=1
 🛑 git.grove.play.stop grove-1 --play x
 💥 MalfunctionError: the grove answered, but its pgrep did not, so no play was seen or stopped
    └─ pgrep could not answer (rc 2)
+   └─ fix: rhx git.grove.play.await grove-1 --play x, to read what the box shows of it
 
 ## the grove does not answer → rc 1
 rc=1

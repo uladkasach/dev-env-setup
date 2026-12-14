@@ -9,12 +9,12 @@ term.synonyms.forbidden:
 - revision
 
 ## .what
-one packed capture of one unit at one point in time. a unit has many snapshots; the newest is the one
+one packed capture of one subject at one point in time. a subject has many snapshots; the newest is the one
 a restore reads. retention decides how long each older one is kept.
 
 ## .refs
 - `.agent/repo=.this/role=any/briefs/domain/subdomain=backup/inventory.of=invariant._.md`
-- `term=grove.backup.unit._.choice._.md` — what a snapshot is a capture of
+- `term=grove.backup.subject._.choice._.md` — what a snapshot is a capture of
 
 ## .reason
 - `term=grove.backup.snapshot._.choice.reason.md`

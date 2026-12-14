@@ -73,6 +73,16 @@ echo "stopped: \${all:-none}"
 left=""
 for i in 1 2 3 4 5; do left=""; for p in \$all; do kill -0 "\$p" 2>/dev/null && left="\$left \$p"; done; [ -z "\$left" ] && break; sleep 1; done
 [ -n "\$left" ] && kill -KILL \$left 2>/dev/null && echo "killed after 5s:\$left"
+# a child forked after the snapshot, or a worker that respawned in the grace, is no pid above:
+# a fresh scan finds it, and the stop is called done only when a scan finds none
+more=""
+for i in 1 2 3; do
+  more=\$(pgrep -u "\$(id -u)" -f -- "\$pat"); more=\$(kids \$more | sort -u | paste -sd ' ')
+  [ -z "\$more" ] && break
+  kill -KILL \$more 2>/dev/null; echo "killed on rescan: \$more"; sleep 1
+done
+more=\$(pgrep -u "\$(id -u)" -f -- "\$pat"); more=\$(kids \$more | sort -u | paste -sd ' ')
+[ -n "\$more" ] && { echo "survived: \$more"; exit 4; }
 scratch='$SCRATCH'
 if [ -n "\$scratch" ]; then for d in "\$HOME"/\$scratch; do [ -e "\$d" ] && rm -rf -- "\$d" && echo "removed: \${d#\$HOME/}"; done; fi
 df -h --output=pcent,avail "\$HOME" | tail -n 1 | sed 's/^/disk after: /'
@@ -84,8 +94,13 @@ echo "🛑 git.grove.play.stop $GROVE --play $PLAY${SCRATCH:+ --scratch '$SCRATC
 out="$(timeout -k 5 60 ssh -o BatchMode=yes -o ConnectTimeout=10 "$DUCT_HOST" "bash -c \"\$(printf %s '$b64' | base64 -d)\"" </dev/null 2>&1)"; rc=$?
 if [[ "$rc" -eq 3 ]]; then
   echo "💥 MalfunctionError: the grove answered, but its pgrep did not, so no play was seen or stopped" >&2
-  printf '%s\n' "$out" | __duct_strip_escapes \
-    | awk '{ l[n++] = $0 } END { for (i = 0; i < n; i++) print "   " (i == n - 1 ? "└─ " : "├─ ") l[i] }' >&2; exit 1
+  printf '%s\n' "$out" | __duct_strip_escapes | __as_branches >&2
+  echo "   └─ fix: rhx git.grove.play.await $GROVE --play $PLAY, to read what the box shows of it" >&2; exit 1
+fi
+if [[ "$rc" -eq 4 ]]; then
+  echo "💥 MalfunctionError: a process of the play survived the stop, so the play is not stopped" >&2
+  printf '%s\n' "$out" | __duct_strip_escapes | __as_branches >&2
+  echo "   └─ fix: rhx git.grove.play.await $GROVE --play $PLAY, to see what keeps it, then stop again" >&2; exit 1
 fi
 [[ "$rc" -eq 0 ]] || { echo "💥 MalfunctionError: the grove was not asked (ssh rc $rc)" >&2
   echo "   └─ fix: rhx git.grove.wake $GROVE --mode apply, then rerun" >&2; exit 1; }

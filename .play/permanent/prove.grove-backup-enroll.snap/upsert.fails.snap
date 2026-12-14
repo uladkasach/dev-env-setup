@@ -1,7 +1,7 @@
 # upsert, a file the install refuses (exit 1)
-install: cannot create regular file: Permission denied
    💥 MalfunctionError: could not install <fixture>/root.fail/usr/local/lib/grove-backup/grove-backup
-      ⇒ the agent stays at its prior version; read why above
+      ⇒ it said: install: cannot create regular file: Permission denied
+      ⇒ the agent stays at its prior version
 
 # upsert, a daemon-reload that fails (exit 1)
    • the agent, its library, grove-backup.service, and grove-backup.timer declared

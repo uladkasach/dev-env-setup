@@ -1,0 +1,158 @@
+## the old address, listed
+🐢 lets see what grove-1 left...
+
+🗄️ grove.backup.get --from grove-1 --list
+   ├─ grove-1
+   │  └─ user=<seat>
+   │     ├─ <date> STANDARD org=acme/repo=solo/tree=solo · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + chain, base + 0 segments · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + chain, base + 5 segments · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.spike · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/orphan=widget.dropped · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/setaside=widget.old.<sha> · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD home=.claude · 🌙 from the old address, not yet copied into bound=inside/
+   │     └─ <date> STANDARD home=.rhachet · 🌙 from the old address, not yet copied into bound=inside/
+   └─ 8 subjects
+
+🥥 restore, as the row's seat, from this repo's checkout (cd ~/git/more/dev-env-setup)
+   ├─ org=<o>/repo=<r>/tree=<t>       rhx grove.backup.restore --from grove-1 --of <o>/<r> --tree <t>
+   ├─ org=<o>/orphan=<d>              rhx grove.backup.restore --from grove-1 --orphan <o>/<d>
+   ├─ org=<o>/repo=<r>/setaside=<s>   rhx grove.backup.restore --from grove-1 --of <o>/<r> --setaside <s>
+   ├─ home=<h>                        rhx grove.backup.restore --from grove-1 --home <h>
+   └─ every subject of the seat       rhx grove.backup.restore --from grove-1 --all
+
+## a restore from the old address
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget --into <fixture>/aside/oldlane
+   ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
+   │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
+   │  ├─ + stash · 1 entry
+   │  ├─ 🌙 4 files cut as a credential never left grove-1; re-derive each here
+   │  │  ├─ .env
+   │  │  ├─ certs/site.pem
+   │  │  ├─ deploy.txt
+   │  │  └─ token.txt
+   │  ├─ + laid at <fixture>/aside/oldlane, from origin and its own snapshot
+   │  │  ├─ HEAD main · 1 commit not on its upstream
+   │  │  └─ 5 files laid · 0 deletes applied
+   │  └─ + .agent/.actors · chain <date>T<hhmm>Z · base + 0 segments · 1 file
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+
+## a list over an empty bound
+✋ ConstraintError: grove=grove-1 has no subject under bound=inside/
+   ├─ this box reads grove-1's bound=inside/ alone [a007]; grove-1 has not run a pass since the release
+   ├─ if grove-1 is alive: wait for its next pass (every 3 hours), then rerun
+   └─ if grove-1 is gone: its snapshots sit at the old address, which only grove-1's own seat or the admin tier can read; ask ahbode/infrastructure to move them under bound=inside/
+
+## a restore over an empty bound
+✋ ConstraintError: grove=grove-1 has no subject under bound=inside/
+   ├─ this box reads grove-1's bound=inside/ alone [a007]; grove-1 has not run a pass since the release
+   ├─ if grove-1 is alive: wait for its next pass (every 3 hours), then rerun
+   └─ if grove-1 is gone: its snapshots sit at the old address, which only grove-1's own seat or the admin tier can read; ask ahbode/infrastructure to move them under bound=inside/
+
+## a restore over a partial bound
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --all
+   ├─ org=acme/repo=solo/tree=solo · <date> · STANDARD
+   │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
+   │  │  └─ store.jks
+   │  └─ + laid at <fixture>/peer_seat/<seat>/git/acme/solo, whole from its own snapshot (it has no origin)
+   │     ├─ HEAD main
+   │     └─ 0 files laid · 0 deletes applied
+   ├─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+   └─ 🌙 this box reads grove-1's bound=inside/ alone; a snapshot grove-1 never copied is out of reach, and only grove-1's own seat or the admin tier can see whether one exists
+
+## a list over a partial bound
+🐢 lets see what grove-1 left...
+
+🗄️ grove.backup.get --from grove-1 --list
+   ├─ grove-1
+   │  └─ user=<seat>
+   │     └─ <date> STANDARD org=acme/repo=solo/tree=solo
+   ├─ 1 subject
+   └─ 🌙 this box reads grove-1's bound=inside/ alone; a snapshot grove-1 never copied is out of reach, and only grove-1's own seat or the admin tier can see whether one exists
+
+🥥 restore, as the row's seat, from this repo's checkout (cd ~/git/more/dev-env-setup)
+   ├─ org=<o>/repo=<r>/tree=<t>       rhx grove.backup.restore --from grove-1 --of <o>/<r> --tree <t>
+   ├─ org=<o>/orphan=<d>              rhx grove.backup.restore --from grove-1 --orphan <o>/<d>
+   ├─ org=<o>/repo=<r>/setaside=<s>   rhx grove.backup.restore --from grove-1 --of <o>/<r> --setaside <s>
+   ├─ home=<h>                        rhx grove.backup.restore --from grove-1 --home <h>
+   └─ every subject of the seat       rhx grove.backup.restore --from grove-1 --all
+
+## a named restore of a subject the bound lacks
+✋ ConstraintError: no backup of org=acme/repo=absent/tree=zz under grove=grove-1
+   ├─ 🌙 this box reads grove-1's bound=inside/ alone; a snapshot grove-1 never copied is out of reach, so wait for grove-1's next pass, or ask ahbode/infrastructure to move it
+   └─ the subjects this seat has there
+      └─ org=acme/repo=solo/tree=solo
+
+## a restore of a subject in both lanes
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --of acme/solo --tree solo --into <fixture>/aside/both
+   ├─ org=acme/repo=solo/tree=solo · <date> · STANDARD
+   │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
+   │  │  └─ store.jks
+   │  └─ + laid at <fixture>/aside/both, whole from its own snapshot (it has no origin)
+   │     ├─ HEAD main
+   │     └─ 0 files laid · 0 deletes applied
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+
+## a list over a subject in both lanes
+🐢 lets see what grove-1 left...
+
+🗄️ grove.backup.get --from grove-1 --list
+   ├─ grove-1
+   │  └─ user=<seat>
+   │     ├─ <date> STANDARD org=acme/repo=solo/tree=solo
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + chain, base + 0 segments · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + chain, base + 5 segments · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.spike · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/orphan=widget.dropped · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/setaside=widget.old.<sha> · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD home=.claude · 🌙 from the old address, not yet copied into bound=inside/
+   │     └─ <date> STANDARD home=.rhachet · 🌙 from the old address, not yet copied into bound=inside/
+   └─ 8 subjects
+
+🥥 restore, as the row's seat, from this repo's checkout (cd ~/git/more/dev-env-setup)
+   ├─ org=<o>/repo=<r>/tree=<t>       rhx grove.backup.restore --from grove-1 --of <o>/<r> --tree <t>
+   ├─ org=<o>/orphan=<d>              rhx grove.backup.restore --from grove-1 --orphan <o>/<d>
+   ├─ org=<o>/repo=<r>/setaside=<s>   rhx grove.backup.restore --from grove-1 --of <o>/<r> --setaside <s>
+   ├─ home=<h>                        rhx grove.backup.restore --from grove-1 --home <h>
+   └─ every subject of the seat       rhx grove.backup.restore --from grove-1 --all
+
+## a list that meets a key of another bound
+🐢 lets see what grove-1 left...
+
+🗄️ grove.backup.get --from grove-1 --list
+   ├─ grove-1
+   │  └─ user=<seat>
+   │     ├─ <date> STANDARD org=acme/repo=solo/tree=solo
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + chain, base + 0 segments
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + chain, base + 5 segments
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.spike
+   │     ├─ <date> STANDARD org=acme/orphan=widget.dropped
+   │     ├─ <date> STANDARD org=acme/repo=widget/setaside=widget.old.<sha>
+   │     ├─ <date> STANDARD home=.claude
+   │     └─ <date> STANDARD home=.rhachet
+   └─ 8 subjects
+
+🥥 restore, as the row's seat, from this repo's checkout (cd ~/git/more/dev-env-setup)
+   ├─ org=<o>/repo=<r>/tree=<t>       rhx grove.backup.restore --from grove-1 --of <o>/<r> --tree <t>
+   ├─ org=<o>/orphan=<d>              rhx grove.backup.restore --from grove-1 --orphan <o>/<d>
+   ├─ org=<o>/repo=<r>/setaside=<s>   rhx grove.backup.restore --from grove-1 --of <o>/<r> --setaside <s>
+   ├─ home=<h>                        rhx grove.backup.restore --from grove-1 --home <h>
+   └─ every subject of the seat       rhx grove.backup.restore --from grove-1 --all
+
+## a restore of a key of another bound
+✋ ConstraintError: no backup of org=acme/repo=intruder/tree=intruder under grove=grove-1
+   └─ the subjects this seat has there
+      ├─ home=.claude
+      ├─ home=.rhachet
+      ├─ org=acme/orphan=widget.dropped
+      ├─ org=acme/repo=solo/tree=solo
+      ├─ org=acme/repo=widget/setaside=widget.old.<sha>
+      ├─ org=acme/repo=widget/tree=widget
+      ├─ org=acme/repo=widget/tree=widget.feat-x
+      └─ org=acme/repo=widget/tree=widget.spike

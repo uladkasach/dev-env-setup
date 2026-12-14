@@ -6,7 +6,7 @@ rc=0
 🗄️ grove.backup.get
    ├─ grove: grove-1
    ├─ backup: ✓ <age> ago · 1 put · 7 skipped · <bytes>
-   │  └─ last run: <date>T<hh:mm>Z · 8 units · 1 put · 7 skipped · 0 failed
+   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
    └─ last ok: <date>T<hh:mm>Z
 
 ## · status, the last run failed
@@ -16,10 +16,10 @@ rc=0
 🗄️ grove.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · access denied: s3:PutObject · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 8 units · 0 put · 1 skipped · 0 failed · 7 not reached
+   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 1 skipped · 0 failed · 7 not reached
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
-      ├─ the grant refused it. a box reaches its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+      ├─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
       └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, never enrolled, the ground seat
@@ -72,8 +72,8 @@ rc=0
 🗄️ grove.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ STALE · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 8 units · 1 put · 7 skipped · 0 failed
-   ├─ last ok: <date>T<hh:mm:ss>Z
+   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   ├─ last ok: <date>T<hh:mm>Z
    └─ why
       └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
 
@@ -84,7 +84,7 @@ rc=0
 🗄️ grove.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · grove name undeclared · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 0 units · 0 put · 0 skipped · 0 failed
+   │  └─ last run: <date>T<hh:mm>Z · 0 subjects · 0 put · 0 skipped · 0 failed
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       ├─ owed by ahbode/infrastructure: the grove name, declared at <fixture>/etc/name (owed item 2)
@@ -96,12 +96,11 @@ rc=0
 
 🗄️ grove.backup.get
    ├─ grove: grove-1
-   ├─ backup: ✗ FAILED · no units found under <fixture>/empty/<seat> · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 0 units · 0 put · 0 skipped · 0 failed
+   ├─ backup: ✗ FAILED · no subjects found under <fixture>/empty/<seat> · <age> · last ok <age> ago
+   │  └─ last run: <date>T<hh:mm>Z · 0 subjects · 0 put · 0 skipped · 0 failed
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
-      ├─ a run of zero units is never a ✓; read the walk as ground, since camper cannot read the journal: sudo journalctl -u grove-backup -n 50
-      └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
+      └─ a run of zero subjects is never a ✓; read the walk as ground, since camper cannot read the journal: sudo journalctl -u grove-backup -n 50
 
 ## · status, failed: a rebuilt box that kept a dead grove's name
 rc=0
@@ -110,7 +109,7 @@ rc=0
 🗄️ grove.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · grove=grove-1 holds a backup this box never wrote · <age> · never ok
-   │  └─ last run: <date>T<hh:mm>Z · 8 units · 0 put · 0 skipped · 0 failed · 8 not reached
+   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 0 skipped · 0 failed · 8 not reached
    ├─ last ok: never
    └─ why
       ├─ if this box replaced grove-1, as camper: restore first, cd ~/git/more/dev-env-setup && rhx grove.backup.restore --from grove-1 --all; then adopt the prefix, /usr/local/lib/grove-backup/grove-backup --adopt
@@ -122,8 +121,8 @@ rc=0
 
 🗄️ grove.backup.get
    ├─ grove: grove-1
-   ├─ backup: ✗ FAILED · 1 of 8 units did not land · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 8 units · 0 put · 7 skipped · 1 failed
+   ├─ backup: ✗ FAILED · 1 of 8 subjects did not land · <age> · last ok <age> ago
+   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 7 skipped · 1 failed
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       ├─ free space on the disk that holds <fixture>/state, then: sudo systemctl start grove-backup.service
@@ -136,22 +135,31 @@ rc=0
 
 🗄️ grove.backup.get
    ├─ grove: grove-1
-   ├─ backup: ✗ FAILED · 1 tree's commits ride in no unit · <age> · never ok
-   │  └─ last run: <date>T<hh:mm>Z · 9 units · 9 put · 0 skipped · 1 failed · 1 of the failed is no unit
+   ├─ backup: ✗ FAILED · 1 tree's commits ride in no subject · <age> · never ok
+   │  └─ last run: <date>T<hh:mm>Z · 9 subjects · 9 put · 0 skipped · 1 failed · 1 of the failed is no subject
    ├─ last ok: never
    └─ why
-      ├─ each is named in failures (rhx grove.backup.get); the run's full text, as ground: sudo journalctl -u grove-backup -n 50
       ├─ user=<seat>/org=acme/orphan=widget: its files ride; its commits do not, since the clone acme/widget holds that name; rename the dir
-      └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
+      └─ each is named in failures (rhx grove.backup.get); the run's full text, as ground: sudo journalctl -u grove-backup -n 50
 
 ## · status, the grove name undeclared
 rc=0
 🐢 lets read the backup...
 
 🗄️ grove.backup.get
-   ├─ grove: （undeclared）
+   ├─ grove: (undeclared)
    ├─ backup: ✓ <age> ago · 1 put · 7 skipped · <bytes>
-   │  └─ last run: <date>T<hh:mm>Z · 8 units · 1 put · 7 skipped · 0 failed
+   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   └─ last ok: <date>T<hh:mm>Z
+
+## · status, a grove name that is no slug
+rc=0
+🐢 lets read the backup...
+
+🗄️ grove.backup.get
+   ├─ grove: (unreadable: <fixture>/etc/name)
+   ├─ backup: ✓ <age> ago · 1 put · 7 skipped · <bytes>
+   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
    └─ last ok: <date>T<hh:mm>Z
 
 ## --help
@@ -161,18 +169,22 @@ grove.backup.get — read the grove backup
 usage:
   rhx grove.backup.get                          this box's last run, as one line
   rhx grove.backup.get --list                   every grove the bucket holds, latest backup each
-  rhx grove.backup.get --from <grove> --list    every unit that grove left, with date and class
+  rhx grove.backup.get --from <grove> --list    every subject that grove left, with date and class
 
 options:
   --list            list, rather than read this box's status
-  --from <grove>    the grove whose units to list (implies --list)
+  --from <grove>    the grove whose subjects to list (implies --list)
+
+in a --list, a grove's date reads:
+  (none yet)               the grove has not backed up
+  (no subject in bound)    its bound is empty, and its old address is out of this box's reach: its snapshots may wait there
 
 exit:
   0  the read completed — a ✗ FAILED or ✗ STALE status included: the verdict is the line, not the exit
   1  the bucket gave no answer; a retry may cure it
   2  a constraint: bad args, a credential or grant, no such grove
 
-to restore a unit:  rhx grove.backup.restore --help
+to restore a subject:  rhx grove.backup.restore --help
 on a grove, run each from this repo's checkout: cd ~/git/more/dev-env-setup
 
 ## · a --from that is no slug

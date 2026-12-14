@@ -17,6 +17,11 @@
 ######################################################################
 set -uo pipefail
 
+# .what = each line on stdin as a child branch of a label above it, the last one closed
+# .why its own copy of `__as_branches` (ductwork): this probe stands alone, and runs on a box that
+#   may carry no ductwork
+as_branches() { awk '{ l[n++] = $0 } END { for (i = 0; i < n; i++) print "      " (i == n - 1 ? "└─ " : "├─ ") l[i] }'; }
+
 probe_help() {
   echo "brains.auth.reset.probe — run the usage-reset reader on one node, and show what jq said"
   echo ""
@@ -57,8 +62,16 @@ file="$HOME/.bash_aliases.brains.auth.sh"
 [[ -f "$file" ]] || { echo "✋ ConstraintError: no reader at $file" >&2; exit 2; }
 
 # shellcheck disable=SC1090
-source "$file" >/dev/null 2>&1
-declare -f _brains_auth_reset_line >/dev/null || { echo "✋ ConstraintError: $file defines no _brains_auth_reset_line" >&2; exit 2; }
+#   a parse error prints from the shell itself, past any redirect on `source`: a syntax check in a
+#   child shell reads it once, and the file is sourced here only when it parses
+source_err="$(bash -n "$file" 2>&1 >/dev/null)"
+[[ -z "$source_err" ]] && source "$file" >/dev/null 2>&1
+if ! declare -f _brains_auth_reset_line >/dev/null; then
+  echo "✋ ConstraintError: $file defines no _brains_auth_reset_line" >&2
+  # a file that failed to parse never reached the definition: name the parse error, never only the absent function
+  [[ -n "$source_err" ]] && { echo "   └─ the source of it said" >&2; as_branches <<< "$source_err" >&2; }
+  exit 2
+fi
 
 # lift the jq program out of the function body, so it runs with stderr kept
 prog="$(declare -f _brains_auth_reset_line | awk '/jq -r --arg kind/{f=1;sub(/.*jq -r --arg kind "\$kind" \x27/,"");print;next} f&&/^ *\x27 <<</{exit} f{print}')"
@@ -70,4 +83,4 @@ err="$(jq -r --arg kind "$kind" "$prog" <<< "$node" 2>&1 >/dev/null)"
 [[ -z "$err" ]] && { echo "   └─ jq stderr: (none) ✔"; exit 0; }
 echo "   └─ jq stderr"
 # each line jq said, a child branch under its label, the last one closed
-awk '{ l[n++] = $0 } END { for (i = 0; i < n; i++) print "      " (i == n - 1 ? "└─ " : "├─ ") l[i] }' <<< "$err"
+as_branches <<< "$err"

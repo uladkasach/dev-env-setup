@@ -1,0 +1,14 @@
+# the quiet pass after origin drops the branch
+🌲 grove backup · grove=grove-1 · 1 subject
+✓ grove backup · 0 put · 1 skipped · <bytes>
+
+# the restore onto a fresh seat
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+   ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
+   │  └─ + laid at <fixture>/fresh/<seat>/git/acme/widget, from origin and its own snapshot
+   │     ├─ HEAD feat
+   │     └─ 0 files laid · 0 deletes applied
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+

@@ -19,11 +19,11 @@
 # .each tree restores from its OWN unit, alone
 #   a tree's unit carries the commits origin lacks, its checkout, its changed and
 #   untracked files, and its transcripts. the rest is origin's: the restore clones
-#   origin, adds the unit's commits, checks out its HEAD with its index, and lays
+#   origin, adds the subject's commits, checks out its HEAD with its index, and lays
 #   its files. a worktree with no clone on this box gets the clone first, from origin
 #
 # 🛑 .it never overwrites
-#   - a present clone GRAFTS: the unit's branches and stash are added, fast-forward
+#   - a present clone GRAFTS: the subject's branches and stash are added, fast-forward
 #     only; a diverged one lands beside the live one as `<grove>/<branch>`, named,
 #     and never forced. the live checkout is left as it stands
 #   - a present worktree is kept as it stands: `--all` reruns pass over it
@@ -68,8 +68,8 @@ help() {
   echo "                     with --setaside: one tree a clone set aside, laid at ~/git/<org>/_setaside/<repo>/"
   echo "  --orphan <o>/<d>   one worktree dir git had dropped, laid back at ~/git/<org>/_worktrees/<dir>"
   echo "  --home <dir>       one home dir"
-  echo "  --all              every unit of this seat; a tree already here is kept"
-  echo "  --into <dir>       lay the unit at <dir> as a clone of its own, rather than in ~/git"
+  echo "  --all              every subject of this seat; a tree already here is kept"
+  echo "  --into <dir>       lay the subject at <dir> as a clone of its own, rather than in ~/git"
   echo ""
   echo "it never overwrites: a present clone grafts, a home dir keeps each present file."
   echo "see what a grove left first:  rhx grove.backup.get --from <grove> --list"
@@ -129,7 +129,7 @@ constraint() {
 # git, as the restore runs it: a unit from another box or seat may carry another owner
 # .why no hook runs on the restore's own acts: a checkout fires post-checkout, a merge
 #   post-merge, an update-ref reference-transaction, and a present clone's `core.hooksPath`
-#   may name a dir the unit's own commit just laid. the defuse guards the NEXT git act; this
+#   may name a dir the subject's own commit just laid. the defuse guards the NEXT git act; this
 #   guards the acts of the restore itself
 g() { local path="$1"; shift; git -c safe.directory='*' -c core.hooksPath=/dev/null -C "$path" "$@"; }
 
@@ -177,7 +177,7 @@ restore_fetch() {
   local key="$1" class="$2" out="$3" facts restore rc stamp record since
   record="$HOME/.cache/grove-backup/thaw/$(printf '%s' "$key" | tr '/=' '__')"
 
-  if [[ "$class" == DEEP_ARCHIVE || "$class" == GLACIER ]]; then
+  if grove_backup_class_needs_thaw "$class"; then
     facts="$WORK/head"
     grove_backup_s3_head "$key" "$facts"
     rc=$?
@@ -229,7 +229,7 @@ restore_object_fits() {
   #   or a gzip bomb would read as near naught. the read costs cpu, and no disk
   bytes="$(gzip -dc "$file" 2>/dev/null | wc -c)"
   grove_backup_disk_fits "$HOME" $(( 2 * ${bytes:-0} / 1024 )) && return 0
-  row "✋ ConstraintError: no room to lay this unit: $GROVE_BACKUP_DISK_WHY"
+  row "✋ ConstraintError: no room to lay this subject: $GROVE_BACKUP_DISK_WHY"
   row "   └─ free space on the disk that holds $HOME, then rerun the same command"
   return 1
 }
@@ -341,7 +341,7 @@ restore_gitdir_defuse() {
 # .why shape, never name: a dir git would open (a HEAD, as a file OR a link — git reads a
 #   link that names `refs/…` — beside a refs dir or a commondir file) is a git dir whatever
 #   it is called, and a `.git` file may point at one the unit put under another name.
-#   `.grove-backup` is the unit's own manifest, which no lay step reads as a repo, so it is
+#   `.grove-backup` is the subject's own manifest, which no lay step reads as a repo, so it is
 #   passed — but for the tree's own rebase state
 # 🛑 .why it runs twice for a tree: on the unpacked unit, and on the laid tree after its last
 #   lay (restore_tree_checkout). git opens the FINAL tree, and HEAD's checkout lays files no
@@ -401,7 +401,7 @@ restore_unit_version_is_read() {
   local version reads="${GROVE_BACKUP_UNIT_VERSIONS_READ[*]}"
   version="$(jq -r '.version' "$1/.grove-backup/meta.json" 2>/dev/null)"
   grove_backup_unit_version_is_read "$version" && return 0
-  row "✋ ConstraintError: this unit's manifest is version '${version//[^0-9a-z]/?}'; this restore reads version ${reads// / or }"
+  row "✋ ConstraintError: this subject's manifest is version '${version//[^0-9a-z]/?}'; this restore reads version ${reads// / or }"
   row "   └─ a newer agent wrote it: pull this repo, then rerun"
   return 1
 }
@@ -434,7 +434,7 @@ restore_unit_open() {
     return
   fi
   if [[ ! -f "$UNIT_DIR/.grove-backup/meta.json" ]]; then
-    row "✋ ConstraintError: this object holds no tree manifest (.grove-backup/meta.json); it is no tree unit"
+    row "✋ ConstraintError: this object holds no tree manifest (.grove-backup/meta.json); it is no tree subject"
     row "   └─ the grove's next pass writes one: rhx grove.backup.get --from $FROM --list"
     return "$UNIT_REFUSED"
   fi
@@ -446,8 +446,8 @@ restore_unit_open() {
 # .what = refuse a unit that names what no backup writes: one wording, one pointer, for every such cause
 # .why no pass of this repo writes such a unit, so the list of what the grove did write is the next read
 restore_unit_refuse_foreign() {
-  row "✋ ConstraintError: this unit names what no backup writes ($1); naught of it is laid"
-  row "   └─ no pass writes such a unit; read who did: rhx grove.backup.get --from $FROM --list"
+  row "✋ ConstraintError: this subject names what no backup writes ($1); naught of it is laid"
+  row "   └─ no pass writes such a subject; read who did: rhx grove.backup.get --from $FROM --list"
   return "$UNIT_REFUSED"
 }
 
@@ -587,14 +587,14 @@ restore_tree_base() {
   fi
 }
 
-# .what = the unit's commits into the repo at <dir>, then a check that each kept ref is whole
+# .what = the subject's commits into the repo at <dir>, then a check that each kept ref is whole
 restore_tree_objects() {
   local u="$1" dir="$2" sha ref
   if ! g "$dir" index-pack --stdin <"$u/.grove-backup/objects.pack" >/dev/null 2>"$WORK/pack.err"; then
-    row "💥 MalfunctionError: the unit's commits did not index: $(head -n 1 "$WORK/pack.err")"
+    row "💥 MalfunctionError: the subject's commits did not index: $(head -n 1 "$WORK/pack.err")"
     return 1
   fi
-  # the walk stops at each ref this repo already holds, so it reads only the unit's own commits.
+  # the walk stops at each ref this repo already holds, so it reads only the subject's own commits.
   #   a unit leans on origin's default branch and tags; where that moved (a force-push), origin
   #   may still hold the sha under no ref this clone fetched, so it is asked once by name
   while read -r sha ref; do
@@ -609,13 +609,13 @@ restore_tree_objects() {
   done <"$u/.grove-backup/refs.txt"
 }
 
-# .what = the unit's branch and remote config, exclude list, and hooks, into <common dir>
+# .what = the subject's branch and remote config, exclude list, and hooks, into <common dir>
 #
 # 🛑 .why a unit is untrusted here (see grove.backup.operations.sh, `a unit is UNTRUSTED input`)
 #   - only a key AND value grove_backup_config_entry_is_carried allows is set; each other
 #     key is named and dropped, so no unit sets a git key that runs a command, nor points
-#     origin, a remote, or an upstream anywhere the unit's own origin does not
-#   - <mode> `fresh` (the default) is a clone this restore just made: the unit's set
+#     origin, a remote, or an upstream anywhere the subject's own origin does not
+#   - <mode> `fresh` (the default) is a clone this restore just made: the subject's set
 #     replaces each carried key, and its exclude is laid whole. `present` is a clone the
 #     human already holds: no key of theirs is cleared or changed, only a key absent here
 #     is added, and only an exclude line absent here is appended
@@ -838,7 +838,7 @@ restore_dirs_prune_empty() {
   done
 }
 
-# .what = the checkout: HEAD's files from git, then the unit's index, its own state,
+# .what = the checkout: HEAD's files from git, then the subject's index, its own state,
 #         its changed and untracked files, and its deletes
 # usage: restore_tree_checkout <u> <worktree> <its git dir>
 restore_tree_checkout() {
@@ -861,7 +861,7 @@ restore_tree_checkout() {
   for rel in "${GROVE_BACKUP_UNIT_GIT_STATE[@]}" logs/HEAD; do
     [[ -e "$co/$rel" ]] || continue
     restore_lay_git_state "$co" "$rel" "$gd" "$rel" \
-      || { row "💥 MalfunctionError: the unit's $rel could not be laid into $gd${LAY_WHY:+ ($LAY_WHY)}; the tree stays marked laid in part"; return 1; }
+      || { row "💥 MalfunctionError: the subject's $rel could not be laid into $gd${LAY_WHY:+ ($LAY_WHY)}; the tree stays marked laid in part"; return 1; }
   done
   restore_index_drop_uncarried "$wt" || return 1
 
@@ -878,12 +878,12 @@ restore_tree_checkout() {
   # no file lays through a link HEAD's checkout put down: tar would follow it out of the tree
   while IFS= read -r -d '' rel; do
     restore_path_crosses_a_link "$wt" "${rel#./}" \
-      && { row "✋ ConstraintError: ${rel#./} would lay through a link in this checkout; naught more of the unit is laid"; return 1; }
+      && { row "💥 MalfunctionError: ${rel#./} would lay through a link in this checkout; naught more of the subject is laid"; return 1; }
   done < <(cd "$u" && find . -mindepth 1 -path ./.grove-backup -prune -o -print0)
 
-  # the unit's own files — every one differs from HEAD, is untracked, or is ignored and kept
+  # the subject's own files — every one differs from HEAD, is untracked, or is ignored and kept
   tar -C "$u" --exclude=./.grove-backup -cf - . | tar -C "$wt" -xf - \
-    || { row "💥 MalfunctionError: the unit's files could not be laid at $wt"; return 1; }
+    || { row "💥 MalfunctionError: the subject's files could not be laid at $wt"; return 1; }
 
   # the laid tree, defused again: HEAD's checkout put down files no unpacked unit held
   restore_unit_defuse "$wt" "$wt/.git" || return 1
@@ -900,7 +900,7 @@ restore_tree_checkout() {
 # .the rule, per path
 #   - on another HEAD, a change has no base: only a path absent AND untracked here
 #     lands (a transcript, a new file); each edit and delete is held, and counted
-#   - a path absent here, or tracked and equal to this HEAD → the unit's copy lands
+#   - a path absent here, or tracked and equal to this HEAD → the subject's copy lands
 #   - a path this clone changed, or holds untracked → kept as it stands, and named
 #   - a delete lands only where this clone's copy still equals HEAD
 #   - the index is this clone's own; a staged copy is named, never staged here
@@ -1064,12 +1064,12 @@ restore_clone() {
   restore_unfinished_wipe "$target" || return 1
 
   if [[ -n "$INTO" && -e "$target" ]]; then
-    row "✋ ConstraintError: $target is present; --into lays a unit only where naught is"
+    row "✋ ConstraintError: $target is present; --into lays a subject only where naught is"
     return "$UNIT_REFUSED"
   fi
   if [[ -e "$target" && ! -d "$target/.git" ]]; then
     row "✋ ConstraintError: $target is present and is no clone; it is left as it stands"
-    row "   └─ lay the unit aside instead: --into <dir>"
+    row "   └─ lay the subject aside instead: --into <dir>"
     return "$UNIT_REFUSED"
   fi
 
@@ -1106,8 +1106,8 @@ restore_clone() {
   restore_tree_stash "$u" "$target" "$target/.git" || return 1
   restore_tree_checkout "$u" "$target" "$target/.git" || return 1
   restore_unfinished_clear "$target"
-  [[ -n "$(meta "$u" origin)" ]] && row "+ laid at $target, from origin and its own unit" \
-                                 || row "+ laid at $target, whole from its own unit (it has no origin)"
+  [[ -n "$(meta "$u" origin)" ]] && row "+ laid at $target, from origin and its own snapshot" \
+                                 || row "+ laid at $target, whole from its own snapshot (it has no origin)"
   restore_tree_report "$u" "$target"
   return 0
 }
@@ -1143,7 +1143,7 @@ restore_worktree_link() {
   restore_unfinished_mark_inside "$target" || { row "💥 MalfunctionError: could not mark $target as laid in part"; return 1; }
   if [[ -f "$u/.grove-backup/checkout/HEAD" ]]; then
     printf 'ref: refs/heads/%s\n' "$branch" >"$u/.grove-backup/checkout/HEAD" \
-      || { row "💥 MalfunctionError: the unit's HEAD could not be pointed at $branch"; return 1; }
+      || { row "💥 MalfunctionError: the subject's HEAD could not be pointed at $branch"; return 1; }
   fi
   if [[ -f "$u/.grove-backup/checkout/logs/refs/heads/$head_branch" && ! -e "$cd/logs/refs/heads/$branch" ]]; then
     restore_lay_git_state "$u/.grove-backup/checkout" "logs/refs/heads/$head_branch" "$cd" "logs/refs/heads/$branch" \
@@ -1286,10 +1286,13 @@ restore_unit_assert_held() {
   local unit="$1" other
   awk -F'\t' -v u="$unit" '$1 == u { found = 1 } END { exit !found }' "$WORK/latest" && return 0
   other="$(awk -F'\t' -v rest="${unit#user=*/}" '{ r = $1; sub(/^user=[^\/]*\//, "", r) } r == rest { print $1 }' "$WORK/latest" | head -n 1)"
-  [[ -n "$other" ]] && constraint "that unit belongs to seat $(grove_backup_unit_field "$other" user), not $ME" \
+  [[ -n "$other" ]] && constraint "that subject belongs to seat $(grove_backup_unit_field "$other" user), not $ME" \
     "a restore writes only its own seat's home; become that seat and rerun (from ground: sudo -iu $(grove_backup_unit_field "$other" user))"
   echo "✋ ConstraintError: no backup of ${unit#user=*/} under grove=$FROM" >&2
-  echo "   └─ the units this seat holds there" >&2
+  # a peer reads the bound alone: a subject never copied is out of reach, so naught here proves none exists [i013]
+  [[ "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]] \
+    && echo "   ├─ 🌙 this box reads $FROM's $GROVE_BACKUP_BOUND_INSIDE/ alone; a snapshot $FROM never copied is out of reach, so wait for $FROM's next pass, or ask ahbode/infrastructure to move it" >&2
+  echo "   └─ the subjects this seat has there" >&2
   # each unit a child branch under its label, the last one closed; none held reads as such
   awk -F'\t' -v me="user=$ME/" '
     index($1, me) == 1 { sub(/^user=[^\/]*\//, "", $1); u[n++] = $1 }
@@ -1321,7 +1324,7 @@ restore_files() {
 
   while IFS= read -r -d '' rel; do
     rel="${rel#./}"
-    # the unit's own manifest, never a file of the home
+    # the subject's own manifest, never a file of the home
     [[ "$rel" == .grove-backup/* ]] && continue
     if [[ "$hd" == .rhachet && "$rel" == keyrack/* ]]; then keyrack=1; continue; fi
     for ex in "${scoped[@]}"; do [[ "$rel" == "$ex" || "$rel" == "$ex"/* ]] && { scoped_hit+=("$rel"); continue 2; }; done
@@ -1345,7 +1348,7 @@ restore_files() {
     row "= ${kept[$i]}"
   done
   for rel in "${scoped_hit[@]}"; do
-    row "🌙 $rel not laid: a backup never carries it, so this unit's copy is no backup's; place this box's own"
+    row "🌙 $rel not laid: a backup never carries it, so this subject's copy is no backup's; place this box's own"
   done
   [[ "$laid" -eq 0 && "${#kept[@]}" -eq 0 ]] && row "= the backup held no file to lay"
   restore_report_cuts "$src"
@@ -1427,6 +1430,7 @@ restore_chain() {
 
   for line in "${lines[@]}"; do
     IFS=$'\t' read -r stamp seg key <<<"$line"
+    segp="$(printf '%04d' "$((10#$seg))")"
     n=$((n + 1))
     if [[ -n "$broke" ]]; then past_break "$key"; continue; fi
     if restore_seg_is_a_gap "$seg" "$expect"; then
@@ -1437,10 +1441,10 @@ restore_chain() {
     fi
     class="$(awk -F'\t' -v k="$key" '$1 == k { print $3; exit }' "$WORK/keys")"
     restore_fetch "$key" "${class:-STANDARD}" "$WORK/chain.tar.gz"; rc=$?
-    [[ "$rc" -eq 0 ]] || { broke="seg $seg could not be read"; continue; }
-    u="$(restore_unpack "$WORK/chain.tar.gz")" || { broke="seg $seg will not unpack (a torn object)"; continue; }
-    grove_backup_unit_admit "$u" chain || { broke="seg $seg names what no pass writes ($GROVE_BACKUP_UNIT_WHY); naught of it laid"; continue; }
-    restore_unit_defuse "$u" || { broke="seg $seg could not be laid inert"; continue; }
+    [[ "$rc" -eq 0 ]] || { broke="seg $segp could not be read"; continue; }
+    u="$(restore_unpack "$WORK/chain.tar.gz")" || { broke="seg $segp will not unpack (a torn object)"; continue; }
+    grove_backup_unit_admit "$u" chain || { broke="seg $segp names what no pass writes ($GROVE_BACKUP_UNIT_WHY); naught of it laid"; continue; }
+    restore_unit_defuse "$u" || { broke="seg $segp could not be laid inert"; continue; }
 
     # whole members
     while IFS= read -r -d '' rel; do
@@ -1460,12 +1464,12 @@ restore_chain() {
       if ! restore_set_has laid "$rel"; then
         # a tail onto this box's own copy: the copy is kept whole, never appended to
         restore_path_is_present "$target/$rel" && { keep_once "$rel"; continue; }
-        short["$rel"]="seg $seg names a tail for a file the chain never laid"
+        short["$rel"]="seg $segp names a tail for a file the chain never laid"
         continue
       fi
       len="$(stat -c %s -- "$target/$rel" 2>/dev/null || echo 0)"
       if restore_tail_is_short_of "$len" "$off"; then
-        short["$rel"]="seg $seg expects $off bytes, the chain laid $len"
+        short["$rel"]="seg $segp expects $off bytes, the chain laid $len"
         [[ "$(restore_seg_count "$seg")" -gt 0 ]] && short["$rel"]+="; laid through seg $(printf '%04d' $(( $(restore_seg_count "$seg") - 1 )))"
         continue
       fi
@@ -1601,7 +1605,7 @@ restore_unit_after_tree() {
       #   its own: what laid is a pre-upgrade copy, and its conversations are short (r13)
       grove_backup_unit_rides_as_chain "$unit" || return 0
       restore_prefix_has_chains || return 0
-      row "💥 MalfunctionError: ~/$(grove_backup_unit_field "$unit" home) · rode in no chain; laid only what a pre-upgrade unit carried"
+      row "💥 MalfunctionError: ~/$(grove_backup_unit_field "$unit" home) · rode in no chain; laid only what a pre-upgrade snapshot carried"
       CHAIN_SHORT=$((CHAIN_SHORT + 1)) ;;
   esac
 }
@@ -1678,7 +1682,7 @@ restore_main() {
     || constraint "--orphan takes <org>/<dir>" "e.g.: --orphan ahbode/svc-quotes.feat-x"
   [[ -z "$HOME_ARG" ]] || grove_backup_home_is_in_scope "$HOME_ARG" \
     || constraint "--home takes one of the backed-up home dirs: .claude · .rhachet" "a clone or worktree takes --of and --tree"
-  [[ "$ALL" -eq 1 && -n "$INTO" ]] && constraint "--into lays ONE unit aside; it does not combine with --all" "drop --into, or name one unit in place of --all"
+  [[ "$ALL" -eq 1 && -n "$INTO" ]] && constraint "--into lays ONE subject aside; it does not combine with --all" "drop --into, or name one subject in place of --all"
   if [[ -n "$INTO" ]]; then INTO="$(realpath -m "$INTO")"; fi
   ask="$(restore_ask_render)"
 
@@ -1705,11 +1709,20 @@ restore_main() {
   trap 'grove_backup_scratch_clear "$WORK"' EXIT
 
   local rc
-  grove_backup_s3_list "grove=$FROM/" "$WORK/keys"
+  # both lanes, merged: the bound first, the old address for a snapshot not yet copied [i010]
+  grove_backup_s3_list_grove "$FROM" "$WORK/keys"
   rc=$?
   [[ "$rc" -eq 3 ]] && { grove_backup_cause_denied; restore_reach_refuse; }
   [[ "$rc" -eq 0 ]] || { GROVE_BACKUP_CAUSE="the list failed"; GROVE_BACKUP_FIX="$GROVE_BACKUP_AWS_ERR"; restore_reach_refuse; }
-  [[ -s "$WORK/keys" ]] || constraint "no backups under grove=$FROM" "list the groves the bucket holds: rhx grove.backup.get --list"
+  # an empty bound, its old lane out of this box's reach: a peer that never moved, never "no backups" [i013]
+  if [[ ! -s "$WORK/keys" && "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]]; then
+    echo "✋ ConstraintError: grove=$FROM has no subject under $GROVE_BACKUP_BOUND_INSIDE/" >&2
+    echo "   ├─ this box reads $FROM's $GROVE_BACKUP_BOUND_INSIDE/ alone [a007]; $FROM has not run a pass since the release" >&2
+    echo "   ├─ if $FROM is alive: wait for its next pass (every 3 hours), then rerun" >&2
+    echo "   └─ if $FROM is gone: its snapshots sit at the old address, which only $FROM's own seat or the admin tier can read; ask ahbode/infrastructure to move them under $GROVE_BACKUP_BOUND_INSIDE/" >&2
+    exit 2
+  fi
+  [[ -s "$WORK/keys" ]] || constraint "no backups under grove=$FROM" "list the groves the bucket has: rhx grove.backup.get --list"
 
   # each unit's latest object: "unit<TAB>key<TAB>class" — `~/.claude` too, by its chain (§3)
   local key class
@@ -1721,7 +1734,7 @@ restore_main() {
   if [[ "$ALL" -eq 1 ]]; then
     mapfile -t targets < <(grove_backup_units_in_lay_order "$WORK/latest" "$ME")
     if [[ "${#targets[@]}" -eq 0 ]]; then
-      constraint "grove=$FROM holds no unit of seat $ME" \
+      constraint "grove=$FROM has no subject of seat $ME" \
         "a restore writes only its own seat's home; it holds $(cut -f1 "$WORK/latest" | sed 's#/.*##; s#^user=##' | sort -u | paste -sd, | sed 's#,#, #g'), so become that seat and rerun (from ground: sudo -iu <seat>)"
     fi
   fi
@@ -1730,7 +1743,7 @@ restore_main() {
   if [[ "$ALL" -ne 1 ]]; then
     unit="$(restore_unit_of_args)"
     grove_backup_unit_is_valid "$unit" \
-      || constraint "that names no unit a backup writes: each name is plain, never . or .., never _worktrees or _setaside" \
+      || constraint "that names no subject a backup writes: each name is plain, never . or .., never _worktrees or _setaside" \
            "see what $FROM holds: rhx grove.backup.get --from $FROM --list"
     # a unit that rides as a chain alone is named by its chain, never by a unit object
     grove_backup_unit_rides_as_chain "$unit" && [[ -n "$(grove_backup_chain_segs "$WORK/keys" "$unit")" ]] \
@@ -1757,6 +1770,9 @@ restore_main() {
     else
       echo "   ├─ $(grove_backup_unit_without_seat "$unit" | tr -c '[:alnum:]._@+=/-' '?') · chain"
     fi
+    # a snapshot read from the old lane says so, and who else can read it [i010]
+    [[ -n "$key" ]] && ! grove_backup_key_is_in_bound "$key" \
+      && row "🌙 from the old address: $FROM has not yet copied this snapshot into $GROVE_BACKUP_BOUND_INSIDE/; only $FROM's own seat or the admin tier can read it"
     restore_unit_dispatch "$unit" "$key" "$class"
     rc=$?
     rows_flush
@@ -1768,7 +1784,14 @@ restore_main() {
     tally[$outcome]=$(( tally[$outcome] + 1 ))
   done
 
-  echo "   └─ $(grove_backup_plural "${#targets[@]}" unit) · ${tally[landed]} restored · ${tally[kept]} already here · ${tally[waits]} await a thaw · ${tally[refused]} refused · ${tally[failed]} failed"
+  local tally_line="$(grove_backup_plural "${#targets[@]}" subject) · ${tally[landed]} restored · ${tally[kept]} already here · ${tally[waits]} await a thaw · ${tally[refused]} refused · ${tally[failed]} failed"
+  if [[ "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]]; then
+    # a peer reads the bound alone: it cannot count what it cannot list, so it names the edge [i013]
+    echo "   ├─ $tally_line"
+    echo "   └─ 🌙 this box reads $FROM's $GROVE_BACKUP_BOUND_INSIDE/ alone; a snapshot $FROM never copied is out of reach, and only $FROM's own seat or the admin tier can see whether one exists"
+  else
+    echo "   └─ $tally_line"
+  fi
   # a conversation that came back short is a loss, named above: never a quiet exit 0 (case=3)
   if [[ "$CHAIN_SHORT" -gt 0 ]]; then
     echo "💥 MalfunctionError: restore · $(grove_backup_plural "$CHAIN_SHORT" "conversation dir") came back short · each named above"

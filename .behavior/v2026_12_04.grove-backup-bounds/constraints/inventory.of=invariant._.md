@@ -26,7 +26,7 @@ each entry's `.formal` reads in these terms:
 
 ## .census
 
-8 invariants · i004 kept as is: the bound is where each address lives from release on
+9 invariants · i004 kept as is: the bound is where each address lives from release on
 
 ## .index
 
@@ -40,3 +40,4 @@ each entry's `.formal` reads in these terms:
 | i013-a-read-names-the-edge-of-its-reach | grove.backup.subject |
 | i014-a-proposal-lands-once | grove.backup.proposal |
 | i015-a-crew-runs-on-one-grove | grove.crew |
+| i016-the-move-carries-the-latest-only | grove.backup.snapshot |

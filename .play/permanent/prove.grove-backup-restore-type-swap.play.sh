@@ -125,6 +125,18 @@ claim "graft · the present clone's dir is kept, never removed" \
 claim "graft · the kept dir is named" grep -q '= .claude (kept: a dir here, the dead tree held a link)' "$fixture/out.graft"
 claim "graft · the conversation lands behind it" cmp -s "$dead/$brain/projects/p/talk.jsonl" "$graft/git/acme/swap/$brain/projects/p/talk.jsonl"
 
+# what a human reads from each restore of a type swap, snapped; the fixture, the seat, each sha,
+#   and each date are masked, every other byte is read
+mask() { sed -e "s#$fixture#<fixture>#g" -e "s#$ME#<seat>#g" -e 's#\b[0-9a-f]\{40\}\b#<sha>#g' -e 's#[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}#<date>#g' -e 's#T[0-9]\{4\}Z#T<hhmm>Z#g' "$1"; }
+transcript=""
+for name in out out.home out.graft; do
+  transcript+="# $name"$'\n'"$(mask "$fixture/$name")"$'\n\n'
+done
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$HERE/.play/permanent/prove.grove-backup-restore-type-swap.snap" name=transcript actual="$transcript" \
+  || failed=1
+
 if [[ "$failed" -ne 0 ]]; then
   sed 's/^/      │ /' "$fixture/run.out" "$fixture/out" "$fixture/out.graft" >&2
   echo "💥 MalfunctionError: a claim failed" >&2

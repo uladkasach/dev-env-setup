@@ -1,22 +1,40 @@
 🐢 lets see who left what...
 
 🗄️ grove.backup.get --list
-   ├─ <date>T<hh:mm>Z   grove-1
+   ├─ <date>T<hh:mm>Z       grove-1
    └─ 1 grove
 
 ## this box's own grove, named before its first backup
 🐢 lets see who left what...
 
 🗄️ grove.backup.get --list
-   ├─ <date>T<hh:mm>Z   grove-1
-   ├─ (none yet)        grove-with-a-name-past-twenty-four
+   ├─ <date>T<hh:mm>Z       grove-1
+   ├─ (none yet)            grove-with-a-name-past-twenty-four
    └─ 2 groves
 
-## a grant scoped per grove, with a declared predecessor
+## a grant scoped per grove, with a declared predecessor that never backed up (its old address readable, empty)
 🐢 lets see who left what...
 
 🗄️ grove.backup.get --list
-   ├─ <date>T<hh:mm>Z   grove-1
-   ├─ (none yet)        grove-0
+   ├─ <date>T<hh:mm>Z       grove-1
+   ├─ (none yet)            grove-0
    ├─ 2 groves in this box's reach
    └─ the grant reaches this grove and its declared predecessor alone; the admin tier lists the fleet
+
+## a declared predecessor whose old address this box cannot read
+🐢 lets see who left what...
+
+🗄️ grove.backup.get --list
+   ├─ <date>T<hh:mm>Z       grove-1
+   ├─ (no subject in bound) grove-0
+   │  └─ grove-1 reads grove-0's bound=inside/ alone; if grove-0 is alive, wait for its next pass; if it is gone, ask ahbode/infrastructure to move its snapshots under bound=inside/
+   ├─ 2 groves in this box's reach
+   └─ the grant reaches this grove and its declared predecessor alone; the admin tier lists the fleet
+
+## a declared predecessor that is no slug
+rc=2
+🐢 lets see who left what...
+
+🗄️ grove.backup.get --list
+✋ ConstraintError: cannot reach the backup bucket · unreadable: <fixture>/etc/predecessor
+   └─ owed by ahbode/infrastructure: one grove slug on its first line

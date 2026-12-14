@@ -1,0 +1,14 @@
+# tree · a stray name
+   ⚠️ widget · '.temp/tmp.x9?.temp' has a newline in its name; it cannot be laid back whole, so it does not ride
+
+# home · a stray name
+   ⚠️ .claude · 'projects/b?c' has a newline in its name; it cannot be laid back whole, so it does not ride
+
+# tree · a file gone as it was read
+   ⚠️ widget · '.temp/tmp.x9?.temp' has a newline in its name; it cannot be laid back whole, so it does not ride
+   ⚠️ widget · gone.txt was deleted as it was read; it rides the next pass if it returns
+
+# tree · a file tar cannot read
+💥 MalfunctionError: tar failed: tar: locked.txt: Cannot open: Permission denied
+   fix: make the file readable by this seat, or move it out of the tree
+

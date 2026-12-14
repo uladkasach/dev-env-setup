@@ -3115,8 +3115,14 @@ _git_grove_list() {
   done < <(find "$dir" -maxdepth 1 -type f -name '*.json' 2>/dev/null | sort)
 
   # the drift against the tailnet — a read only; `git grove sync` closes it
-  local drift kind
-  drift="$(_git_grove_drift)" || { echo "   └─ 🌙 no tailnet answers here, so the forest is not checked against it"; return 0; }
+  local drift kind drift_rc
+  drift="$(_git_grove_drift)"; drift_rc=$?
+  [[ "$drift_rc" -eq 3 ]] && {
+    echo "   └─ 💥 MalfunctionError: a registry entry is unreadable, so the forest is not proven to match the tailnet"
+    echo "      fix: repair or remove the entry named above, under $(_git_grove_dir)"
+    return 1
+  }
+  [[ "$drift_rc" -eq 0 ]] || { echo "   └─ 🌙 no tailnet answers here, so the forest is not checked against it"; return 0; }
   if [[ -z "$drift" ]]; then
     echo "   └─ the forest matches the tailnet ✔"
     return 0
@@ -3173,9 +3179,10 @@ _git_grove_box_of_seat() { printf '%s' "${1%.ground}"; }
 # .what: the drift between the forest and the tailnet → "kind<TAB>name" lines
 #   gone <entry>  a tailnet-reached entry whose grove is no tailnet peer
 #   new  <peer>   a grove peer with no entry
-# exit: 0 = read · 2 = no tailnet answers here
+# exit: 0 = read · 2 = no tailnet answers here · 3 = an entry was unreadable: the lines printed
+#   are partial, and the forest is not proven to match
 _git_grove_drift() {
-  local dir peers names f n
+  local dir peers names f n unread=0
   dir="$(_git_grove_dir)"
   peers="$(_git_grove_tailnet_groves)" || return 2
   names="$(cut -f1 <<<"$peers")"
@@ -3185,14 +3192,16 @@ _git_grove_drift() {
     [[ -n "$names" ]] || break
     [[ -f "$f" ]] || continue
     _git_grove_entry_is_tailnet "$f" || continue
-    # an entry with no readable name is named on stderr and left out: a read error is no drift
+    # an entry with no readable name is named on stderr, left out of the drift, and fails the read:
+    # a read error is no drift, and no green may stand over it
     n="$(jq -r '.name // empty' "$f" 2>/dev/null)"
-    [[ -n "$n" ]] || { echo "   💥 MalfunctionError: could not read a name from the registry entry: $f" >&2; continue; }
+    [[ -n "$n" ]] || { echo "   💥 MalfunctionError: could not read a name from the registry entry: $f" >&2; unread=1; continue; }
     grep -qxF "$(_git_grove_box_of_seat "$n")" <<<"$names" || printf 'gone\t%s\n' "$n"
   done < <(find "$dir" -maxdepth 1 -type f -name '*.json' 2>/dev/null | sort)
   while IFS= read -r n; do
     [[ -n "$n" && ! -f "$dir/$n.json" ]] && printf 'new\t%s\n' "$n"
   done <<<"$names"
+  [[ "$unread" -eq 0 ]] || return 3
   return 0
 }
 
@@ -3235,8 +3244,14 @@ _git_grove_sync() {
   done
   [[ "$mode" == plan || "$mode" == apply ]] || { echo "✋ ConstraintError: --mode is plan or apply, got '$mode'" >&2; return 2; }
 
-  local drift
-  if ! drift="$(_git_grove_drift)"; then
+  local drift drift_rc
+  drift="$(_git_grove_drift)"; drift_rc=$?
+  if [[ "$drift_rc" -eq 3 ]]; then
+    echo "💥 MalfunctionError: a registry entry is unreadable, so no drift is proven" >&2
+    echo "   fix: repair or remove the entry named above, under $(_git_grove_dir)" >&2
+    return 1
+  fi
+  if [[ "$drift_rc" -ne 0 ]]; then
     echo "✋ ConstraintError: no tailnet answers on this box, so no drift can be read" >&2
     echo "   fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply" >&2
     return 2

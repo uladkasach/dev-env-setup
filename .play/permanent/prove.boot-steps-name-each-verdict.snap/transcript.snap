@@ -342,13 +342,13 @@ exit 0 = provisioned + gated | 3 = a step failed | 2 = bad input
 
 ## cli · refused: 'grove-demo --what' (rc 2)
 ✋ ConstraintError: --what needs a value
-   ├─ fix: rhx git.grove.provision boot grove-demo --mode apply
+   ├─ fix: rhx git.grove.provision boot grove-demo --what <slug> --mode apply
    └─ every input: rhx git.grove.provision boot --help
 
 ## cli · refused: 'grove-demo --what a;b' (rc 2)
 ✋ ConstraintError: --what 'a;b' is not a bundle slug ([A-Za-z0-9._-])
    ├─ list them: rhx grove.provision --mode plan
-   ├─ fix: rhx git.grove.provision boot grove-demo --mode apply
+   ├─ fix: rhx git.grove.provision boot grove-demo --what <slug> --mode apply
    └─ every input: rhx git.grove.provision boot --help
 
 ## cli · refused: 'grove-demo --what 2.8.tmux --from 4' (rc 2)
@@ -378,6 +378,7 @@ exit 0 = provisioned + gated | 3 = a step failed | 2 = bad input
       ├─ 3. camper
       │  · would push . → grove-demo:git/more/dev-env-setup
       │  · would apply, detached, up to 2700s
+      └─ the whole-box gate is not run: --what ends at the seats
 
 🌱 plan only — no step ran. drive it with --mode apply
 
@@ -396,6 +397,7 @@ exit 0 = provisioned + gated | 3 = a step failed | 2 = bad input
       ├─ 3. camper
       │  · would push . → grove-demo:git/more/dev-env-setup
       │  · would apply, detached, up to 2700s
+      └─ the whole-box gate is not run: --what ends at the seats
 
 🌱 plan only — no step ran. drive it with --mode apply
 

@@ -18,6 +18,12 @@ chosen over:
 - counter    = `unit` was settled once, with an enumeration of its kinds
 - resolution = `subject` replaces `unit`; `unit` becomes a forbidden synonym. the code and stdout rename is owed on the grove backup branch
 
+### dispute: a conversation dir as a subject of its own — raised 2026-12-06 — status: RESOLVED (it is part of its subject)
+- raised.by  = the wisher, on the grove backup efficiency and bounds routes
+- claim      = a tree's `.agent/.actors` is its own subject, since it rides apart as a chain
+- counter    = the chain is per tree: its key sits under the tree's own key (`…/repo=<r>/tree=<t>/actors/chain=…`), a pass counts the tree and its chain once, and a restore lays the tree, then its chain
+- resolution = a conversation dir is part of its subject. the subject rides two lanes (`term=grove.backup.lane`): the full lane for its work, the chain lane for its conversation dir. `~/.claude` is a home subject that rides its chain lane alone
+
 ## .evidence
 
-enumerated before the word was picked (`rule.require.enumerate-before-you-name`): clone, worktree, orphan, setaside, home, conversation dir. `subject` covers each and excludes its neighbours: a lone file is no subject; a whole grove is the backup, not one subject.
+enumerated before the word was picked (`rule.require.enumerate-before-you-name`): clone, worktree, orphan, setaside, home. `subject` covers each and excludes its neighbours: a lone file is no subject; a whole grove is the backup, not one subject; a conversation dir is a lane of its subject, not a subject.

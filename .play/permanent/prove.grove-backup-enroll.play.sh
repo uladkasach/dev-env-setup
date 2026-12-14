@@ -216,11 +216,11 @@ verify; rc=$?
 #   under the stale bound is the claim, never a minute-exact one
 claim "verify · the last run ok · ✓, rc 0" test "$rc" -eq 0 -a "$(grep -cE '✓ [0-9]+m ago · 2 put · 5 skipped' "$fixture/verify.out")" -eq 1
 
-printf '{"verdict":"failed","cause":"1 of 7 units did not land","fix":"free space on the disk","at":"%s","last_ok":"%s","failures":[{"unit":"user=c/org=a/repo=w/tree=w","why":"disk · 3 MiB free"}]}\n' \
+printf '{"verdict":"failed","cause":"1 of 7 subjects did not land","fix":"free space on the disk","at":"%s","last_ok":"%s","failures":[{"unit":"user=c/org=a/repo=w/tree=w","why":"disk · 3 MiB free"}]}\n' \
   "$(now_iso)" "$(date -u -d '-5 days' +%Y-%m-%dT%H:%MZ)" >"$STATE/status.json"
 verify; rc=$?
 claim "verify · the last run failed · rc 1, 💥, and when it last succeeded" \
-  test "$rc" -eq 1 -a "$(grep -cE '💥 MalfunctionError: grove backup · FAILED · 1 of 7 units did not land · [0-9]+m · last ok 5d ago' "$fixture/verify.out")" -eq 1
+  test "$rc" -eq 1 -a "$(grep -cE '💥 MalfunctionError: grove backup · FAILED · 1 of 7 subjects did not land · [0-9]+m · last ok 5d ago' "$fixture/verify.out")" -eq 1
 claim "verify · it names the fix, and each failed unit with its why" \
   test "$(grep -c -e '├─ free space on the disk' -e '├─ user=c/org=a/repo=w/tree=w: disk · 3 MiB free' "$fixture/verify.out")" -eq 2
 

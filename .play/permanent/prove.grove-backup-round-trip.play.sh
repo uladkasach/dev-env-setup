@@ -79,10 +79,13 @@ GROVE_BACKUP_DISK_FLOOR_KB=0
 STUB_CRED=0 STUB_PUT=0 STUB_PUT_LIMIT=-1
 STUB_CLASS=STANDARD STUB_RESTORE=None   # an object's storage class, and its thaw state
 STUB_LIST=0 STUB_GET=0                  # a nonzero rc for the list or the object read: 3 is a refused grant
+STUB_LIST_OLD=0                         # a nonzero rc for the old lane's list alone
 grove_backup_s3_whoami() { return "$STUB_CRED"; }
 grove_backup_s3_list() {
   local prefix="$1" out="$2" f key
   [[ "$STUB_LIST" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:ListBucket; return "$STUB_LIST"; }
+  # a peer's grant reads the bound alone: its list of the old lane is refused [a007]
+  [[ "$STUB_LIST_OLD" -ne 0 && "$prefix" == grove=*/user= ]] && { GROVE_BACKUP_AWS_VERB=s3:ListBucket; return "$STUB_LIST_OLD"; }
   : >"$out"
   while IFS= read -r f; do
     key="${f#"$BUCKET"/}"
@@ -115,6 +118,16 @@ grove_backup_s3_get()  {
   cp "$BUCKET/$1" "$2"
 }
 grove_backup_s3_thaw() { [[ "$STUB_THAW" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:RestoreObject; return "$STUB_THAW"; }; return 0; }
+# the in-bucket copy [a003]: a fresh stamp on the twin, as the real copy takes; its sha kept [i011]
+STUB_COPY=0 STUB_COPY_LIMIT=-1          # 3: a refused copy grant · a limit cuts the move short
+grove_backup_s3_copy() {
+  [[ "$STUB_COPY" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:CopyObject; return "$STUB_COPY"; }
+  if [[ "$STUB_COPY_LIMIT" -ge 0 && "$(wc -l <"$fixture/copies" 2>/dev/null || echo 0)" -ge "$STUB_COPY_LIMIT" ]]; then
+    GROVE_BACKUP_AWS_ERR="the stub cut the move"; return 5
+  fi
+  mkdir -p "$(dirname "$BUCKET/$2")" && cp "$BUCKET/$1" "$BUCKET/$2" && cp "$BUCKET/$1.sha" "$BUCKET/$2.sha" \
+    && printf '%s\n' "$2" >>"$fixture/copies"
+}
 
 # a count of tree packs, and a hook that edits a tree as it is packed
 eval "orig_$(declare -f grove_backup_pack_tree)"
@@ -560,6 +573,7 @@ packs_reset
 transcript_before="$(stat -c %s "$wt/$transcript_rel")"
 printf '{"line":3}\n' >>"$wt/$transcript_rel"
 run
+keep_run "a live clone's conversation grew, one segment put" "verdict $(status .verdict)"
 seg="$(chain_last "$FEAT_CU")"
 claim "live transcript · an append packs no tree" test "$(packs)" -eq 0
 claim "live transcript · it puts one segment of its chain, and naught else" test "$(cat "$fixture/puts")" == "$FEAT_CU"
@@ -577,6 +591,7 @@ packs_reset
 printf '{"line":"rewritten"}\n' >"$wt/$transcript_rel"
 printf 'a new note\n' >"$wt/.agent/.actors/a/brain/note.md"
 run
+keep_run "a rewrite in place and a new file, each shipped whole" "verdict $(status .verdict)"
 claim "chain · a rewrite in place ships whole, never as a tail" \
   test "$(tar -xzOf "$(chain_last "$FEAT_CU")" "whole/$actor_rel")" == '{"line":"rewritten"}'
 claim "chain · a new file ships whole" test "$(tar -xzOf "$(chain_last "$FEAT_CU")" whole/a/brain/note.md)" == 'a new note'
@@ -585,6 +600,7 @@ packs_reset
 rm -f "$wt/.agent/.actors/a/brain/note.md"
 printf '{"line":"after the rewrite"}\n' >>"$wt/$transcript_rel"
 run
+keep_run "a delete, and an append after a rewrite" "verdict $(status .verdict)"
 claim "chain · a delete is named in its segment" test "$(seg_meta "$(chain_last "$FEAT_CU")" | jq -c '.deletes')" == '["a/brain/note.md"]'
 claim "chain · an append after a rewrite ships as a tail of the rewrite" \
   test "$(seg_meta "$(chain_last "$FEAT_CU")" | jq -c --arg p "$actor_rel" '.tails[$p]')" == "$(printf '{"line":"rewritten"}\n' | wc -c)"
@@ -596,6 +612,7 @@ claim "chain · one base and a segment per pass that moved it" test "$feat_segs_
 packs_reset
 printf '{"repo":2}\n' >"$clone/$tracked_actor_rel"
 run
+keep_run "an edit to a tracked path under the chain dir" "verdict $(status .verdict)"
 claim "tracked · an edit to a tracked path under the chain dir re-puts its tree" grep -qx "user=$ME/org=acme/repo=widget/tree=widget" "$fixture/puts"
 claim "tracked · the tree unit carries it" test "$(tar -xzOf "$(key_of tree=widget)" "$tracked_actor_rel")" == '{"repo":2}'
 claim "tracked · its chain puts naught for it" bash -c '! grep -qx "$1" "$2"' _ "$WIDGET_CU" "$fixture/puts"
@@ -644,8 +661,10 @@ BUCKET="$fixture/bucket"
 len_landed="$(stat -c %s "$wt/$transcript_rel")"
 printf '{"line":"a lost put"}\n' >>"$wt/$transcript_rel"
 packs_reset; STUB_PUT_LIMIT=0; run; STUB_PUT_LIMIT=-1
+keep_run "a chain put the bucket refused, no mark moved" "verdict $(status .verdict)"
 claim "failed put · the pass reads failed" test "$(status .verdict)" == failed
 packs_reset; run
+keep_run "the next pass ships the lost tail again" "verdict $(status .verdict)"
 claim "failed put · the next pass ships the tail again, from the length the landed segment saw" \
   test "$(seg_meta "$(chain_last "$FEAT_CU")" | jq -c --arg p "$actor_rel" '.tails[$p]')" == "$len_landed"
 claim "failed put · that tail is the lost append, whole" \
@@ -660,12 +679,14 @@ rot_label() { grep -q "$1" "$fixture/run.out" || { sed 's/^/      │ /' "$fixtu
 rot_from cap
 GROVE_BACKUP_CHAIN_SEGS_MAX=2
 packs_reset; run
+keep_run "a chain at its segment cap lays a fresh base" "verdict $(status .verdict)"
 claim "rotate · a chain at its segment cap lays a fresh base, quiet or not" rot_label 'base · it has 2 segments'
 GROVE_BACKUP_CHAIN_SEGS_MAX=24
 rot_from outweigh
 feat_mark="$(grove_backup_chain_mark_base "$FEAT_CU").json"
 jq '.base_bytes = 0' "$feat_mark" >"$feat_mark.tmp" && mv -f "$feat_mark.tmp" "$feat_mark"
 packs_reset; run
+keep_run "a chain whose segments outweigh its base lays a fresh base" "verdict $(status .verdict)"
 claim "rotate · a chain whose segments outweigh its base lays a fresh base" rot_label 'base · its segments outweigh its base'
 BUCKET="$fixture/bucket"; STATE="$fixture/state"
 EDIT_DURING_PACK="$spike/new.txt"
@@ -691,11 +712,15 @@ BUCKET="$fixture/bucket.cut"; STATE="$fixture/state.cut"; mkdir -p "$BUCKET" "$S
 packs_reset
 STUB_PUT_LIMIT=2
 run
+keep_run "a pass cut short, two subjects landed" "verdict failed"
 claim "cut · the cut pass fails, named" test "$(status .verdict)" == failed
+claim "cut · the tally adds up: failed + put + skipped is the subjects the pass named" \
+  bash -c 'read -r f t p s < <(sed -nE "s/.*FAILED · ([0-9]+) of ([0-9]+) subjects did not land.* · ([0-9]+) put · ([0-9]+) skipped.*/\1 \2 \3 \4/p" "$1" | head -n1); [[ -n "${t:-}" ]] && (( f + p + s == t ))' _ "$fixture/run.out"
 sort "$fixture/puts" >"$fixture/landed.first"
 STUB_PUT_LIMIT=-1
 packs_reset
 run
+keep_run "the next pass resumes at the stalest" "verdict ok"
 sort "$fixture/puts" >"$fixture/landed.second"
 # a unit never landed: its own object (a tree's unit, or ~/.claude's chain) is absent from the cut pass's puts
 grove_backup_units_walk | awk -F'\t' '$1 != "gap" { print $4 }' | sort >"$fixture/walked"
@@ -738,6 +763,225 @@ claim "first pass · an empty prefix needs no adopt" empty_prefix_is_ours
 BUCKET="$fixture/bucket"; STATE="$fixture/state"
 
 ######################################################################
+# the bound — every write inside it; the old lane copied in, and read while it lasts [i008–i013]
+######################################################################
+shows() { grep -qF "$2" "$1" || { sed 's/^/      │ /' "$1" >&2; return 1; }; }
+lacks_text() { ! grep -qF "$2" "$1" || { sed 's/^/      │ /' "$1" >&2; return 1; }; }
+claim "bound · every object a pass wrote sits under grove=grove-1/bound=inside/" \
+  test -z "$(find "$fixture/bucket" -name '*.tar.gz' ! -path "$fixture/bucket/grove=grove-1/bound=inside/*")"
+
+# .what = a copy of the bucket and the agent's dir, settled by one pass, then each snapshot
+#   moved back to the old lane, as a box that landed passes before the release left it
+bound_from_old() {
+  local f rel
+  rot_from "$1"
+  run
+  while IFS= read -r f; do
+    rel="${f#"$BUCKET/grove=grove-1/bound=inside/"}"
+    mkdir -p "$(dirname "$BUCKET/grove=grove-1/$rel")"
+    mv "$f" "$BUCKET/grove=grove-1/$rel" && mv "$f.sha" "$BUCKET/grove=grove-1/$rel.sha"
+  done < <(find "$BUCKET/grove=grove-1/bound=inside" -name '*.tar.gz')
+  rm -rf "$BUCKET/grove=grove-1/bound=inside"
+  old_n="$(find "$BUCKET/grove=grove-1" -name '*.tar.gz' | wc -l)"
+  : >"$fixture/copies"
+  packs_reset
+}
+# .what = does each snapshot in the bound match its old-lane original, bytes and sha?
+twins_match() {
+  local f old n=0
+  while IFS= read -r f; do
+    old="$BUCKET/grove=grove-1/${f#"$BUCKET/grove=grove-1/bound=inside/"}"
+    cmp -s "$f" "$old" && cmp -s "$f.sha" "$old.sha" || { echo "      │ no original for ${f#"$BUCKET/"}" >&2; return 1; }
+    n=$((n + 1))
+  done < <(find "$BUCKET/grove=grove-1/bound=inside" -name '*.tar.gz')
+  [[ "$n" -gt 0 ]]
+}
+# .what = how many snapshots the bound has
+twin_n() { find "$BUCKET/grove=grove-1/bound=inside" -name '*.tar.gz' | wc -l; }
+old_left() { find "$BUCKET/grove=grove-1" -path "$BUCKET/grove=grove-1/user=*" -name '*.tar.gz' | wc -l; }
+
+# the first pass after the release: each past snapshot copied in, and naught packed again
+bound_from_old move
+run
+keep_run "the first pass after the release, each past snapshot copied into the bound" "verdict $(status .verdict)"
+claim "move · the pass lands" test "$(status .verdict)" == ok
+# the fixture's old lane has 18 snapshots; the latest of each subject and chain are 15 [i016]
+move_n=15
+claim "move · the old lane has more than the move copies" test "$old_n" -gt "$move_n"
+claim "move · only the latest of each subject is copied, once" test "$(wc -l <"$fixture/copies")" -eq "$move_n"
+claim "move · the bound has those and no other" test "$(twin_n)" -eq "$move_n"
+claim "move · each twin keeps its day, its bytes, and its sha" twins_match
+claim "move · the old address is left in place, for infra's purge" test "$(old_left)" -eq "$old_n"
+claim "move · its line names the copies" shows "$fixture/run.out" "⏳ the move into bound=inside/: $move_n snapshots copied, 0 left"
+claim "move · a mark that named the old address still vouches: naught is packed" test "$(packs)" -eq 0
+claim "move · and naught is put" test "$(status .put)" -eq 0
+: >"$fixture/copies"; packs_reset
+run
+claim "move · a second pass copies none" test ! -s "$fixture/copies"
+claim "move · and names the move no more" lacks_text "$fixture/run.out" "the move into"
+
+# which snapshot is the latest: by the bucket's stamp, never the key text; a chain by its base
+tab="$(printf '\t')"
+s=grove=g/user=u/org=o/repo=r/tree=t
+printf '%s\n' \
+  "$s/date=2026-12-01.tar.gz${tab}2026-12-01T01:00:00Z${tab}STANDARD" \
+  "$s/date=2099-01-01.tar.gz${tab}2026-11-01T01:00:00Z${tab}STANDARD" \
+  "$s/actors/chain=2026-12-01T0100Z/seg=0000.tar.gz${tab}2026-12-01T01:00:00Z${tab}STANDARD" \
+  "$s/actors/chain=2026-12-01T0100Z/seg=0001.tar.gz${tab}2026-12-01T02:00:00Z${tab}STANDARD" \
+  "$s/actors/chain=2026-12-05T0100Z/seg=0001.tar.gz${tab}2026-12-05T01:00:00Z${tab}STANDARD" \
+  >"$fixture/todo.raw"
+grove_backup_move_todo "$fixture/todo.raw" | cut -f1 | sed "s|^$s/||" >"$fixture/todo.out"
+claim "latest · a tree ranks by the stamp the bucket put, not the date its key names" shows "$fixture/todo.out" "date=2026-12-01.tar.gz"
+claim "latest · a key dated ahead of its stamp is not the latest" lacks_text "$fixture/todo.out" "2099"
+claim "latest · a newer chain with no base is not the latest" lacks_text "$fixture/todo.out" "2026-12-05T0100Z"
+claim "latest · the chain whose base landed is copied whole" test "$(grep -c 'chain=2026-12-01T0100Z' "$fixture/todo.out")" -eq 2
+# a chain cut short in the bound: its rest is still owed; a bound chain with a later stamp owes none
+printf '%s\n' \
+  "$s/actors/chain=2026-12-01T0100Z/seg=0000.tar.gz${tab}2026-12-01T01:00:00Z${tab}STANDARD" \
+  "$s/actors/chain=2026-12-01T0100Z/seg=0001.tar.gz${tab}2026-12-01T02:00:00Z${tab}STANDARD" \
+  "grove=g/bound=inside/${s#grove=g/}/actors/chain=2026-12-01T0100Z/seg=0000.tar.gz${tab}2026-12-06T01:00:00Z${tab}STANDARD" \
+  >"$fixture/todo.raw"
+grove_backup_move_todo "$fixture/todo.raw" | cut -f1 | sed "s|^$s/||" >"$fixture/todo.out"
+claim "latest · a chain cut short in the bound owes its rest" test "$(cat "$fixture/todo.out")" == "actors/chain=2026-12-01T0100Z/seg=0001.tar.gz"
+printf '%s\n' \
+  "$s/actors/chain=2026-12-01T0100Z/seg=0000.tar.gz${tab}2026-12-01T01:00:00Z${tab}STANDARD" \
+  "grove=g/bound=inside/${s#grove=g/}/actors/chain=2026-12-05T0100Z/seg=0000.tar.gz${tab}2026-12-05T01:00:00Z${tab}STANDARD" \
+  >"$fixture/todo.raw"
+claim "latest · a bound chain with a later stamp owes naught" test -z "$(grove_backup_move_todo "$fixture/todo.raw")"
+# an archived latest: a copy cannot read it before a thaw, so the move leaves it, and fails naught [a005]
+printf '%s\n' \
+  "$s/date=2026-12-01.tar.gz${tab}2026-12-01T01:00:00Z${tab}DEEP_ARCHIVE" \
+  "$s/date=2026-11-01.tar.gz${tab}2026-11-01T01:00:00Z${tab}STANDARD" \
+  >"$fixture/todo.raw"
+: >"$fixture/copies"; : >"$fixture/todo.failures"
+grove_backup_move_into_bound "$fixture/todo.raw" "$fixture/todo.failures"; move_rc=$?
+claim "latest · an archived latest is left, never copied" test ! -s "$fixture/copies"
+claim "latest · the move with an archived latest lands" test "$move_rc" -eq 0
+claim "latest · an archived latest is counted, never silent [a005]" test "$GROVE_BACKUP_MOVE_AWAIT" -eq 1
+claim "latest · it is named in the failures as a thaw, with its subject" \
+  jq -e -s 'length == 1 and .[0].kind == "thaw" and (.[0].leaf | startswith("date=2026-12-01"))' "$fixture/todo.failures"
+grove_backup_move_line >"$fixture/thaw.line"
+claim "latest · the move line says it waits for a thaw" grep -q "a thaw is owed for 1 snapshot" "$fixture/thaw.line"
+claim "latest · and it claims no empty list" bash -c '! grep -q "0 left" "$1"' _ "$fixture/thaw.line"
+# the thaw wait, as the pass log prints it: its move line and the failure it names
+snap_run+=$'\n'"## an archived latest awaits a thaw (the move line, then its failure record)"$'\n'"$(cat "$fixture/thaw.line")"$'\n'"$(jq -c '{kind, leaf}' "$fixture/todo.failures")"$'\n'
+# a readable cold class is no thaw: it copies as any snapshot does
+mkdir -p "$BUCKET/$s"; printf 'cold' >"$BUCKET/$s/date=2026-12-02.tar.gz"; printf 'cold' >"$BUCKET/$s/date=2026-12-02.tar.gz.sha"
+printf '%s\n' "$s/date=2026-12-02.tar.gz${tab}2026-12-02T01:00:00Z${tab}STANDARD_IA" >"$fixture/todo.raw"
+: >"$fixture/copies"; : >"$fixture/todo.failures"
+grove_backup_move_into_bound "$fixture/todo.raw" "$fixture/todo.failures"
+claim "latest · a readable cold class awaits no thaw" test "$GROVE_BACKUP_MOVE_AWAIT" -eq 0
+claim "latest · and is copied, as any readable snapshot is" test "$(wc -l <"$fixture/copies")" -eq 1
+thaw_kinds=$(jq -r '.kind' "$fixture/todo.failures")
+claim "latest · and names no thaw in the failures" test "${thaw_kinds//thaw/}" == "$thaw_kinds"
+# a key in the bound that names no snapshot lists as no subject [i009]
+printf '%s\t%s\t%s\n' "grove=g/bound=inside/probe=run1/x" "2026-12-01T01:00:00Z" STANDARD | grove_backup_units_latest >"$fixture/probe.out"
+claim "latest · a probe key in the bound is no subject" test ! -s "$fixture/probe.out"
+# a write outside the bound is refused at the write, with the builder named [i008]
+GROVE_BACKUP_GROVE=g grove_backup_assert_in_bound "grove=g/user=camper/x/date=2026-12-01.tar.gz"; assert_rc=$?
+claim "write · a key outside the bound is refused at the write, rc 7 (never the rc 6 of an absent key)" test "$assert_rc" -eq 7
+GROVE_BACKUP_GROVE=g grove_backup_assert_in_bound "grove=another-grove/bound=inside/user=camper/x/date=2026-12-01.tar.gz"; assert_rc=$?
+assert_err=$GROVE_BACKUP_AWS_ERR; GROVE_BACKUP_AWS_ERR=
+claim "write · a key in another grove's bound is refused at the write too" test "$assert_rc" -eq 7
+claim "write · the refusal names the builder" test "${assert_err#*grove_backup_key}" != "$assert_err"
+
+# a move cut short: the pass fails, named; the next copies what is left, and only that
+bound_from_old cutmove
+STUB_COPY_LIMIT=2; run; STUB_COPY_LIMIT=-1
+keep_run "a move cut short, two snapshots copied" "verdict $(status .verdict)"
+claim "cut move · the pass fails" test "$(status .verdict)" == failed
+claim "cut move · its line names what is left" shows "$fixture/run.out" "✗ the move into bound=inside/: 2 of $move_n copied · $((move_n - 2)) not moved"
+: >"$fixture/copies"; run
+claim "cut move · the next pass lands" test "$(status .verdict)" == ok
+claim "cut move · it copies the rest, and only the rest" test "$(wc -l <"$fixture/copies")" -eq "$((move_n - 2))"
+claim "cut move · each twin is in the bound" twins_match
+claim "cut move · the bound has the latest, no more" test "$(twin_n)" -eq "$move_n"
+
+# a copy the grant refuses [a003]: named; the subject still restores from its old address [i010]
+bound_from_old refused
+STUB_COPY=3; run; STUB_COPY=0
+keep_run "a copy into the bound the grant refused" "verdict $(status .verdict)"
+claim "refused copy · the pass fails" test "$(status .verdict)" == failed
+claim "refused copy · the verb is named" shows "$fixture/run.out" "access denied: s3:CopyObject"
+mkdir -p "$fixture/oldlane_seat/$ME"
+( HOME="$fixture/oldlane_seat/$ME"; restore_main --from grove-1 --of acme/widget --tree widget --into "$fixture/aside/oldlane" ) >"$fixture/out.oldlane" 2>&1; rc=$?
+claim "refused copy · the subject restores from its old address" test "$rc" -eq 0
+claim "refused copy · the restore names the old address" shows "$fixture/out.oldlane" "🌙 from the old address"
+( get_main --from grove-1 ) >"$fixture/out.oldlane.get" 2>&1
+claim "refused copy · get --from names the old address" shows "$fixture/out.oldlane.get" "🌙 from the old address"
+
+# the grove's own seat cannot list its old address [a003]: a named ✗, never a ✓ that moved naught
+STUB_LIST_OLD=3; run; STUB_LIST_OLD=0
+keep_run "the grove's own seat cannot list its old address" "verdict $(status .verdict)"
+claim "old address unread · the pass reads failed" test "$(status .verdict)" = failed
+claim "old address unread · the cause names the old address" \
+  bash -c '[[ "$1" == *"could not list its old address"* ]]' _ "$(status .cause)"
+claim "old address unread · the fix names the grant infra owes" \
+  bash -c '[[ "$1" == *"owed by ahbode/infrastructure"* ]]' _ "$(status .fix)"
+
+# a peer that reads the bound alone [a007]: an empty bound refuses, named (e7)
+STUB_LIST_OLD=3
+( get_main --from grove-1 ) >"$fixture/out.peer.get" 2>&1; rc=$?
+claim "peer · get --from an empty bound refuses, exit 2" test "$rc" -eq 2
+claim "peer · and names the bound, never 'no backups'" shows "$fixture/out.peer.get" "grove=grove-1 has no subject under bound=inside/"
+( HOME="$fixture/oldlane_seat/$ME"; restore_main --from grove-1 --all ) >"$fixture/out.peer.restore" 2>&1; rc=$?
+claim "peer · a restore from an empty bound refuses, exit 2" test "$rc" -eq 2
+claim "peer · and names the bound" shows "$fixture/out.peer.restore" "grove=grove-1 has no subject under bound=inside/"
+# a partial bound: the restore lays what it sees, and names the edge (e13)
+solo_old="$(find "$BUCKET/grove=grove-1" -path '*/tree=solo/date=*' -name '*.tar.gz' | head -n 1)"
+solo_twin="$BUCKET/grove=grove-1/bound=inside/${solo_old#"$BUCKET/grove=grove-1/"}"
+mkdir -p "$(dirname "$solo_twin")" && cp "$solo_old" "$solo_twin" && cp "$solo_old.sha" "$solo_twin.sha"
+mkdir -p "$fixture/peer_seat/$ME"
+( HOME="$fixture/peer_seat/$ME"; restore_main --from grove-1 --all ) >"$fixture/out.peer.partial" 2>&1
+claim "peer · a partial bound names the edge it cannot see past" \
+  shows "$fixture/out.peer.partial" "🌙 this box reads grove-1's bound=inside/ alone"
+claim "peer · and lays the one subject it sees" shows "$fixture/out.peer.partial" "1 subject · 1 restored"
+# the same partial bound, listed: the list names the edge, never reads complete (e18)
+( get_main --from grove-1 ) >"$fixture/out.peer.list" 2>&1
+claim "peer · get --from a partial bound names the edge it cannot see past" \
+  shows "$fixture/out.peer.list" "🌙 this box reads grove-1's bound=inside/ alone"
+# a named subject the bound lacks: "no backup" names the edge too, never a bare absence (e7)
+( HOME="$fixture/peer_seat/$ME"; restore_main --from grove-1 --of acme/absent --tree zz ) >"$fixture/out.peer.named" 2>&1; rc=$?
+claim "peer · a named restore of a subject the bound lacks refuses, exit 2" test "$rc" -eq 2
+claim "peer · and names the edge it cannot see past" \
+  shows "$fixture/out.peer.named" "🌙 this box reads grove-1's bound=inside/ alone"
+STUB_LIST_OLD=0
+
+# a subject in BOTH lanes lands from the bounded copy (e4): the old lane's copy of it is made a
+#   different payload (another subject's), so a restore that reads the old lane lands the wrong one
+widget_old="$(find "$BUCKET/grove=grove-1" -path "$BUCKET/grove=grove-1/user=*" -path '*/tree=widget/date=*' -name '*.tar.gz' | head -n 1)"
+cp "$widget_old" "$solo_old" && cp "$widget_old.sha" "$solo_old.sha"
+mkdir -p "$fixture/both_seat/$ME"
+( HOME="$fixture/both_seat/$ME"; restore_main --from grove-1 --of acme/solo --tree solo --into "$fixture/aside/both" ) >"$fixture/out.both.restore" 2>&1; rc=$?
+claim "both lanes · the restore lands" test "$rc" -eq 0
+claim "both lanes · it reads the bounded copy, never the old address" lacks_text "$fixture/out.both.restore" "from the old address"
+claim "both lanes · and lays the bounded payload, the one with no origin" shows "$fixture/out.both.restore" "whole from its own snapshot (it has no origin)"
+( get_main --from grove-1 ) >"$fixture/out.both.get" 2>&1
+claim "both lanes · get --from marks no fallback on the subject the bound has" \
+  bash -c '! grep "tree=solo" "$1" | grep -q "from the old address"' _ "$fixture/out.both.get"
+claim "both lanes · and marks the fallback on a subject only the old lane has" \
+  bash -c 'grep "tree=widget " "$1" | grep -q "from the old address"' _ "$fixture/out.both.get"
+
+# a key in another bound is no subject: the pass, get, and the restore each pass it by [i009]
+rot_from intake
+any_tree="$(find "$BUCKET/grove=grove-1/bound=inside" -path '*/tree=solo/date=*' -name '*.tar.gz' | head -n 1)"
+intake_key="$BUCKET/grove=grove-1/bound=intake/user=$ME/org=acme/repo=intruder/tree=intruder/date=2026-01-01.tar.gz"
+mkdir -p "$(dirname "$intake_key")" && cp "$any_tree" "$intake_key" && cp "$any_tree.sha" "$intake_key.sha"
+: >"$fixture/copies"; packs_reset
+run
+claim "intake · the pass lands" test "$(status .verdict)" == ok
+claim "intake · it never copies an intake key" test ! -s "$fixture/copies"
+claim "intake · the pass counts no subject for it" test "$(status .units)" -eq "$units"
+( get_main --from grove-1 ) >"$fixture/out.intake.get" 2>&1
+claim "intake · get --from never lists it" lacks_text "$fixture/out.intake.get" "intruder"
+( get_main --list ) >"$fixture/out.intake.list" 2>&1
+claim "intake · get --list names no grove for it" lacks_text "$fixture/out.intake.list" "intake"
+mkdir -p "$fixture/intake_seat/$ME"
+( HOME="$fixture/intake_seat/$ME"; restore_main --from grove-1 --of acme/intruder --tree intruder --into "$fixture/aside/intruder" ) >"$fixture/out.intake.restore" 2>&1; rc=$?
+claim "intake · a restore of it finds no subject" test "$rc" -ne 0 -a ! -d "$fixture/aside/intruder"
+BUCKET="$fixture/bucket"; STATE="$fixture/state"
+
+######################################################################
 # the reach — its written order, its cause
 ######################################################################
 reach_cause() { run; status .cause; }
@@ -758,7 +1002,7 @@ keep_run "a pass whose put the bucket denied" "verdict $(status .verdict)"
 claim "reach · last_ok survives a failed run" test "$(status '.last_ok != null')" == true
 STUB_PUT=0
 HOME_ROOT="$fixture/empty"; mkdir -p "$HOME_ROOT/$ME"
-claim "reach · zero units is never ✓" test "$(reach_cause)" == "no units found under $fixture/empty/$ME"
+claim "reach · zero units is never ✓" test "$(reach_cause)" == "no subjects found under $fixture/empty/$ME"
 keep_status zero-units
 HOME_ROOT="$fixture/dead"
 # the disk is asked per unit, of its own bytes: a quiet unit stages naught, so a disk
@@ -789,7 +1033,7 @@ gx clone -q "$clone" "$seat/git/acme/_worktrees/widget" 2>/dev/null
 gx -C "$seat/git/acme/_worktrees/widget" commit -q --allow-empty -m 'unpushed in the twin'
 run
 claim "gap · a tree whose commits ride in no unit fails the pass" test "$(status .verdict)" == failed
-claim "gap · the cause names it" test "$(status .cause)" == "1 tree's commits ride in no unit"
+claim "gap · the cause names it" test "$(status .cause)" == "1 tree's commits ride in no subject"
 claim "gap · its failure names the dir and the fix" \
   bash -c '[[ "$1" == "user=$2/org=acme/orphan=widget walk "*"rename the dir" ]]' _ \
   "$(jq -r '.failures[] | "\(.unit) \(.kind) \(.why)"' "$STATE/status.json")" "$ME"
@@ -1035,6 +1279,7 @@ named() { grep -qF "$1" "$fixture/out" || { sed 's/^/      │ /' "$fixture/out"
 broke_from nochain
 find "$BUCKET" -type f -path "*/$FEAT/actors/*" -delete
 broke_restore nochain --of acme/widget --tree widget.feat-x
+snap_nochain="rc=$rc"$'\n'"$(cat "$fixture/out")"
 claim "no chain · a v3 tree whose chain is gone exits 1, never a quiet ✓" test "$rc" -eq 1
 claim "no chain · it is named" named 'its conversations rode in no chain'
 claim "no chain · the tree itself still lays whole" \
@@ -1050,6 +1295,7 @@ short_dir="$fixture/short.unpack"; mkdir -p "$short_dir"
 tar -xzf "$short_seg" -C "$short_dir" && printf '{' >"$short_dir/whole/$actor_rel" \
   && tar -czf "$short_seg" -C "$short_dir" $(ls -A "$short_dir")
 broke_restore short --of acme/widget --tree widget.feat-x
+snap_short="rc=$rc"$'\n'"$(cat "$fixture/out")"
 claim "tail short · a tail the chain laid short exits 1" test -n "$short_seg" -a "$rc" -eq 1
 claim "tail short · the file is named, with the length it expected" named "expects"
 claim "tail short · the short file stays as laid, never grown by a tail it does not fit" \
@@ -1063,8 +1309,9 @@ legacy_key="$(key_of home=.rhachet)"; legacy_key="${legacy_key/home=.rhachet/hom
 grove_backup_pack_home "$seat" "$seat/.claude" "$fixture/legacy.tar.gz" home \
   && cp "$fixture/legacy.tar.gz" "$legacy_key" && cp "$fixture/legacy.tar.gz.sha" "$legacy_key.sha"
 broke_restore legacy --home .claude
-claim "home no chain · a pre-upgrade ~/.claude unit lays its files" test -f "$fixture/legacy/$ME/.claude/projects/p/session.jsonl"
-claim "home no chain · it is named" named 'rode in no chain; laid only what a pre-upgrade unit carried'
+snap_legacy="rc=$rc"$'\n'"$(cat "$fixture/out")"
+claim "home no chain · a pre-upgrade ~/.claude snapshot lays its files" test -f "$fixture/legacy/$ME/.claude/projects/p/session.jsonl"
+claim "home no chain · it is named" named 'rode in no chain; laid only what a pre-upgrade snapshot carried'
 claim "home no chain · exit 1, never a quiet ✓" test "$rc" -eq 1
 BUCKET="$fixture/bucket"
 
@@ -1177,8 +1424,8 @@ seat_refusal() {
   claim "$label · exit $want" test "$rc" -eq "$want"
   claim "$label · names how to become the seat" grep -q 'become that seat and rerun (from ground: sudo -iu ' "$fixture/out"
 }
-seat_refusal "another seat · --all holds no unit of this seat"  2 --from grove-1 --all
-seat_refusal "another seat · a named unit of another seat"      2 --from grove-1 --of acme/widget --tree widget
+seat_refusal "another seat · --all has no subject of this seat"  2 --from grove-1 --all
+seat_refusal "another seat · a named subject of another seat"      2 --from grove-1 --of acme/widget --tree widget
 # the disk refusals name this box's own free MiB: each figure is masked, the shape snapped
 disk_snap() { sed -E 's/[0-9]+ MiB/<n> MiB/g' "$fixture/out"; }
 GROVE_BACKUP_DISK_FLOOR_KB=$((1024 * 1024 * 1024 * 1024))
@@ -1195,10 +1442,10 @@ grove_backup_disk_fits() {
   GROVE_BACKUP_DISK_FLOOR_KB=$((1024 * 1024 * 1024 * 1024)) grove_backup_disk_fits_real "$@"
 }
 restore --from grove-1 --of acme/widget --tree widget --into "$fixture/aside/nofit"; rc=$?
-snap_refusals+=$'\n'"## no room for this unit's own bytes"$'\n'"rc=$rc"$'\n'"$(disk_snap)"$'\n'
-claim "no room for one unit · the unit refuses, named with what it needs" \
-  grep -q 'no room to lay this unit: .* MiB free; this needs .* MiB' "$fixture/out"
-claim "no room for one unit · naught of it laid" test ! -e "$fixture/aside/nofit"
+snap_refusals+=$'\n'"## no room for this subject's own bytes"$'\n'"rc=$rc"$'\n'"$(disk_snap)"$'\n'
+claim "no room for one subject · the subject refuses, named with what it needs" \
+  grep -q 'no room to lay this subject: .* MiB free; this needs .* MiB' "$fixture/out"
+claim "no room for one subject · naught of it laid" test ! -e "$fixture/aside/nofit"
 eval "$(declare -f grove_backup_disk_fits_real | sed '1s/^grove_backup_disk_fits_real/grove_backup_disk_fits/')"
 STUB_CRED=4
 refusal "no credential to read the bucket"                     2 --from grove-1 --all
@@ -1246,12 +1493,20 @@ claim "get --list · a long grove name and a short one share one date column and
 #   its own, then its declared predecessor — and names who holds the rest
 printf 'grove-0\n' >"$fixture/etc/predecessor"
 STUB_PREFIXES=3; get --list; rc=$?; STUB_PREFIXES=0
-snap_get_list+=$'\n\n'"## a grant scoped per grove, with a declared predecessor"$'\n'"$(cat "$fixture/out")"
+snap_get_list+=$'\n\n'"## a grant scoped per grove, with a declared predecessor that never backed up (its old address readable, empty)"$'\n'"$(cat "$fixture/out")"
 claim "get --list · scoped · exit 0, its own grove and its predecessor alone" \
   bash -c '[[ "$1" -eq 0 ]] && grep -q "grove-1$" "$2" && grep -q "(none yet) *grove-0$" "$2"' _ "$rc" "$fixture/out"
 claim "get --list · scoped · names the admin tier for the fleet" out_has "the admin tier lists the fleet"
+# the same predecessor, its old lane out of this box's reach: an empty bound is no "none yet" [i013]
+STUB_PREFIXES=3; STUB_LIST_OLD=3; get --list; rc=$?; STUB_PREFIXES=0; STUB_LIST_OLD=0
+snap_get_list+=$'\n\n'"## a declared predecessor whose old address this box cannot read"$'\n'"$(cat "$fixture/out")"
+claim "get --list · scoped · an empty bound over an unread old address reads (no subject in bound), never (none yet)" \
+  bash -c '[[ "$1" -eq 0 ]] && grep -q "(no subject in bound) *grove-0$" "$2" && ! grep -q "(none yet) *grove-0$" "$2"' _ "$rc" "$fixture/out"
+claim "get --list · scoped · and names both branches under it, alive and gone" \
+  bash -c 'grep -q "if grove-0 is alive, wait for its next pass; if it is gone, ask ahbode/infrastructure" "$1"' _ "$fixture/out"
 printf 'Grove_0\n' >"$fixture/etc/predecessor"
 STUB_PREFIXES=3; get --list; rc=$?; STUB_PREFIXES=0
+snap_get_list+=$'\n\n'"## a declared predecessor that is no slug"$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"
 claim "get --list · scoped · a broken predecessor declaration is a fault, named" \
   bash -c '[[ "$1" -eq 2 ]] && grep -q "unreadable: .*predecessor" "$2"' _ "$rc" "$fixture/out"
 rm -f "$fixture/etc/predecessor"
@@ -1342,7 +1597,7 @@ surface "· status, the first run at work" 0
 claim "get · status, a first run at work · reads ⏳, never a ✗" \
   test "$(grep -c '⏳ the first run is at work' "$fixture/out")" -eq 1 -a "$(grep -c '✗' "$fixture/out")" -eq 0
 STUB_ACTIVE=0
-jq --arg t "$(date -u -d '-3 days' +%FT%TZ)" '.last_ok = $t' "$STATE/status.json.off" >"$STATE/status.json"
+jq --arg t "$(date -u -d '-3 days' +%FT%H:%MZ)" '.last_ok = $t' "$STATE/status.json.off" >"$STATE/status.json"
 surface "· status, the last ok run is old" 0
 claim "get · status, an old last ok · reads ✗ STALE · last ok … ago" out_has "✗ STALE · last ok 3d ago"
 claim "get · status, an old last ok · names the journal" out_has "journalctl -u grove-backup"
@@ -1353,7 +1608,7 @@ cp "$STATE/status.json" "$STATE/status.json.off"
 surface_kept grove-name "the grove name undeclared"
 claim "get · failed, no grove name · names the owed item" out_has "owed item 2"
 surface_kept zero-units "zero units"
-claim "get · failed, zero units · names it" out_has "no units found under"
+claim "get · failed, zero units · names it" out_has "no subjects found under"
 surface_kept rebuild "a rebuilt box that kept a dead grove's name"
 claim "get · failed, a rebuild · names the restore, then the adopt" \
   bash -c 'grep -q "grove.backup.restore --from grove-1 --all" "$1" && grep -q "grove-backup --adopt" "$1"' _ "$fixture/out"
@@ -1365,8 +1620,13 @@ mv "$STATE/status.json.off" "$STATE/status.json"
 # a box whose grove name is not yet declared: the header says so, never a blank or a guess
 mv "$fixture/etc/name" "$fixture/etc/name.off"
 surface "· status, the grove name undeclared" 0
-claim "get · status, no grove name · the header reads undeclared" out_has "grove: （undeclared）"
+claim "get · status, no grove name · the header reads undeclared" out_has "grove: (undeclared)"
 mv "$fixture/etc/name.off" "$fixture/etc/name"
+# a name file that is present but has no valid slug: the header names the file, never "undeclared"
+mv "$fixture/etc/name" "$fixture/etc/name.off"; printf 'Grove_0\n' >"$fixture/etc/name"
+surface "· status, a grove name that is no slug" 0
+claim "get · status, a malformed grove name · the header reads unreadable, with the file" out_has "grove: (unreadable: "
+rm -f "$fixture/etc/name"; mv "$fixture/etc/name.off" "$fixture/etc/name"
 surface "--help"                         0 --help
 surface "· a --from that is no slug"     2 --from 'grove 1'
 surface "· an unknown argument"          2 --bogus
@@ -1461,10 +1721,26 @@ play_snap_verify dir="$snapdir" name=restore.another-head   actual="$(mask <<<"$
 play_snap_verify dir="$snapdir" name=restore.into           actual="$(mask <<<"$snap_into")"         || failed=1
 play_snap_verify dir="$snapdir" name=restore.graft-dirty    actual="$(mask <<<"$snap_dirty")"        || failed=1
 play_snap_verify dir="$snapdir" name=restore.chain-gap      actual="$(mask <<<"$snap_gap")"          || failed=1
+play_snap_verify dir="$snapdir" name=restore.no-chain       actual="$(mask <<<"$snap_nochain")"      || failed=1
+play_snap_verify dir="$snapdir" name=restore.tail-short     actual="$(mask <<<"$snap_short")"        || failed=1
+play_snap_verify dir="$snapdir" name=restore.home-no-chain  actual="$(mask <<<"$snap_legacy")"       || failed=1
 # status.json is the seam infra reads: its shape is pinned, so a renamed field reddens here first
 snap_status_shape="## ok"$'\n'"$(jq -S . "$fixture/kept.ok.json")"$'\n\n'"## failed, one unit"$'\n'"$(jq -S . "$fixture/kept.disk-unit.json")"
 play_snap_verify dir="$snapdir" name=status.shape           actual="$(mask <<<"$snap_status_shape")"  || failed=1
 play_snap_verify dir="$snapdir" name=run.passes             actual="$(mask <<<"$snap_run")"           || failed=1
+# what a peer and a restore meet at the edge of the bound: a list and a restore over an empty
+#   bound, a partial bound, a named subject the bound lacks, a key of another bound, and the
+#   old address as the fallback
+snap_peer=""
+for pair in "the old address, listed:out.oldlane.get" "a restore from the old address:out.oldlane" \
+            "a list over an empty bound:out.peer.get" "a restore over an empty bound:out.peer.restore" \
+            "a restore over a partial bound:out.peer.partial" "a list over a partial bound:out.peer.list" \
+            "a named restore of a subject the bound lacks:out.peer.named" \
+            "a restore of a subject in both lanes:out.both.restore" "a list over a subject in both lanes:out.both.get" \
+            "a list that meets a key of another bound:out.intake.get" "a restore of a key of another bound:out.intake.restore"; do
+  snap_peer+="## ${pair%%:out.*}"$'\n'"$(cat "$fixture/out.${pair#*:out.}")"$'\n\n'
+done
+play_snap_verify dir="$snapdir" name=peer.bound             actual="$(mask <<<"$snap_peer")"          || failed=1
 
 [[ "$failed" -ne 0 ]] && exit 1
 echo "🌲 all claims held ✔"
