@@ -31,18 +31,22 @@ get_help() {
   echo "usage:"
   echo "  rhx grove.backup.get                          this box's last run, as one line"
   echo "  rhx grove.backup.get --list                   every grove the bucket holds, latest backup each"
-  echo "  rhx grove.backup.get --from <grove> --list    every unit that grove left, with date and class"
+  echo "  rhx grove.backup.get --from <grove> --list    every subject that grove left, with date and class"
   echo ""
   echo "options:"
   echo "  --list            list, rather than read this box's status"
-  echo "  --from <grove>    the grove whose units to list (implies --list)"
+  echo "  --from <grove>    the grove whose subjects to list (implies --list)"
+  echo ""
+  echo "in a --list, a grove's date reads:"
+  echo "  (none yet)               the grove has not backed up"
+  echo "  (no subject in bound)    its bound is empty, and its old address is out of this box's reach: its snapshots may wait there"
   echo ""
   echo "exit:"
   echo "  0  the read completed — a ✗ FAILED or ✗ STALE status included: the verdict is the line, not the exit"
   echo "  1  the bucket gave no answer; a retry may cure it"
   echo "  2  a constraint: bad args, a credential or grant, no such grove"
   echo ""
-  echo "to restore a unit:  rhx grove.backup.restore --help"
+  echo "to restore a subject:  rhx grove.backup.restore --help"
   echo "on a grove, run each from this repo's checkout: cd ~/git/more/dev-env-setup"
 }
 
@@ -55,6 +59,22 @@ source "$GET_ROOT/src/grove.provision/5.devtools/5.27.backup/grove.backup.operat
   echo "💥 MalfunctionError: could not load grove.backup.operations.sh under $GET_ROOT" >&2; exit 1; }
 
 ######################################################################
+# .what = the last run as one line, from a status file: when, and the subjects put, skipped, failed
+# .why a pass refused before its subjects (a denied grant) reaches none of them: the counts add up
+#   only with that remainder named, else `✗ FAILED` sits over `0 failed`. a failure that is no
+#   subject lifts the parts past the subjects: the excess is named, so the line reads as subjects
+#   plus that excess, never as counts that disagree
+# usage: get_last_run_line <status file>
+######################################################################
+get_last_run_line() {
+  jq -r '
+    ((.units // 0) - (.put // 0) - (.skipped // 0) - (.failed // 0)) as $unreached
+    | "\(.at) · \(.units) subjects · \(.put) put · \(.skipped) skipped · \(.failed) failed"
+      + (if $unreached > 0 then " · \($unreached) not reached" else "" end)
+      + (if $unreached < 0 then " · \(-$unreached) of the failed is no subject" else "" end)' "$1"
+}
+
+######################################################################
 # .what = this box's status — the same line the verify and infra's stats print
 ######################################################################
 get_status() {
@@ -62,7 +82,10 @@ get_status() {
   echo "🐢 lets read the backup..."
   echo ""
   echo "🗄️ grove.backup.get"
-  grove="$(grove_backup_decl_read "$(grove_backup_name_file)" "$GROVE_BACKUP_SLUG_PATTERN")" || grove="（undeclared）"
+  # rc 1 = no declaration; rc 2 = a declaration is on the box and cannot be read — two causes, two words
+  grove="$(grove_backup_decl_read "$(grove_backup_name_file)" "$GROVE_BACKUP_SLUG_PATTERN")" || {
+    [[ $? -eq 2 ]] && grove="(unreadable: $(grove_backup_name_file))" || grove="(undeclared)"
+  }
   echo "   ├─ grove: $grove"
 
   status="$(grove_backup_status_file)"
@@ -88,13 +111,7 @@ get_status() {
   echo "   ├─ backup: $line"
   # a pass refused before its units (a denied grant) reaches none of them: the counts add up
   #   only with that remainder named, else `✗ FAILED` sits over `0 failed`
-  echo "   │  └─ last run: $(jq -r '
-    ((.units // 0) - (.put // 0) - (.skipped // 0) - (.failed // 0)) as $unreached
-    | "\(.at) · \(.units) units · \(.put) put · \(.skipped) skipped · \(.failed) failed"
-      + (if $unreached > 0 then " · \($unreached) not reached" else "" end)
-      # a failure that is no unit (the gap) lifts the parts past the units: name the excess,
-      #   so the line reads as units plus that excess, never as counts that disagree
-      + (if $unreached < 0 then " · \(-$unreached) of the failed is no unit" else "" end)' "$status")"
+  echo "   │  └─ last run: $(get_last_run_line "$status")"
   fix="$(jq -r '.fix // empty' "$status")"
   failures="$(jq -r '.failures[]? | "\(.unit): \(.why)"' "$status")"
   # a ✓ line needs no why; a ✗ line with no stored cause (a STALE one) still names the journal
@@ -104,6 +121,12 @@ get_status() {
   fi
   echo "   ├─ last ok: $(jq -r '.last_ok // "never"' "$status")"
   echo "   └─ why"
+  # a fix that already names the journal read closes the tree; a footer would name it twice
+  if [[ "$fix" == *"journalctl -u grove-backup"* ]]; then
+    [[ -n "$failures" ]] && while IFS= read -r f; do echo "      ├─ $f"; done <<<"$failures"
+    echo "      └─ $fix"
+    return 0
+  fi
   [[ -n "$fix" ]] && echo "      ├─ $fix"
   [[ -n "$failures" ]] && while IFS= read -r f; do echo "      ├─ $f"; done <<<"$failures"
   echo "      └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50"
@@ -148,9 +171,12 @@ print_groves() {
   [[ "$rc" -eq 0 ]] || fail_list "$rc"
 
   while IFS= read -r g; do
-    grove_backup_s3_list "grove=$g/" "$GET_TMP/keys"; rc=$?
+    grove_backup_s3_list_grove "$g" "$GET_TMP/keys"; rc=$?
     [[ "$rc" -eq 0 ]] || fail_list "$rc"
     lm="$(grove_backup_latest_object_time "$GET_TMP/keys")"
+    # a bound with naught in it, where the old lane is out of this box's reach, is no "none
+    #   yet": its snapshots may wait at the old address [i013]
+    [[ -z "$lm" && "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]] && lm="(no subject in bound)"
     names+=("$g"); dates+=("${lm:-(none yet)}")
   done < <(grove_backup_groves_of_prefixes <"$GET_TMP/prefixes")
 
@@ -160,9 +186,15 @@ print_groves() {
     names+=("$own"); dates+=("(none yet)")
   fi
 
-  # .why the date leads: its width is fixed (a stamp, or `(none yet)` padded to one), so every
-  #   date and every name share a column, and no long name widens another row
-  for i in "${!names[@]}"; do printf '   ├─ %-17s %s\n' "${dates[$i]}" "${names[$i]}"; done
+  # .why the date leads: its width is fixed (a stamp, `(none yet)`, or `(no subject in bound)`,
+  #   each padded to the widest, 21), so every date and every name share a column, and no long
+  #   name widens another line
+  for i in "${!names[@]}"; do
+    printf '   ├─ %-21s %s\n' "${dates[$i]}" "${names[$i]}"
+    # an empty bound over an unread old address names both branches, alive and gone [e17]
+    [[ "${dates[$i]}" == "(no subject in bound)" ]] \
+      && echo "   │  └─ ${own:-this box} reads ${names[$i]}'s bound=inside/ alone; if ${names[$i]} is alive, wait for its next pass; if it is gone, ask ahbode/infrastructure to move its snapshots under bound=inside/"
+  done
   [[ -z "$scoped" ]] && { echo "   └─ $(grove_backup_plural "${#names[@]}" grove)"; return 0; }
   echo "   ├─ $(grove_backup_plural "${#names[@]}" grove) in this box's reach"
   echo "   └─ the grant reaches this grove and its declared predecessor alone; the admin tier lists the fleet"
@@ -197,8 +229,17 @@ units_seats() { cut -f1 "$GET_TMP/units" | uniq; }
 print_units() {
   local from="$1" rc total=0 u i j trunk glyph unit key class
   local -a users rows
-  grove_backup_s3_list "grove=$from/" "$GET_TMP/keys"; rc=$?
+  grove_backup_s3_list_grove "$from" "$GET_TMP/keys"; rc=$?
   [[ "$rc" -eq 0 ]] || fail_list "$rc"
+
+  # an empty bound, its old lane out of this box's reach: name the edge, never "no backups" [i013]
+  if [[ ! -s "$GET_TMP/keys" && "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]]; then
+    echo "✋ ConstraintError: grove=$from has no subject under $GROVE_BACKUP_BOUND_INSIDE/" >&2
+    echo "   ├─ this box reads $from's $GROVE_BACKUP_BOUND_INSIDE/ alone [a007]; $from has not run a pass since the release" >&2
+    echo "   ├─ if $from is alive: wait for its next pass (every 3 hours), then rerun" >&2
+    echo "   └─ if $from is gone: its snapshots sit at the old address, which only $from's own seat or the admin tier can read; ask ahbode/infrastructure to move them under $GROVE_BACKUP_BOUND_INSIDE/" >&2
+    exit 2
+  fi
 
   if [[ ! -s "$GET_TMP/keys" ]]; then
     echo "✋ ConstraintError: no backups under grove=$from" >&2
@@ -218,8 +259,11 @@ print_units() {
       continue
     fi
     # a tree lists once, its chain beside it: the conversations ride apart, yet lay with it
-    printf '%s\t%s\t%s%s\t%s\t%s\n' "$(grove_backup_unit_field "$unit" user)" "$(grove_backup_unit_rank "$unit")" \
-      "$(grove_backup_unit_without_seat "$unit")" "$(chain_beside "$unit")" "$(grove_backup_key_day "$key")" "$class"
+    # a snapshot read from the old lane is marked: the move has not yet copied it [i010]
+    printf '%s\t%s\t%s%s%s\t%s\t%s\n' "$(grove_backup_unit_field "$unit" user)" "$(grove_backup_unit_rank "$unit")" \
+      "$(grove_backup_unit_without_seat "$unit")" "$(chain_beside "$unit")" \
+      "$(grove_backup_key_is_in_bound "$key" || printf ' · 🌙 from the old address, not yet copied into %s/' "$GROVE_BACKUP_BOUND_INSIDE")" \
+      "$(grove_backup_key_day "$key")" "$class"
   done | sort -t$'\t' -k1,1 -k2,2 -k3,3 >"$GET_TMP/units"
 
   echo "🐢 lets see what $from left..."
@@ -239,14 +283,20 @@ print_units() {
     done
     total=$(( total + ${#rows[@]} ))
   done
-  echo "   └─ $total units"
+  if [[ "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]]; then
+    # a peer reads the bound alone: a list that reads complete would be the quiet read [i013]
+    echo "   ├─ $(grove_backup_plural "$total" subject)"
+    echo "   └─ 🌙 this box reads $from's $GROVE_BACKUP_BOUND_INSIDE/ alone; a snapshot $from never copied is out of reach, and only $from's own seat or the admin tier can see whether one exists"
+  else
+    echo "   └─ $(grove_backup_plural "$total" subject)"
+  fi
   echo ""
   echo "🥥 restore, as the row's seat, from this repo's checkout (cd ~/git/more/dev-env-setup)"
   echo "   ├─ org=<o>/repo=<r>/tree=<t>       rhx grove.backup.restore --from $from --of <o>/<r> --tree <t>"
   echo "   ├─ org=<o>/orphan=<d>              rhx grove.backup.restore --from $from --orphan <o>/<d>"
   echo "   ├─ org=<o>/repo=<r>/setaside=<s>   rhx grove.backup.restore --from $from --of <o>/<r> --setaside <s>"
   echo "   ├─ home=<h>                        rhx grove.backup.restore --from $from --home <h>"
-  echo "   └─ every unit of the seat          rhx grove.backup.restore --from $from --all"
+  echo "   └─ every subject of the seat       rhx grove.backup.restore --from $from --all"
 }
 
 ######################################################################

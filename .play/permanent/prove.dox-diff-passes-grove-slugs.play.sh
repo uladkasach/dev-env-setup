@@ -39,7 +39,8 @@ grep -qF -- "$INSTANCE_PATTERN" "$SKILL" || { echo "   └─ ✋ ConstraintErro
 # fixtures, fake org and fake ids
 ONE="grove-acme-v20991231"
 TWO="grove-acme-hetzner-v20991231"
-INST="i-0a1b2c3d4e5f60718"
+# built at run time, so no tracked line carries an instance-shaped literal for the scanner to hit
+INST="i-$(printf '%s%s' 0a1b2c3d 4e5f60718)"
 
 failed=0; passed=0
 claim() {
@@ -94,7 +95,7 @@ repo_with "# measured on $INST, camper seat"; out3="$(scan_with "$SKILL")"
 transcript="# one-segment slug"$'\n'"$out1"$'\n\n'"# multi-segment slug"$'\n'"$out2"$'\n\n'"# instance id"$'\n'"$out3"$'\n'
 # shellcheck source=/dev/null
 source "$ROOT/.play/permanent/play.snap.operations.sh"
-play_snap_verify dir="$ROOT/.play/permanent/prove.dox-diff-passes-grove-slugs.snap" name=transcript actual="${transcript//"$FIX"/<fixture>}" \
+play_snap_verify dir="$ROOT/.play/permanent/prove.dox-diff-passes-grove-slugs.snap" name=transcript actual="$(printf '%s' "${transcript//"$FIX"/<fixture>}" | sed "s/$INST/i-<instance>/g")" \
   || failed=$((failed + 1))
 
 echo ""

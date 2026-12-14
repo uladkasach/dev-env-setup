@@ -5,7 +5,7 @@
    • grove backup · ✓ <age> ago · 2 put · 5 skipped · next run in <age> ✔
 
 # verify (exit 1)
-   💥 MalfunctionError: grove backup · FAILED · 1 of 7 units did not land · <age> · last ok <age> ago
+   💥 MalfunctionError: grove backup · FAILED · 1 of 7 subjects did not land · <age> · last ok <age> ago
       ├─ free space on the disk
       ├─ user=c/org=a/repo=w/tree=w: disk · 3 MiB free
       └─ read the runs, as ground: sudo journalctl -u grove-backup --since -12h

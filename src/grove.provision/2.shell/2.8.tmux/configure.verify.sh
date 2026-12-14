@@ -208,18 +208,25 @@ grove_provision_2_8_tmux_configure_verify() {
 # .why its own function, so a play drives this arm alone over stub servers
 # exit: 0 = every live server answers the login shell, or no login shell is named · 1 = not
 grove_provision_2_8_tmux_verify_pane_shell() {
-  local login_shell sock have wrong=() noun
+  local login_shell sock have wrong=() noun asked=0 mute=0
   login_shell="$(grove_provision_2_8_tmux_login_shell)"
   [[ -n "$login_shell" ]] || return 0
   while IFS= read -r sock; do
     [[ -n "$sock" ]] || continue
-    # a socket with no server answers naught; that is no claim about a pane. a closed
-    # stdin keeps tmux off the loop's own socket list, and fails a prompt at once
-    have="$(timeout -k 2 10 tmux -L "$sock" show-options -gv default-shell </dev/null 2>/dev/null)" || continue
+    # a socket with no server answers naught; that is no claim about a pane, but it is counted:
+    # a probe that could not fire must never read as a pass. a closed stdin keeps tmux off the
+    # loop's own socket list, and fails a prompt at once
+    have="$(timeout -k 2 10 tmux -L "$sock" show-options -gv default-shell </dev/null 2>/dev/null)" || { mute=$((mute + 1)); continue; }
+    asked=$((asked + 1))
     [[ "$have" == "$login_shell" ]] || wrong+=("$sock=$have")
   done < <(grove_provision_2_8_tmux_live_sockets)
+  if [[ "${#wrong[@]}" -eq 0 && "$asked" -eq 0 ]]; then
+    echo "   🌙 no live tmux server answered ($mute mute), so no new pane was asked: unproven, not passed"
+    return 0
+  fi
   if [[ "${#wrong[@]}" -eq 0 ]]; then
     echo "   • a new pane in every live server execs the login shell ($login_shell) ✔"
+    [[ "$mute" -eq 0 ]] || echo "   🌙 $mute socket(s) did not answer, so no new pane of theirs was asked"
     return 0
   fi
   noun="live tmux servers open"; [[ "${#wrong[@]}" -eq 1 ]] && noun="live tmux server opens"

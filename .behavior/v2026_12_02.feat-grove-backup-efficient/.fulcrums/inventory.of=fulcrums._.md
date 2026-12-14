@@ -28,5 +28,6 @@
 | F24 | audit-surface polish and refactors follow the measure | clean | best-guess | 60% |
 | F25 | the last l3 round names follow-ups, not defects of this diff | clean | best-guess, awaits the human | 55% |
 | F26 | the gap tally and the live external contracts wait for the grove | clean | best-guess | 55% |
+| F27 | a grove slug is no dox, an instance id is | clean | decided by the human, recorded here | 85% |
 
 entries: `inventory.of=fulcrums.case=F<n>-<slug>.md`

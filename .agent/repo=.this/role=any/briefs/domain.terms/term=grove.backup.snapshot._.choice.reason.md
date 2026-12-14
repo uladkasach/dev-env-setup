@@ -20,17 +20,17 @@ rejected:
 
 | axis | values |
 |---|---|
-| unit kind | clone · worktree · orphan · setaside · home |
+| subject kind | clone · worktree · orphan · setaside · home |
 | place in time | newest · superseded |
 | retention class, once superseded | day · week · month |
 
-a snapshot is one cell of `unit × point in time`. every unit kind has snapshots; the newest is
+a snapshot is one cell of `subject × point in time`. every subject kind has snapshots; the newest is
 never in a retention class (invariant i001); a superseded one is in exactly one (i003).
 
 ### the narrative
 
 a tree changes at 09:00 monday and again at 18:00. the grove packs it twice: the 18:00 snapshot
-replaces the 09:00 one, since a unit keeps one snapshot per day. on wednesday it changes again;
+replaces the 09:00 one, since a subject keeps one snapshot per day. on wednesday it changes again;
 the new snapshot is the newest, and monday's is superseded. monday's is the last of its day, in
 the same week as wednesday's, so it is kept as a day snapshot for 14 days.
 

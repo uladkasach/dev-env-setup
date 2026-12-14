@@ -1,6 +1,6 @@
 
 ## the first pass, each unit put (exit 0)
-🌲 grove backup · grove=grove-1 · 8 units
+🌲 grove backup · grove=grove-1 · 8 subjects
    + user=<seat>/home=.claude · new chain <date>T<hhmm>Z · base · its first · <bytes>
    + user=<seat>/home=.rhachet · <bytes>
    + user=<seat>/org=acme/orphan=widget.dropped · <bytes>
@@ -14,11 +14,11 @@
 ✓ grove backup · 8 put · 0 skipped · <bytes>
 
 ## a quiet pass, naught changed (exit 0)
-🌲 grove backup · grove=grove-1 · 8 units
+🌲 grove backup · grove=grove-1 · 8 subjects
 ✓ grove backup · 0 put · 8 skipped · <bytes>
 
 ## the first pass under widened rules (exit 0)
-🌲 grove backup · grove=grove-1 · 8 units
+🌲 grove backup · grove=grove-1 · 8 subjects
    ⏳ the pack rules moved: each tree repacks once, and each conversation dir lays its base
    + user=<seat>/home=.claude · new chain <date>T<hhmm>Z · base · no chain this box vouches for · <bytes>
    + user=<seat>/org=acme/repo=solo/tree=solo · <bytes>
@@ -26,13 +26,138 @@
    + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · new chain <date>T<hhmm>Z · base · no chain this box vouches for · <bytes>
 ✓ grove backup · 4 put · 4 skipped · <bytes>
 
+## a live clone's conversation grew, one segment put (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · seg 0001 · <bytes>
+✓ grove backup · 1 put · 7 skipped · <bytes>
+
+## a rewrite in place and a new file, each shipped whole (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · seg 0002 · <bytes>
+✓ grove backup · 1 put · 7 skipped · <bytes>
+
+## a delete, and an append after a rewrite (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · seg 0003 · <bytes>
+✓ grove backup · 1 put · 7 skipped · <bytes>
+
+## an edit to a tracked path under the chain dir (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/org=acme/repo=widget/tree=widget · <bytes>
+✓ grove backup · 1 put · 7 skipped · <bytes>
+
+## a chain put the bucket refused, no mark moved (verdict failed)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   ↻ user=<seat>/home=.claude · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/home=.claude · the put failed: the stub cut the pass
+   ↻ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · the put failed: the stub cut the pass
+✗ grove backup · FAILED · 2 of 8 subjects did not land · 0 put · 6 skipped · <bytes>
+   └─ each is named in failures (rhx grove.backup.get); the run's full text, as ground: sudo journalctl -u grove-backup -n 50
+
+## the next pass ships the lost tail again (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/home=.claude · new chain <date>T<hhmm>Z · base · its segments outweigh its base · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · seg 0005 · <bytes>
+✓ grove backup · 2 put · 6 skipped · <bytes>
+
+## a chain at its segment cap lays a fresh base (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · new chain <date>T<hhmm>Z · base · it has 2 segments · <bytes>
+✓ grove backup · 1 put · 7 skipped · <bytes>
+
+## a chain whose segments outweigh its base lays a fresh base (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · new chain <date>T<hhmm>Z · base · its segments outweigh its base · <bytes>
+✓ grove backup · 1 put · 7 skipped · <bytes>
+
+## a pass cut short, two subjects landed (verdict failed)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/home=.claude · new chain <date>T<hhmm>Z · base · its first · <bytes>
+   + user=<seat>/home=.rhachet · <bytes>
+   ↻ user=<seat>/org=acme/orphan=widget.dropped · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/orphan=widget.dropped · the put failed: the stub cut the pass
+   ↻ user=<seat>/org=acme/repo=solo/tree=solo · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/repo=solo/tree=solo · the put failed: the stub cut the pass
+   ↻ user=<seat>/org=acme/repo=widget/setaside=widget.old.<sha> · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/repo=widget/setaside=widget.old.<sha> · the put failed: the stub cut the pass
+   ↻ user=<seat>/org=acme/repo=widget/tree=widget · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/repo=widget/tree=widget · the put failed: the stub cut the pass
+   ↻ user=<seat>/org=acme/repo=widget/tree=widget/actors · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/repo=widget/tree=widget/actors · the put failed: the stub cut the pass
+   ↻ user=<seat>/org=acme/repo=widget/tree=widget.feat-x · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/repo=widget/tree=widget.feat-x · the put failed: the stub cut the pass
+   ↻ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · the put failed: the stub cut the pass
+   ↻ user=<seat>/org=acme/repo=widget/tree=widget.spike · the put failed: the stub cut the pass · retry once
+   ✗ user=<seat>/org=acme/repo=widget/tree=widget.spike · the put failed: the stub cut the pass
+✗ grove backup · FAILED · 6 of 8 subjects did not land · 2 put · 0 skipped · <bytes>
+   └─ each is named in failures (rhx grove.backup.get); the run's full text, as ground: sudo journalctl -u grove-backup -n 50
+
+## the next pass resumes at the stalest (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   + user=<seat>/org=acme/orphan=widget.dropped · <bytes>
+   + user=<seat>/org=acme/repo=solo/tree=solo · <bytes>
+   + user=<seat>/org=acme/repo=widget/setaside=widget.old.<sha> · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget/actors · new chain <date>T<hhmm>Z · base · its first · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · new chain <date>T<hhmm>Z · base · its first · <bytes>
+   + user=<seat>/org=acme/repo=widget/tree=widget.spike · <bytes>
+✓ grove backup · 6 put · 2 skipped · <bytes>
+
+## the first pass after the release, each past snapshot copied into the bound (verdict ok)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   ⏳ the move into bound=inside/: 15 snapshots copied, 0 left · each keeps its day · no upload
+✓ grove backup · 0 put · 8 skipped · <bytes>
+
+## an archived latest awaits a thaw (the move line, then its failure record)
+   ✗ the move into bound=inside/: 0 copied · a thaw is owed for 1 snapshot: an admin thaws each, then the next pass copies it
+{"kind":"thaw","leaf":"date=<date>.tar.gz"}
+
+## a move cut short, two snapshots copied (verdict failed)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   ✗ the move into bound=inside/: 2 of 15 copied · 13 not moved
+      ├─ user=<seat>/org=acme/repo=solo/tree=solo · date=<date>.tar.gz · the copy failed: the stub cut the move
+      ├─ user=<seat>/org=acme/repo=widget/setaside=widget.old.<sha> · date=<date>.tar.gz · the copy failed: the stub cut the move
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget/actors · chain=<date>T<hhmm>Z/seg=0000.tar.gz · the copy failed: the stub cut the move
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · chain=<date>T<hhmm>Z/seg=0000.tar.gz · the copy failed: the stub cut the move
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · chain=<date>T<hhmm>Z/seg=0001.tar.gz · the copy failed: the stub cut the move
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · chain=<date>T<hhmm>Z/seg=0002.tar.gz · the copy failed: the stub cut the move
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · chain=<date>T<hhmm>Z/seg=0003.tar.gz · the copy failed: the stub cut the move
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget · date=<date>.tar.gz · the copy failed: the stub cut the move
+      ├─ … and 5 more, each in failures: rhx grove.backup.get
+      └─ each is copied again on the next pass; until then each restores from its old address [i010, i012]
+✗ grove backup · FAILED · 13 snapshots not moved · 0 put · 8 skipped · <bytes>
+   └─ the failures name each one; a refused copy is owed by ahbode/infrastructure [a003], an archived one needs an admin thaw [a005]
+
+## a copy into the bound the grant refused (verdict failed)
+🌲 grove backup · grove=grove-1 · 8 subjects
+   ✗ the move into bound=inside/: 0 of 15 copied · 15 refused
+      ├─ user=<seat>/home=.rhachet · date=<date>.tar.gz · access denied: s3:CopyObject
+      ├─ user=<seat>/org=acme/orphan=widget.dropped · date=<date>.tar.gz · access denied: s3:CopyObject
+      ├─ user=<seat>/org=acme/repo=solo/tree=solo · date=<date>.tar.gz · access denied: s3:CopyObject
+      ├─ user=<seat>/org=acme/repo=widget/setaside=widget.old.<sha> · date=<date>.tar.gz · access denied: s3:CopyObject
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget/actors · chain=<date>T<hhmm>Z/seg=0000.tar.gz · access denied: s3:CopyObject
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · chain=<date>T<hhmm>Z/seg=0000.tar.gz · access denied: s3:CopyObject
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · chain=<date>T<hhmm>Z/seg=0001.tar.gz · access denied: s3:CopyObject
+      ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · chain=<date>T<hhmm>Z/seg=0002.tar.gz · access denied: s3:CopyObject
+      ├─ … and 7 more, each in failures: rhx grove.backup.get
+      └─ the copy needs a read of the old address and a write into bound=inside/ under this grove's own seat [a003], owed by ahbode/infrastructure; until then each restores from its old address [i010]
+✗ grove backup · FAILED · 15 snapshots not moved · 0 put · 8 skipped · <bytes>
+   └─ the failures name each one; a refused copy is owed by ahbode/infrastructure [a003], an archived one needs an admin thaw [a005]
+
+## the grove's own seat cannot list its old address (verdict failed)
+✗ grove backup · FAILED · this grove's own seat could not list its old address (grove=grove-1/user=), so the move into bound=inside/ cannot run
+   └─ the grant to read the old address under this grove's own seat is owed by ahbode/infrastructure [a003]; ask for it, then the next pass moves
+
 ## a pass whose put the bucket denied (verdict failed)
-🌲 grove backup · grove=grove-1 · 8 units
+🌲 grove backup · grove=grove-1 · 8 subjects
 ✗ grove backup · FAILED · access denied: s3:PutObject
-   └─ the grant refused it. a box reaches its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+   └─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
 
 ## a failed pass, one unit with no room on the disk (exit 1)
-🌲 grove backup · grove=grove-1 · 8 units
+🌲 grove backup · grove=grove-1 · 8 subjects
    ✗ user=<seat>/org=acme/repo=widget/tree=widget.feat-x · disk · <n> MiB free; this needs <n> MiB and keeps <n> MiB free
-✗ grove backup · FAILED · 1 of 8 units did not land · 0 put · 7 skipped · <bytes>
+✗ grove backup · FAILED · 1 of 8 subjects did not land · 0 put · 7 skipped · <bytes>
    └─ free space on the disk that holds <fixture>/state, then: sudo systemctl start grove-backup.service

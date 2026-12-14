@@ -14,10 +14,13 @@
 #   2. `_brains_auth_node_via_access` maps that reply to `token_expired`, with the
 #      endpoint's own detail carried, and its severity is `constraint` (the caller's fix)
 #   3. the profile endpoint answers the same bearer with http 401
+#   4. the refresh endpoint refuses a refresh token no grant backs with a 4xx, and the mint
+#      classifies the refusal
 #
 # guarantee:
-#   - no account is read: HOME is a temp dir, and the bearer is a literal no grant holds
-#   - no token is minted or rotated: no refresh call is made
+#   - no account is read: HOME is a temp dir, and the bearer is a literal no grant backs
+#   - no token is minted or rotated: the refresh call carries a literal no grant backs, so the
+#     endpoint refuses it and rotates naught
 #   - declines (exit 2, named) where the endpoint is not reached (no network)
 ######################################################################
 
@@ -30,6 +33,7 @@ home="$(mktemp -d)" || { echo "💥 MalfunctionError: could not make a temp dir"
 trap 'rm -rf "$home"' EXIT
 export HOME="$home"
 BAD='sk-ant-oat01-no-grant-holds-this-literal'
+BAD_REFRESH='sk-ant-ort01-no-grant-holds-this-literal'
 
 failed=0
 fail() { echo "   💥 MalfunctionError: $1" >&2; failed=1; }
@@ -71,6 +75,27 @@ claim "usage · its severity is constraint: the caller's to fix" test "$(_brains
 resp="$(_brains_auth_profile_reply "$ua" "$BAD" </dev/null 2>/dev/null)"
 claim "profile · a bad bearer reads http 401" test "${resp##*$'\n'}" = 401
 
+######################################################################
+# 4. the refresh endpoint, with a refresh token that is not one
+######################################################################
+mint="$(_brains_auth_mint_access "$ua" "$BAD_REFRESH" </dev/null 2>/dev/null)"
+claim "refresh · a token no grant backs mints naught" test "$(jq -r '.ok' <<<"$mint" 2>/dev/null)" = false
+claim "refresh · the refusal is classified, rejected or rate limited" \
+  bash -c '[[ "$(jq -r ".error" <<<"$1" 2>/dev/null)" =~ ^refresh_(rejected|rate_limited)$ ]]' _ "$mint"
+claim "refresh · the reply carries the endpoint's http status, a 4xx" \
+  bash -c '[[ "$(jq -r ".code" <<<"$1" 2>/dev/null)" =~ ^4[0-9][0-9]$ ]]' _ "$mint"
+
+######################################################################
+# 5. the classified nodes, snapped live: the keys and the stable fields are read; the volatile
+#    words of the endpoint (its detail, a 400 against a 429) are masked
+######################################################################
+usage_node="$(jq -S '{keys: keys, error: .error, code: .code, detail: (if ((.detail // "") != "") then "<detail>" else "" end)}' <<<"$node" 2>&1)"
+mint_node="$(jq -S '{keys: keys, ok: .ok, error: (.error | if test("^refresh_(rejected|rate_limited)$") then "<refresh_rejected|refresh_rate_limited>" else . end), code: (.code | "\(.)" | if test("^4[0-9][0-9]$") then "<4xx>" else . end)}' <<<"$mint" 2>&1)"
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$HERE/.play/permanent/prove.brains-auth-endpoints-answer-live.snap" name=classified \
+  actual="## usage, a bad bearer"$'\n'"$usage_node"$'\n\n'"## refresh, a token no grant backs"$'\n'"$mint_node" || failed=1
+
 echo
 [[ "$failed" -eq 0 ]] || { echo "💥 prove.brains-auth-endpoints-answer-live — a claim missed" >&2; exit 1; }
-echo "🌲 all claims held ✔"
+echo "🌲 all claims passed ✔"

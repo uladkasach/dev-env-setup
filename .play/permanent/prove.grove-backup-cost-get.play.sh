@@ -86,6 +86,18 @@ read_cost "$fixture/last1.out" --last 1
 claim "--last 1 · lists one" has "$fixture/last1.out" "passes (the last 1 of 3 kept)"
 claim "--last 1 · drops the older passes" lacks "$fixture/last1.out" "2026-12-02T06:01Z"
 
+# a pass that put subjects, from an agent that kept no sizes: named as such, never "(no subject put)"
+cp "$REC/passes.jsonl" "$REC/passes.full"
+head -n 1 "$REC/passes.full" >"$REC/passes.jsonl"
+read_cost "$fixture/nosizes.out"
+claim "no sizes · a pass that put 3 never reads as one that put none" lacks "$fixture/nosizes.out" "(no subject put)"
+claim "no sizes · it names that its agent kept no sizes" has "$fixture/nosizes.out" "(this pass kept no per-subject sizes: its agent predates them; the next pass names them)"
+# a quiet pass, put 0: none to name, and it says so
+printf '%s\n' '{"began":"2026-12-02T15:00Z","at":"2026-12-02T15:01Z","secs":9,"verdict":"ok","put":0,"skipped":163,"bytes":0,"failed":0,"heaviest":[]}' >"$REC/passes.jsonl"
+read_cost "$fixture/quiet.out"
+claim "quiet · a pass that put none reads (no subject put)" has "$fixture/quiet.out" "(no subject put)"
+cp "$REC/passes.full" "$REC/passes.jsonl"
+
 # refusals
 read_cost "$fixture/bad-last.out" --last 0; rc=$?
 claim "--last 0 · exits 2" test "$rc" -eq 2
@@ -94,6 +106,13 @@ claim "--since with no --why · exits 2" test "$rc" -eq 2
 claim "--since with no --why · names the fix" has "$fixture/bad-since.out" "add --why, or drop --since"
 read_cost "$fixture/bad-arg.out" --bogus; rc=$?
 claim "an unknown arg · exits 2" test "$rc" -eq 2
+read_cost "$fixture/bad-why-since.out" --why --since not-a-time; rc=$?
+claim "--why --since a bad time · exits 2" test "$rc" -eq 2
+claim "--why --since a bad time · names the time and the fix" has "$fixture/bad-why-since.out" "--since 'not-a-time' is no time"
+read_cost "$fixture/bad-last-high.out" --last 65; rc=$?
+claim "--last past the passes kept · exits 2" test "$rc" -eq 2
+read_cost "$fixture/bad-last-word.out" --last abc; rc=$?
+claim "--last a word · exits 2" test "$rc" -eq 2
 
 # a seat with one clone: src moved a lot, the chain dir a little, docs not at all
 gx() { git -c user.name=t -c user.email=t@example.com -c init.defaultBranch=main "$@"; }
@@ -118,10 +137,11 @@ read_cost "$fixture/why-last.out" --why
 claim "--why · with no --since, it measures from the last pass's start" has "$fixture/why-last.out" "since: 2026-12-02T12:00Z"
 
 # the work output a traveler meets first, snapped: the pass list, the last-1 list, and the
-#   by-dir walk. the run's stamp and its own seat name are masked; every other byte is read
-mask() { sed -e "s/$stamp/<stamp>/g" -e "s/$ME/<seat>/g" -e "s#$fixture#<fixture>#g" "$1"; }
+#   by-dir walk. the run's stamp, its own seat name, and the walk's own time (0s or 1s, by the
+#   clock) are masked; every other byte is read
+mask() { sed -e "s/$stamp/<stamp>/g" -e "s/$ME/<seat>/g" -e "s#$fixture#<fixture>#g" -e 's/walked at idle priority in [0-9]*s/walked at idle priority in <secs>/' "$1"; }
 transcript=""
-for name in passes last1 why why-last; do
+for name in off untagged bad-arg passes last1 why why-last none why-none nosizes quiet bad-last bad-since bad-why-since bad-last-high bad-last-word; do
   transcript+="# $name"$'\n'"$(mask "$fixture/$name.out")"$'\n\n'
 done
 # shellcheck source=/dev/null

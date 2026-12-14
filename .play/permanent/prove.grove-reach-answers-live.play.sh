@@ -54,6 +54,8 @@ claim "tailnet · each peer's .DNSName is a string, .Online a boolean" \
   jqtrue '[.Peer[] | (.DNSName | type == "string") and (.Online | type == "boolean")] | all' "$scratch/status.json"
 claim "tailnet · .Tags, where present, is an array; .LastSeen, a string" \
   jqtrue '[.Peer[] | ((.Tags // []) | type == "array") and ((.LastSeen // "") | type == "string")] | all' "$scratch/status.json"
+claim "tailnet · .CurAddr and .Relay, where present, are strings (the path column reads both)" \
+  jqtrue '[.Peer[] | ((.CurAddr // "") | type == "string") and ((.Relay // "") | type == "string")] | all' "$scratch/status.json"
 
 ######################################################################
 # 2. the reader the drift and sync stand on
@@ -73,6 +75,13 @@ done <<<"$groves"
 [[ -n "$target" ]] \
   || decline "no registered hetzner grove is online on this tailnet" "wake one (rhx git.grove.wake <grove> --mode apply), then rerun"
 echo "   └─ subject: an online hetzner grove the forest registers"
+
+# the real `tailscale ping`, read through the skill: a drift in its output text breaks the rtt line
+out="$(timeout -k 5 60 bash "$SKILLS/network.tailnet.peers.get.sh" --match "$target" --ping </dev/null 2>&1)"; rc=$?
+claim "ping · the skill answers over the real tailnet, rc 0" test "$rc" -eq 0
+claim "ping · the peer reads a round trip: <n>ms via direct|relay <region>, or no pong in 15s" \
+  bash -c 'grep -qE "rtt ([0-9.]+m?s via (direct|relay [^ ]+)|no pong in 15s)" <<<"$1"' _ "$out"
+[[ "$rc" -eq 0 ]] || printf '%s\n' "$out" | sed 's/^/      │ /' >&2
 
 ######################################################################
 # 3. the platform read, over the real ssh

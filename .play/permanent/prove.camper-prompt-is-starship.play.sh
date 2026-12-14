@@ -39,6 +39,8 @@ if timeout -k 2 10 tmux list-sessions </dev/null >/dev/null 2>&1; then
   ts="$(timeout -k 2 10 tmux show-options -gv default-shell </dev/null 2>/dev/null)"
   [[ "$ts" == */zsh ]] && held "a new tmux pane execs zsh ($ts)" \
     || miss "a new tmux pane execs '$ts' — the tmux server predates the login shell"
+else
+  echo "   🌙 no tmux server runs on this seat, so the shell a new pane execs was not asked"
 fi
 
 # the binary, as an INTERACTIVE shell resolves it (a login shell's PATH, not this play's)

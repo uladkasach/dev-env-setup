@@ -51,7 +51,7 @@ echo "   ├─ disk: ${disk_pct} pct"
 
 # rhx resolves skills from a linked checkout, so the play runs from the one boot pushed
 checkout="$HOME/git/more/dev-env-setup"
-cd "$checkout" || { echo "   💥 MalfunctionError: no checkout at $checkout — boot pushes it there"; exit 1; }
+cd "$checkout" 2>/dev/null || { echo "   └─ 💥 MalfunctionError: no checkout at $checkout — boot pushes it there"; echo "      fix: rhx git.grove.push <grove> --from . --into git/more/dev-env-setup --mode apply"; exit 1; }
 
 grove="$(cat /etc/grove/name 2>/dev/null)"
 [[ -n "$grove" ]] || { echo "   💥 MalfunctionError: /etc/grove/name is empty — 5.27.backup declares it"; exit 1; }

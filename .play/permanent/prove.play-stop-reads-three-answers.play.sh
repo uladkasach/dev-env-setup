@@ -43,7 +43,13 @@ cat > "$stubs/pgrep" <<'STUB'
 #!/usr/bin/env bash
 [[ "$*" == *" -P "* || "$1" == -P ]] && exit 1
 [[ "$*" == *"-u "* ]] || { echo "stub: pgrep not scoped by -u" >&2; exit 3; }
-[[ -n "${STUB_ROOTS:-}" ]] && { printf '%s\n' $STUB_ROOTS; exit 0; }
+# a root answers only while its process lives, as the real pgrep does: the rescan after the stop must find none
+if [[ -n "${STUB_ROOTS:-}" ]]; then
+  live=""
+  for p in $STUB_ROOTS; do kill -0 "$p" 2>/dev/null && live="$live $p"; done
+  [[ -n "$live" ]] && { printf '%s\n' $live; exit 0; }
+  exit 1
+fi
 exit "${STUB_PGREP_RC:-1}"
 STUB
 chmod +x "$stubs/ssh" "$stubs/pgrep"

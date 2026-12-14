@@ -42,8 +42,8 @@
 ✋ ConstraintError: --from 'no-such-ref' is not @main, @this, or a ref
 
 # badname
-fatal: 'bad name' is not a valid branch name
 ✋ ConstraintError: 'bad name' is not a valid branch name
+   └─ fix: name it with letters, digits, - . _ / and no spaces (git check-ref-format --branch)
 
 # dirty
 ✋ ConstraintError: the tree holds unstaged edits to tracked files

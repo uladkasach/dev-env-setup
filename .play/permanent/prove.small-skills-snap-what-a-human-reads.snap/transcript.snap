@@ -273,6 +273,15 @@ rc=2
 rc=2
 ✋ ConstraintError: no reader at <home>/.bash_aliases.brains.auth.sh
 
+## reset.probe · a reader that fails to parse refuses
+rc=2
+<home>/.bash_aliases.brains.auth.sh: line 1: syntax error near unexpected token `then'
+<home>/.bash_aliases.brains.auth.sh: line 1: `if then fi ('
+✋ ConstraintError: <home>/.bash_aliases.brains.auth.sh defines no _brains_auth_reset_line
+   └─ the source of it said
+      ├─ <home>/.bash_aliases.brains.auth.sh: line 1: syntax error near unexpected token `then'
+      └─ <home>/.bash_aliases.brains.auth.sh: line 1: `if then fi ('
+
 ## grove.sync · --help
 rc=0
 git grove sync — register each new hetzner grove the tailnet holds; never deletes
@@ -465,7 +474,7 @@ rc=1
 
 🐚 git.commit.switch.await --within 1 --every 1
 💥 MalfunctionError: the global switch answered in an unknown shape
-gibberish
+   └─ it said: gibberish
 
 ## pnpm.patch · --help
 rc=0
@@ -499,14 +508,14 @@ rc=0
 grove.backup.cost.get — what the grove backup costs, and why
 
 usage:
-  rhx grove.backup.cost.get                           the recent passes, and the last pass's heaviest units
+  rhx grove.backup.cost.get                           the recent passes, and the last pass's heaviest subjects
   rhx grove.backup.cost.get --last <n>                the last <n> passes (default 8, at most 64)
   rhx grove.backup.cost.get --why                     the dirs that moved since the last pass began
   rhx grove.backup.cost.get --why --since <iso time>  the dirs that moved since that time
 
 options:
   --last <n>         how many passes to list
-  --why              walk each unit for the files that moved: slow, run at idle priority
+  --why              walk each subject for the files that moved: slow, run at idle priority
   --since <time>     with --why, the moment to measure from (default: the last pass's start)
 
 exit:
@@ -536,4 +545,122 @@ rc=2
 rc=2
 ✋ ConstraintError: unknown argument '--bogus'
    └─ see: rhx grove.backup.cost.get --help
+
+## branch.set · --help
+rc=0
+######################################################################
+# .what = point a branch at a fresh origin/main, and carry the STAGED
+#         changes onto it
+#
+# .why  = after a squash merge, the old branch still holds its pre-squash
+#         commits. a new branch cut from it inherits them, and
+#         `git.commit.set` then reads them as this branch's own work
+#         (it demands a `cont:` prefix for work that already shipped).
+#         the right base is origin/main, and the staged work must ride along
+#
+# usage:
+#   rhx git.branch.set --name vlad/fix-x                 # plan (default)
+#   rhx git.branch.set --name vlad/fix-x --mode apply    # apply
+#   rhx git.branch.set --name vlad/fix-y --from @this    # stack on this branch's HEAD
+#   --from: @main (default, a fresh origin/main) | @this (HEAD) | any ref
+#
+# guarantee:
+#   - carries the INDEX only; refuses if the tree holds unstaged edits to
+#     a tracked file (they would be left behind or clobbered)
+#   - a conflict on the carry is reported, never settled for you; the
+#     stash entry is kept, so no change is lost
+#   - plan mode fetches and reports; it moves no ref
+#   - exit 0 = done · 1 = malfunction · 2 = constraint
+######################################################################
+
+## tailnet.peers · --help
+rc=0
+🛰️ network.tailnet.peers.get — tailnet peers by short name, online state, path, last seen
+
+usage:
+  rhx network.tailnet.peers.get [--match <fragment>] [--ping]
+
+inputs:
+  --match  keep peers whose short name holds this fragment (default: all)
+  --ping   also measure the round trip to each online matched peer (3 pings, 15s cap)
+
+example:
+  rhx network.tailnet.peers.get --match hetzner --ping
+
+## tailnet.peers · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown arg: --bogus
+   fix: rhx network.tailnet.peers.get --help
+
+## tailnet.peers · each peer's path and status
+rc=0
+🛰️ network.tailnet.peers.get
+   ├─ grove-direct  online ✔ · direct  · tag:grove
+   ├─ grove-fresh  online ✔ · no path yet
+   ├─ grove-off  offline · last seen 2026-11-30T08:30  · tag:grove
+   └─ grove-relay  online ✔ · relay fra
+
+## tailnet.peers · --match keeps one peer
+rc=0
+🛰️ network.tailnet.peers.get --match relay
+   └─ grove-relay  online ✔ · relay fra
+
+## tailnet.peers · --match no peer reads none
+rc=0
+🛰️ network.tailnet.peers.get --match zzz
+   └─ no peer matched
+
+## tailnet.peers · a silent daemon is a malfunction
+rc=1
+💥 MalfunctionError: tailscaled did not answer in 10s
+   read why: systemctl status tailscaled
+
+## tailnet.peers · a box with no tailscale refuses
+rc=2
+✋ ConstraintError: tailscale is absent — this laptop sees no tailnet
+   fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply
+
+## dox.diff · --help
+rc=0
+# .what = audit what a commit would ADD to this public repo: every added line
+#         of the staged diff, plus each named message file, for address detail
+#         or a secret
+#
+# .why  = `dox.verify` sweeps the tracked set for account-shaped dox. a commit
+#         adds other classes too — a tailnet name, an auth key, a tailnet ip,
+#         a hostname. git keeps the blob after a redaction, so the only cheap
+#         moment is before the push, and a push publishes the diff and its message
+#
+# .the bar = obscurity is no security measure. access rules — acl policy, tags,
+#         groups, ssh and port rules — may live here in full, written against
+#         tags and groups. what stays out is ADDRESS DETAIL and SECRETS:
+#
+#   tailnet   a `*.ts.net` name
+#   key       a `tskey-…` auth key            (a SECRET: rotate, then redact)
+#   tailip    a 100.64.0.0/10 address, quad-100 aside (tailscale's fixed resolver)
+#   ipv4      any other dotted quad. aside: loopback, any, broadcast, the
+#             link-local metadata constant, and the rfc 5737 documentation ranges
+#   host      this box's hostname as a bare word, a distro default aside
+#   machine   an ec2 instance id. a grove slug (`grove-<org>-…-v<date>`) is NOT
+#             address detail: it names a box, reaches none, and every reach to it
+#             still needs the tailnet and its keys. the name is free to publish
+#   email     a person's address. aside: `example.{com,org,net}` (rfc 2606), a
+#             `<tier>@<platform>` server tag, a vendor's published key uid
+#   account   a 12-digit run, the declared dummy aside
+#   ssm       an ssm arn or parameter path
+#
+#   only what the commit ADDS is read, so a value already on main is out of scope
+#
+# 🛑 .why the hostname is read at RUN time
+#         a literal of it, in this file, is the very detail it hunts
+#
+# usage:
+#   rhx dox.diff.verify                                # the staged diff vs HEAD
+#   rhx dox.diff.verify --since origin/main            # every line the branch adds
+#   rhx dox.diff.verify --message .log/ship/commit.message.md --message <file>
+#
+# exit:
+#   0 = no hit, and at least one added line was read
+#   1 = at least one hit — each named with file, line, class, and value
+#   2 = no repo, or no added line and no message (proves no claim)
 

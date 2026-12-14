@@ -2,20 +2,20 @@
 
 ## .statement
 
-for each unit, beside its newest snapshot, retention keeps:
+for each subject, beside its newest snapshot, retention keeps:
 
 - the newest snapshot of each day, for the last 14 days
 - the newest snapshot of each week, for weeks 3 through 8
 - the newest snapshot of each month, from month 3 on
 
-a period in which the unit did not change has no snapshot of its own; an earlier one already
+a period in which the subject did not change has no snapshot of its own; an earlier one already
 captures it.
 
 ## .cases
 
 | case | what is true |
 |---|---|
-| baseline | a unit that changes daily: about 14 day, 6 week, and one month snapshot per month past are kept |
+| baseline | a subject that changes daily: about 14 day, 6 week, and one month snapshot per month past are kept |
 | boundary | two changes in one day: one snapshot of that day is kept, the later |
 | boundary | a week with no change: no snapshot of that week; the prior week's covers it |
 | boundary | the last snapshot of a week is also the last of its month: it is kept as the month's |

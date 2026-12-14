@@ -9,7 +9,7 @@ do is cause a snapshot to leave view, and i005 then keeps it recoverable.
 
 | case | what is true |
 |---|---|
-| baseline | a grove backs up its units: it writes snapshots, and erases none |
+| baseline | a grove backs up its subjects: it writes snapshots, and erases none |
 | boundary | a compromised grove marks its own newest snapshot for drop: the snapshot leaves view, and is recoverable for 30 days |
 | boundary | a compromised grove asks to erase a snapshot outright: refused |
 | boundary | a compromised grove asks to erase a recoverable snapshot: refused |

@@ -188,6 +188,8 @@ WITHIN=2700
 boot_input_refused() {
   local what="$1" hint="${2:-}" call="rhx git.grove.provision boot ${GROVE:-<name>}"
   [[ "${WHAT:-}" =~ ^[A-Za-z0-9._-]+$ ]] && call+=" --what $WHAT"
+  # a bare or invalid --what still shows one-bundle intent: the fix keeps a slug placeholder
+  [[ "$what" == --what* && ! "${WHAT:-}" =~ ^[A-Za-z0-9._-]+$ ]] && call+=" --what <slug>"
   echo "✋ ConstraintError: $what" >&2
   [[ -n "$hint" && "$hint" != fix:* ]] && echo "   ├─ $hint" >&2
   [[ "$hint" == fix:* ]] && echo "   ├─ $hint" >&2
@@ -840,6 +842,8 @@ fi
 # ⚠️ `--what` ends at the seats: the gate is a claim about a WHOLE box, and one
 #    bundle's applies prove that bundle alone (each verify ran inside its apply)
 if [[ -n "$WHAT" ]]; then
+  # close the tree: step 3 drew a `├─`, so a last step follows, and the gate is none
+  say "└─ the whole-box gate is not run: --what ends at the seats"
   boot_what_summary
   exit 0
 fi

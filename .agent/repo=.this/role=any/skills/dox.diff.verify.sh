@@ -51,7 +51,7 @@ while [[ $# -gt 0 ]]; do
     --message) MESSAGES+=("${2:?--message needs a path}"); shift 2 ;;
     --since) SINCE="${2:?--since needs a ref}"; shift 2 ;;
     --repo|--role|--skill) shift 2 ;;   # rhx passes these through
-    --help|-h) sed -n '2,41p' "$0"; exit 0 ;;
+    --help|-h) awk '/^######/ { if (++rules == 2) exit; next } NR > 1 { print }' "$0"; exit 0 ;;   # the header up to its end rule: it cannot drift as the header grows
     *) echo "✋ ConstraintError: unknown option: $1" >&2; echo "   └─ see: rhx dox.diff.verify --help" >&2; exit 2 ;;
   esac
 done

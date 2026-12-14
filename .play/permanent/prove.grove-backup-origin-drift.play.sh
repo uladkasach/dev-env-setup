@@ -108,6 +108,20 @@ claim "restore · the unpushed commit D is whole on the new grove" \
   bash -c "git -C '$fresh_seat/git/acme/widget' cat-file -e '$d^{commit}' 2>/dev/null"
 claim "restore · feat sits at D" test "$(git -C "$fresh_seat/git/acme/widget" rev-parse -q --verify refs/heads/feat)" == "$d"
 
+# what a human reads after origin drops the branch: the quiet pass, and the restore; the fixture, the
+#   seat, each sha, each date, each clock time, and each byte count are masked
+mask() {
+  sed -e "s#$fixture#<fixture>#g" -e "s#user=$ME\b#user=<seat>#g" -e "s#/$ME/#/<seat>/#g" -e "s#\b$ME\b#<seat>#g" \
+      -e 's#\b[0-9a-f]\{40\}\b#<sha>#g' -e 's#[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}#<date>#g' -e 's#T[0-9]\{4\}Z#T<hhmm>Z#g' \
+      -e 's#\b[0-9.]\+ \(B\|KB\|MB\|GB\)\b#<bytes>#g' "$1"
+}
+transcript="# the quiet pass after origin drops the branch"$'\n'"$(mask "$fixture/run.out")"$'\n\n'
+transcript+="# the restore onto a fresh seat"$'\n'"$(mask "$fixture/out")"$'\n'
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$HERE/.play/permanent/prove.grove-backup-origin-drift.snap" name=transcript actual="$transcript" \
+  || failed=1
+
 if [[ "$failed" -ne 0 ]]; then
   sed 's/^/      │ /' "$fixture/run.out" "$fixture/out" >&2
   echo "💥 MalfunctionError: a claim failed" >&2

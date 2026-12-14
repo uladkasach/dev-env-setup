@@ -28,14 +28,14 @@ cost_help() {
   echo "grove.backup.cost.get — what the grove backup costs, and why"
   echo ""
   echo "usage:"
-  echo "  rhx grove.backup.cost.get                           the recent passes, and the last pass's heaviest units"
+  echo "  rhx grove.backup.cost.get                           the recent passes, and the last pass's heaviest subjects"
   echo "  rhx grove.backup.cost.get --last <n>                the last <n> passes (default 8, at most $GROVE_BACKUP_PASSES_KEPT)"
   echo "  rhx grove.backup.cost.get --why                     the dirs that moved since the last pass began"
   echo "  rhx grove.backup.cost.get --why --since <iso time>  the dirs that moved since that time"
   echo ""
   echo "options:"
   echo "  --last <n>         how many passes to list"
-  echo "  --why              walk each unit for the files that moved: slow, run at idle priority"
+  echo "  --why              walk each subject for the files that moved: slow, run at idle priority"
   echo "  --since <time>     with --why, the moment to measure from (default: the last pass's start)"
   echo ""
   echo "exit:"
@@ -86,6 +86,16 @@ cost_verdict_glyph() {
 # .what = is <n> a count the pass log can answer? rc 0 = yes: a whole number from 1 to the passes kept
 cost_last_is_valid() { [[ "$1" =~ ^[0-9]+$ && "$1" -ge 1 && "$1" -le "$GROVE_BACKUP_PASSES_KEPT" ]]; }
 
+# .what = the sum of `.bytes` of the pass lines on stdin (json lines); `null` for no line
+cost_bytes_total() { jq -s '[.[].bytes] | add'; }
+
+# .what = the note a moved dir earns when it rides in a chain: its bytes alone; empty for any other dir
+# usage: cost_chain_note <unit without its seat> <top dir>
+cost_chain_note() {
+  [[ "$2" == "$GROVE_BACKUP_CHAIN_DIR_REL" || "$1" == */home=.claude ]] || return 0
+  printf '%s' '  (rides in its chain: the bytes alone)'
+}
+
 # .what = does a --since lack the --why it measures? rc 0 = yes
 cost_since_lacks_why() { [[ -n "$1" && "$2" -eq 0 ]]; }
 
@@ -116,12 +126,44 @@ cost_passes() {
     | while IFS=$'\t' read -r at verdict put skipped bytes secs; do
         echo "$at · $(cost_verdict_glyph "$verdict") · $put put · $skipped skipped · $(grove_backup_bytes_human "$bytes") · $(cost_secs "$secs")"
       done | cost_branches "   │  " "(no pass)"
-  total="$(tail -n "$last" "$file" | jq -s '[.[].bytes] | add')"
+  total="$(tail -n "$last" "$file" | cost_bytes_total)"
   echo "   ├─ across those passes: $(grove_backup_bytes_human "${total:-0}")"
   echo "   └─ heaviest, the last pass"
-  tail -n 1 "$file" | jq -r '.heaviest[] |"\(.bytes)\t\(.unit)"' \
+  # a pass that put units but named none ran an agent that kept no per-unit sizes; say so,
+  #   never "(no unit put)" over a pass that put 172
+  local empty="(no subject put)"
+  [[ "$(tail -n 1 "$file" | jq -r '(.put // 0) > 0 and ((.heaviest // []) | length) == 0')" == true ]] \
+    && empty="(this pass kept no per-subject sizes: its agent predates them; the next pass names them)"
+  tail -n 1 "$file" | jq -r '(.heaviest // [])[] |"\(.bytes)\t\(.unit)"' \
     | while IFS=$'\t' read -r bytes unit; do printf '%-9s %s\n' "$(grove_backup_bytes_human "$bytes")" "$(grove_backup_unit_without_seat "$unit")"; done \
-    | cost_branches "      " "(no unit put)"
+    | cost_branches "      " "$empty"
+}
+
+# .what = run a command at idle priority where nice and ionice both exist; else run it plain
+# .why a box with no ionice must still measure: the walk's end line says which priority it ran at
+cost_at_idle() {
+  if cost_has_idle; then nice -n 19 ionice -c3 "$@"; else "$@"; fi
+}
+cost_has_idle() { command -v nice >/dev/null && command -v ionice >/dev/null; }
+cost_idle_note() {
+  cost_has_idle && echo "at idle priority" || echo "at normal priority (nice or ionice is absent here)"
+}
+
+# .what = the walk's subjects: each line a seat, a path, a subject; a gap line names no subject
+# .why a half-laid restore or a cut restore mark prints its own line on the walk's stderr; it
+#   passes through, so a subject skipped by the walk is named, never read as "naught moved"
+cost_walk_subjects() {
+  grove_backup_units_walk | awk -F'\t' '$1 != "gap"'
+}
+
+# .what = how many distinct subjects a moved-bytes file names (the second field)
+cost_count_subjects_moved() {
+  cut -f2 "$1" | sort -u | wc -l
+}
+
+# .what = the 16 heaviest lines of a moved-bytes file, the first field the bytes, largest first
+cost_heaviest_dirs() {
+  sort -t$'\t' -k1,1nr "$1" | head -n 16
 }
 
 ######################################################################
@@ -135,20 +177,19 @@ cost_why() {
   t0="$(date -u +%s)"
   echo "   ├─ since: $(grove_backup_iso "$since")"
   walk="$(mktemp)" || { echo "💥 MalfunctionError: mktemp failed, so the walk could not be kept (check TMPDIR and the disk)" >&2; return 1; }
-  grove_backup_units_walk 2>/dev/null | awk -F'\t' '$1 != "gap"' | while IFS=$'\t' read -r _kind _user path unit; do
+  cost_walk_subjects | while IFS=$'\t' read -r _kind _user path unit; do
     [[ -d "$path" ]] || continue
     # at idle priority: the walk must never slow the clones it measures
-    nice -n 19 ionice -c3 find "$path" \( -name node_modules -o -name .git \) -prune -o -type f -newerct "@$since" -printf '%s\t%P\n' 2>/dev/null \
+    cost_at_idle find "$path" \( -name node_modules -o -name .git \) -prune -o -type f -newerct "@$since" -printf '%s\t%P\n' 2>/dev/null \
       | cost_sum_by_top_dir "$(grove_backup_unit_without_seat "$unit")"
   done >"$walk"
-  n="$(cut -f2 "$walk" | sort -u | wc -l)"
+  n="$(cost_count_subjects_moved "$walk")"
   echo "   ├─ moved, by dir: the bytes of each file changed since"
-  sort -t$'\t' -k1,1nr "$walk" | head -n 16 \
+  cost_heaviest_dirs "$walk" \
     | while IFS=$'\t' read -r bytes unit dir; do
-        printf '%-9s %s · %s%s\n' "$(grove_backup_bytes_human "$bytes")" "$unit" "$dir" \
-          "$([[ "$dir" == "$GROVE_BACKUP_CHAIN_DIR_REL" || "$unit" == */home=.claude ]] && echo '  (rides in its chain: the bytes alone)')"
+        printf '%-9s %s · %s%s\n' "$(grove_backup_bytes_human "$bytes")" "$unit" "$dir" "$(cost_chain_note "$unit" "$dir")"
       done | cost_branches "   │  " "(naught moved)"
-  echo "   └─ $(grove_backup_plural "$n" unit) moved · walked at idle priority in $(cost_secs $(( $(date -u +%s) - t0 )))"
+  echo "   └─ $(grove_backup_plural "$n" subject) moved · walked $(cost_idle_note) in $(cost_secs $(( $(date -u +%s) - t0 )))"
   rm -f "$walk"
 }
 

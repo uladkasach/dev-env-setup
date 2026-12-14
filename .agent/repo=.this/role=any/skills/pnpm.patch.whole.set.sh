@@ -83,8 +83,10 @@ trap 'rm -rf "$WORK"' EXIT
 # .what = one git diff section, with its paths cut to a/<rel> and b/<rel> and no index line
 # .why  = pnpm reads a package-relative path; the index hashes name a repo it never sees
 diff_section() {
-  local from="$1" to="$2" rel="$3" out="$4" line
-  git diff --no-index --output="$out.raw" -- "$from" "$to"
+  local from="$1" to="$2" rel="$3" out="$4" line drc=0
+  # git diff --no-index answers 0 (same) or 1 (differs); any other answer is a fault, never an empty patch
+  git diff --no-index --output="$out.raw" -- "$from" "$to" || drc=$?
+  (( drc <= 1 )) || fail "git diff failed (rc $drc) for '$rel', so no patch section was cut" "check that $WORK is writable and has room, then rerun"
   while IFS= read -r line || [[ -n "$line" ]]; do
     case "$line" in
       "diff --git "*) printf 'diff --git a/%s b/%s\n' "$rel" "$rel" ;;

@@ -392,7 +392,7 @@ grove_backup_pack_admit() {
   grove_backup_scratch_clear "$scratch" "$scratch.err" \
     || { GROVE_BACKUP_PACK_WHY="its admit scratch could not be removed: $scratch"; return 2; }
   [[ "$rc" -eq 0 ]] && return 0
-  GROVE_BACKUP_PACK_WHY="a restore would refuse this unit: $GROVE_BACKUP_UNIT_WHY"
+  GROVE_BACKUP_PACK_WHY="a restore would refuse this subject: $GROVE_BACKUP_UNIT_WHY"
   return 2
 }
 
@@ -653,10 +653,33 @@ grove_backup_s3_head() {
     --query '[Metadata.sha256,StorageClass,Restore]' --output text
 }
 
+# .what = a write's key must sit in this grove's bound, else rc 7 with the cause named [i008]
+# .why the one write path: a hand-composed key would reach the bucket policy and read as an
+#   infra refusal; this names the box-side defect where it is made. rc 7 is its own code, apart
+#   from the rc 6 an absent key answers; a retry reads the same key and names the same defect
+grove_backup_assert_in_bound() {
+  grove_backup_key_is_in_bound "$1" && [[ "$1" == "grove=$GROVE_BACKUP_GROVE/"* ]] && return 0
+  GROVE_BACKUP_AWS_ERR="✋ ConstraintError: a write names '$1', outside grove=$GROVE_BACKUP_GROVE/$GROVE_BACKUP_BOUND_INSIDE/; build each written key with grove_backup_key or grove_backup_chain_key"
+  return 7
+}
+
 grove_backup_s3_put() {
   local file="$1" key="$2" sha="$3"
+  grove_backup_assert_in_bound "$key" || return
   grove_backup_aws s3:PutObject /dev/null s3 cp "$file" "s3://$GROVE_BACKUP_BUCKET/$key" \
     --metadata "sha256=$sha" --only-show-errors --no-progress
+}
+
+# .what = copy one object to another key, within the bucket: no download, its metadata (the
+#   sha256) kept [i011]
+# .why the move into the bound [a003]: it reads the old address and writes its twin under the
+#   grove's own seat; the copy source is url-encoded, as the api asks
+grove_backup_s3_copy() {
+  local src="$1" dst="$2" enc
+  grove_backup_assert_in_bound "$dst" || return
+  enc="$(jq -rn --arg s "$GROVE_BACKUP_BUCKET/$src" '$s | split("/") | map(@uri) | join("/")')" || return 5
+  grove_backup_aws s3:CopyObject /dev/null s3api copy-object \
+    --bucket "$GROVE_BACKUP_BUCKET" --copy-source "$enc" --key "$dst" --metadata-directive COPY
 }
 
 grove_backup_s3_get() {
@@ -743,7 +766,7 @@ grove_backup_reach_check() {
 #   is infra's to fix; a refusal anywhere else is the isolation line at work
 grove_backup_cause_denied() {
   GROVE_BACKUP_CAUSE="access denied: ${GROVE_BACKUP_AWS_VERB:-s3}"
-  GROVE_BACKUP_FIX="the grant refused it. a box reaches its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it"
+  GROVE_BACKUP_FIX="the grant refused it. a box writes only under grove=<its slug>/$GROVE_BACKUP_BOUND_INSIDE/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it"
 }
 
 ######################################################################
@@ -765,14 +788,246 @@ grove_backup_groves_in_reach() {
 ######################################################################
 # keys — the one shape every object takes
 #
-#   grove=<slug>/user=<seat>/org=<org>/repo=<repo>/tree=<dir>/date=<YYYY-MM-DD>.tar.gz
-#   grove=<slug>/user=<seat>/home=<.claude|.rhachet>/date=<YYYY-MM-DD>.tar.gz
+#   grove=<slug>/bound=inside/user=<seat>/org=<org>/repo=<repo>/tree=<dir>/date=<YYYY-MM-DD>.tar.gz
+#   grove=<slug>/bound=inside/user=<seat>/home=<.claude|.rhachet>/date=<YYYY-MM-DD>.tar.gz
 #
 # .why `date=` marks the day a unit last CHANGED, never the day of the run: an
 #   untouched clone is put once per refresh age (F8, S8)
-# .why a clone's `tree=` is its repo name: the clone is the tree its repo holds
+# .why a clone's `tree=` is its repo name: the clone is the tree its repo contains
+# .why `bound=inside/` [i008, g001]: a grove writes only its own bound. the bucket policy
+#   refuses a put outside the allowed shapes, so this builder (and grove_backup_chain_key) is
+#   the one place a write's address is made. the old lane, `grove=<slug>/user=…`, is read
+#   until infra's purge, and written by naught but the move's copy into the bound
 ######################################################################
-grove_backup_key() { printf 'grove=%s/%s/date=%s.tar.gz' "$1" "$2" "$3"; }
+GROVE_BACKUP_BOUND_INSIDE='bound=inside'
+grove_backup_key() { printf 'grove=%s/%s/%s/date=%s.tar.gz' "$1" "$GROVE_BACKUP_BOUND_INSIDE" "$2" "$3"; }
+
+# .what = a key with its lane dropped: `grove=<slug>/<rest>`, the same for its old address and
+#   its twin in the bound; rc 1 for a key in any other bound (an intake, a probe) [i009]
+# .why the ONE parse: a subject's id, a mark's match, and the move's twin all read through it
+grove_backup_key_rel() {
+  local key="$1" g rest
+  [[ "$key" == grove=?*/* ]] || return 1
+  g="${key%%/*}"
+  rest="${key#*/}"
+  if [[ "$rest" == "$GROVE_BACKUP_BOUND_INSIDE"/* ]]; then
+    rest="${rest#"$GROVE_BACKUP_BOUND_INSIDE"/}"
+  elif [[ "$rest" == bound=* ]]; then
+    return 1
+  fi
+  printf '%s/%s' "$g" "$rest"
+}
+
+# .what = is this key in the grove's own bound? rc 0 = yes; an old-lane key answers no
+grove_backup_key_is_in_bound() { [[ "${1#grove=*/}" == "$GROVE_BACKUP_BOUND_INSIDE"/* ]]; }
+
+# .what = the twin in the bound of an old-lane key: `grove=<slug>/bound=inside/<rest>`
+grove_backup_key_twin() { printf '%s/%s/%s' "${1%%/*}" "$GROVE_BACKUP_BOUND_INSIDE" "${1#*/}"; }
+
+######################################################################
+# .what = one grove's objects, both lanes, merged: "key<TAB>lastmod<TAB>class" in <out>,
+#   one line per snapshot; the raw lines of both lanes in <out>.raw, for the move
+#
+# .the merge [i010, i011]
+#   - a snapshot in the bound wins: its line names the bound's key
+#   - its lastmod is the old copy's while one is listed: a copy is stamped the moment it
+#     lands, and that stamp would read a moved 11-30 snapshot as newer than a 12-05 one
+#   - an old-lane snapshot with no twin in the bound is the fallback, named by its old key
+#   - a key in any other bound (an intake, a probe) is dropped: it is no subject [i009]
+#
+# .two lists, never the grove's whole prefix
+#   - a peer's grant reads the bound alone [a007]: a list of `grove=<g>/` would be refused
+#   - the old lane's list may be refused to a peer: the merge proceeds on the bound, and
+#     GROVE_BACKUP_OLD_LANE_UNREAD=1 names the edge for the reader [i013]
+#
+# rc: as grove_backup_s3_list, of the bound's list
+######################################################################
+grove_backup_s3_list_grove() {
+  local g="$1" out="$2" rc
+  GROVE_BACKUP_OLD_LANE_UNREAD=0
+  grove_backup_s3_list "grove=$g/$GROVE_BACKUP_BOUND_INSIDE/" "$out.inside" || { rc=$?; rm -f "$out.inside"; return "$rc"; }
+  grove_backup_s3_list "grove=$g/user=" "$out.old"
+  rc=$?
+  if [[ "$rc" -eq 3 ]]; then
+    GROVE_BACKUP_OLD_LANE_UNREAD=1
+    : >"$out.old"
+  elif [[ "$rc" -ne 0 ]]; then
+    rm -f "$out.inside" "$out.old"
+    return "$rc"
+  fi
+  cat "$out.inside" "$out.old" >"$out.raw"
+  rm -f "$out.inside" "$out.old"
+  grove_backup_index_merge <"$out.raw" >"$out"
+}
+
+# .what = lines of both lanes on stdin → one line per snapshot, by the merge rule above
+grove_backup_index_merge() {
+  awk -F'\t' -v bound="$GROVE_BACKUP_BOUND_INSIDE/" '
+    {
+      k = $1
+      if (k !~ /^grove=[^\/]+\//) next
+      g = substr(k, 1, index(k, "/"))
+      r = substr(k, length(g) + 1)
+      lane = "old"
+      if (index(r, bound) == 1) { lane = "in"; r = substr(r, length(bound) + 1) }
+      else if (r ~ /^bound=/) next
+      id = g r
+      if (!(id in seen)) { seen[id] = 1; order[++n] = id }
+      if (lane == "in") { ik[id] = $1; il[id] = $2; ic[id] = $3 }
+      else { ok[id] = $1; ol[id] = $2; oc[id] = $3 }
+    }
+    END {
+      for (i = 1; i <= n; i++) {
+        id = order[i]
+        if (id in ik) print ik[id] "\t" ((id in ol) ? ol[id] : il[id]) "\t" ic[id]
+        else print ok[id] "\t" ol[id] "\t" oc[id]
+      }
+    }'
+}
+
+######################################################################
+# .what = the move into the bound: copy each old-lane snapshot with no twin in the bound to its
+#   twin, within the bucket
+# usage: grove_backup_move_into_bound <raw lines of both lanes> <failures file>
+#   sets GROVE_BACKUP_MOVE_COPIED · _LEFT · _REFUSED (counts); a copy refused or
+#   failed is named in <failures>, kind "move"
+# rc: 0 when naught refused or failed · 2 when any copy did not land
+#
+# .why a copy, never a re-put [i011]: each snapshot keeps its day and its content, and the
+#   fleet pays no second upload. a findsert [i012]: a twin present is left as is, so a run cut
+#   short, or run again, converges. the old address stays until infra's purge [i010, a004]
+# .why in lastmod order: a copy is stamped the moment it lands, and the merge reads the old
+#   copy's lastmod while one is listed, so the order of the copies never changes which is newest
+# .why an archived snapshot is counted and named, never silent: a copy cannot read it before a
+#   thaw, which is the admin's; the newest stays out of archive [a005], so a hit here is a
+#   break of a005 the pass surfaces
+######################################################################
+grove_backup_class_needs_thaw() { [[ "$1" == DEEP_ARCHIVE || "$1" == GLACIER ]]; }
+
+grove_backup_move_into_bound() {
+  local raw="$1" failures="$2" key class twin rc subj
+  GROVE_BACKUP_MOVE_COPIED=0 GROVE_BACKUP_MOVE_LEFT=0 GROVE_BACKUP_MOVE_REFUSED=0 GROVE_BACKUP_MOVE_AWAIT=0
+  while IFS=$'\t' read -r key class; do
+    [[ -n "$key" ]] || continue
+    if grove_backup_class_needs_thaw "${class:-STANDARD}"; then
+      # an archived snapshot is no failure and no silence: the pass names it, and an admin thaws it [a005]
+      GROVE_BACKUP_MOVE_AWAIT=$((GROVE_BACKUP_MOVE_AWAIT + 1))
+      subj="$(grove_backup_key_unit "$key")"
+      subj="${subj%/chain=*}"
+      jq -nc --arg unit "$subj" --arg key "$key" --arg leaf "${key##*"$subj"/}" --arg class "$class" \
+        '{ unit: $unit, kind: "thaw", key: $key, leaf: $leaf, why: ("in " + $class + ": a copy reads it only after an admin thaw") }' >>"$failures"
+      continue
+    fi
+    twin="$(grove_backup_key_twin "$key")"
+    grove_backup_s3_copy "$key" "$twin"
+    rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+      GROVE_BACKUP_MOVE_COPIED=$((GROVE_BACKUP_MOVE_COPIED + 1))
+      continue
+    fi
+    if [[ "$rc" -eq 3 ]]; then
+      GROVE_BACKUP_MOVE_REFUSED=$((GROVE_BACKUP_MOVE_REFUSED + 1))
+    else
+      GROVE_BACKUP_MOVE_LEFT=$((GROVE_BACKUP_MOVE_LEFT + 1))
+    fi
+    # its subject, and the snapshot within it: `date=<day>.tar.gz`, or `chain=<ts>/seg=NNNN.tar.gz`
+    subj="$(grove_backup_key_unit "$key")"
+    subj="${subj%/chain=*}"
+    jq -nc --arg unit "$subj" --arg key "$key" --arg leaf "${key##*"$subj"/}" \
+      --arg why "$([[ "$rc" -eq 3 ]] && echo "access denied: s3:CopyObject" || echo "the copy failed: ${GROVE_BACKUP_AWS_ERR:-no stderr}")" \
+      '{ unit: $unit, kind: "move", key: $key, leaf: $leaf, why: $why }' >>"$failures"
+  done < <(grove_backup_move_todo "$raw")
+  [[ $((GROVE_BACKUP_MOVE_REFUSED + GROVE_BACKUP_MOVE_LEFT)) -eq 0 ]]
+}
+
+# .what = the old-lane snapshots the move copies, in lastmod order: "key<TAB>class"
+# .why latest only [i016]: per subject, the newest tree snapshot and the newest chain (every
+#   segment of it); older history is redundant, and a copy of it would double the bytes the move
+#   exists to cut. a kind the bound already contains for a subject is left: the bound is newer
+grove_backup_move_todo() {
+  awk -F'\t' -v bound="$GROVE_BACKUP_BOUND_INSIDE/" '
+    # sets subj, kind ("t" tree, "c" chain), stamp, seg; rc 1 when the rest names a snapshot
+    function parse(r) {
+      if (match(r, /\/date=[^\/]*$/)) { subj = substr(r, 1, RSTART - 1); kind = "t"; stamp = ""; seg = ""; return 1 }
+      if (match(r, /\/chain=[^\/]*\/seg=[^\/]*$/)) {
+        subj = substr(r, 1, RSTART - 1); stamp = substr(r, RSTART + 7); sub(/\/.*/, "", stamp)
+        seg = substr(r, RSTART + RLENGTH - 11, 4); kind = "c"; return 1 }
+      return 0
+    }
+    { k = $1; if (k !~ /^grove=[^\/]+\//) next
+      g = substr(k, 1, index(k, "/")); r = substr(k, length(g) + 1)
+      if (index(r, bound) == 1) {
+        inb[k] = 1
+        if (parse(substr(r, length(bound) + 1))) {
+          inbound[g subj SUBSEP kind] = 1
+          if (kind == "c" && stamp > bstamp[g subj]) bstamp[g subj] = stamp }
+        next }
+      if (r ~ /^bound=/) next
+      if (!parse(r)) next
+      id = g subj SUBSEP kind
+      # a tree ranks by its lastmod, the stamp the bucket put on it, never the key text; a chain
+      # by its stamp, and only a chain whose base landed counts [units_latest, chain_segs]
+      rank = (kind == "t") ? $2 "\t" k : stamp
+      if (kind == "c" && seg == "0000") based[id SUBSEP stamp] = 1
+      old[NR] = k; oid[NR] = id; osubj[NR] = g subj; okind[NR] = kind; ostamp[NR] = stamp; orank[NR] = rank; olm[NR] = $2; ocls[NR] = $3 }
+    END {
+      for (n in old) {
+        id = oid[n]
+        if (okind[n] == "c" && !((id SUBSEP ostamp[n]) in based)) continue
+        if (!(id in top) || orank[n] > top[id]) top[id] = orank[n] }
+      for (n in old) {
+        id = oid[n]
+        if (!(id in top) || orank[n] != top[id]) continue
+        k = old[n]; g = substr(k, 1, index(k, "/"))
+        # a tree in the bound is newer than any in the old lane. a chain in the bound is newer only
+        # with a later stamp: the same stamp is this chain, cut short, and its rest is still owed
+        if (okind[n] == "t" && (id in inbound)) continue
+        if (okind[n] == "c" && bstamp[osubj[n]] > ostamp[n]) continue
+        if ((g bound substr(k, length(g) + 1)) in inb) continue
+        print olm[n] "\t" k "\t" ocls[n] } }' "$1" \
+    | LC_ALL=C sort -t$'\t' -k1,1 -k2,2 | cut -f2,3
+}
+
+# how many copies that did not land a pass names in full; the rest are counted
+GROVE_BACKUP_MOVE_NAMED_MAX=8
+
+# .what = the move line a pass prints, empty when there was naught to move
+grove_backup_move_line() {
+  local done_n="$GROVE_BACKUP_MOVE_COPIED" left=$((GROVE_BACKUP_MOVE_LEFT + GROVE_BACKUP_MOVE_REFUSED)) await="${GROVE_BACKUP_MOVE_AWAIT:-0}" note=""
+  [[ "$await" -gt 0 ]] && note=" · a thaw is owed for $(grove_backup_plural "$await" snapshot): an admin thaws each, then the next pass copies it"
+  [[ $((done_n + left + await)) -eq 0 ]] && return 0
+  if [[ "$left" -eq 0 && "$await" -gt 0 && "$done_n" -eq 0 ]]; then
+    echo "   ✗ the move into $GROVE_BACKUP_BOUND_INSIDE/: 0 copied${note}"
+    return 0
+  fi
+  if [[ "$left" -eq 0 && "$await" -gt 0 ]]; then
+    echo "   ✗ the move into $GROVE_BACKUP_BOUND_INSIDE/: $(grove_backup_plural "$done_n" snapshot) copied · each keeps its day · no upload${note}"
+    return 0
+  fi
+  if [[ "$left" -eq 0 ]]; then
+    echo "   ⏳ the move into $GROVE_BACKUP_BOUND_INSIDE/: $(grove_backup_plural "$done_n" snapshot) copied, 0 left · each keeps its day · no upload"
+    return 0
+  fi
+  # a grant that refused every copy that failed says "refused"; any other cause says "not moved"
+  local verb="not moved"
+  [[ "$GROVE_BACKUP_MOVE_LEFT" -eq 0 ]] && verb="refused"
+  echo "   ✗ the move into $GROVE_BACKUP_BOUND_INSIDE/: $done_n of $((done_n + left)) copied · $left $verb${note}"
+}
+
+# .what = the key in <index> of the same snapshot as <key>, in whichever lane the index names it;
+#   rc 1 when the index lists no such snapshot
+# .why a mark names the key it was put or found at; after the move that snapshot's index line
+#   names its twin in the bound, and the mark must still vouch for it, or every subject would
+#   pack again and every chain lay a fresh base
+grove_backup_index_key_of() {
+  local index="$1" rel
+  rel="$(grove_backup_key_rel "$2")" || return 1
+  awk -F'\t' -v rel="$rel" -v bound="$GROVE_BACKUP_BOUND_INSIDE/" '
+    { k = $1; g = substr(k, 1, index(k, "/")); r = substr(k, length(g) + 1)
+      if (index(r, bound) == 1) r = substr(r, length(bound) + 1)
+      if (g r == rel) { print $1; f = 1; exit } }
+    END { exit !f }' "$index"
+}
 
 ######################################################################
 # .what = is a key's date at or past the refresh age?
@@ -810,16 +1065,21 @@ grove_backup_groves_of_prefixes() {
   done
 }
 
-# the unit id of a key: drop `grove=<slug>/` and `/date=….tar.gz`
+# the unit id of a key: drop `grove=<slug>/`, its lane, and `/date=….tar.gz`; a key in any
+#   other bound prints naught, rc 1 [i009]
 grove_backup_key_unit() {
-  local key="${1#grove=*/}"
+  local key
+  key="$(grove_backup_key_rel "$1")" || return 1
+  key="${key#grove=*/}"
   printf '%s' "${key%/date=*}"
 }
 
-# .what = the chain unit id of each segment key in <keys file> (its first field): drop `grove=<slug>/`
-#   and `/chain=…/seg=NNNN.tar.gz`; a key that is no segment prints naught
+# .what = the chain unit id of each segment key in <keys file> (its first field): drop `grove=<slug>/`,
+#   its lane, and `/chain=…/seg=NNNN.tar.gz`; a key that is no segment, or sits in another bound, prints naught
 grove_backup_chain_units_of_keys() {
-  awk -F'\t' '{ k = $1; sub(/^grove=[^\/]*\//, "", k); if (k ~ /\/chain=[^\/]*\/seg=[0-9]+\.tar\.gz$/) { sub(/\/chain=.*$/, "", k); print k } }' "$1"
+  awk -F'\t' -v bound="$GROVE_BACKUP_BOUND_INSIDE/" '{ k = $1; sub(/^grove=[^\/]*\//, "", k)
+    if (index(k, bound) == 1) k = substr(k, length(bound) + 1); else if (k ~ /^bound=/) next
+    if (k ~ /\/chain=[^\/]*\/seg=[0-9]+\.tar\.gz$/) { sub(/\/chain=.*$/, "", k); print k } }' "$1"
 }
 
 # clone | worktree | orphan | setaside | home, from a unit id
@@ -895,6 +1155,8 @@ grove_backup_units_latest() {
   local key lastmod class
   while IFS=$'\t' read -r key lastmod class; do
     grove_backup_key_is_chain "$key" && continue
+    # a key that names no snapshot (`/date=<day>.tar.gz`) is no subject: a probe or a stray key in the bound lists as naught [i009]
+    [[ "$key" == */date=*.tar.gz ]] || continue
     printf '%s\t%s\t%s\t%s\n' "$(grove_backup_key_unit "$key")" "$lastmod" "$key" "${class:-STANDARD}"
   done | LC_ALL=C sort -t$'\t' -k1,1 -k2,2 -k3,3 \
     | awk -F'\t' '{ latest[$1] = $1 "\t" $3 "\t" $4 } END { for (u in latest) print latest[u] }' \
@@ -1089,7 +1351,7 @@ grove_backup_walk_submodules_gap() {
   local m
   for m in "$2/.git/modules"/*; do
     [[ -e "$m" ]] || continue
-    printf 'gap\t%s\t%s\t%s\tits submodules'"'"' commits ride in no unit (.git/modules)\n' "$1" "$2" "$3"
+    printf 'gap\t%s\t%s\t%s\tits submodules'"'"' commits ride in no subject (.git/modules)\n' "$1" "$2" "$3"
     return 0
   done
   return 0
@@ -1388,7 +1650,8 @@ grove_backup_mark_is_in_bucket() {
   local unit="$1" index="$2" key
   key="$(grove_backup_mark_get "$unit" key)"
   [[ -n "$key" ]] || return 1
-  awk -F'\t' -v k="$key" '$1 == k { found = 1 } END { exit !found }' "$index"
+  # by its snapshot, in either lane: the move leaves a mark's old key vouched for by its twin
+  grove_backup_index_key_of "$index" "$key" >/dev/null
 }
 
 grove_backup_mark_set() {
@@ -1973,7 +2236,7 @@ grove_backup_unit_rides_as_chain() { [[ "$1" == */home=.claude ]]; }
 grove_backup_key_is_chain() { [[ "$1" == */chain=*/seg=*.tar.gz ]]; }
 
 # usage: grove_backup_chain_key <grove> <chain unit> <stamp> <seg as an integer>
-grove_backup_chain_key() { printf 'grove=%s/%s/chain=%s/seg=%04d.tar.gz' "$1" "$2" "$3" "$4"; }
+grove_backup_chain_key() { printf 'grove=%s/%s/%s/chain=%s/seg=%04d.tar.gz' "$1" "$GROVE_BACKUP_BOUND_INSIDE" "$2" "$3" "$4"; }
 
 # .what = does the bucket index already list any segment of this chain id, for this unit
 # usage: grove_backup_chain_id_is_taken <index> <chain unit> <chain id>
@@ -1990,8 +2253,10 @@ grove_backup_chain_id_is_taken() {
 ######################################################################
 grove_backup_chain_segs() {
   local index="$1" cu="$2" newest
-  awk -F'\t' -v cu="$cu" '
-    { k = $1; sub(/^grove=[^\/]*\//, "", k); p = cu "/chain="
+  awk -F'\t' -v cu="$cu" -v bound="$GROVE_BACKUP_BOUND_INSIDE/" '
+    { k = $1; sub(/^grove=[^\/]*\//, "", k)
+      if (index(k, bound) == 1) k = substr(k, length(bound) + 1); else if (k ~ /^bound=/) next
+      p = cu "/chain="
       if (index(k, p) != 1) next
       r = substr(k, length(p) + 1)
       if (split(r, a, "/") != 2) next
@@ -2114,7 +2379,7 @@ grove_backup_chain_admit() {
 ######################################################################
 grove_backup_chain_once() {
   local cu="$1" dir="$2" tmp="$3" index="$4" root="${5:-}"
-  local mb valid="" mk now t0 stamp chain seg base_at base_bytes bytes rotate="" key rc sha size
+  local mb valid="" mk now t0 stamp chain chain_at seg base_at base_bytes bytes rotate="" key rc sha size
   local i s c y p rec i0 s0 c0 w0 w off label why ship
   local st="$tmp/chain"
   local -A prior=() seen=() tracked=()
@@ -2129,8 +2394,9 @@ grove_backup_chain_once() {
   # the mark counts only while the bucket holds the segment it vouches for, under these rules
   if [[ -f "$mb.json" && -f "$mb.files" && -f "$mb.stamp" ]]; then
     mk="$(jq -r '.key // empty' "$mb.json" 2>/dev/null)"
+    # by its snapshot, in either lane: a chain moved into the bound carries on, never re-bases
     [[ -n "$mk" && "$(jq -r '.rules // empty' "$mb.json")" == "${GROVE_BACKUP_RULES_DIGEST:-}" ]] \
-      && awk -F'\t' -v k="$mk" '$1 == k { f = 1 } END { exit !f }' "$index" && valid=yes
+      && grove_backup_index_key_of "$index" "$mk" >/dev/null && valid=yes
   fi
 
   # a fresh chain, or the next segment of this one
@@ -2270,7 +2536,7 @@ grove_backup_chain_once() {
     || { GROVE_BACKUP_PACK_WHY="the segment landed, its mark could not be written; the next pass lays a fresh base"; rm -f "$mb.json"; grove_backup_scratch_clear "$st"; return 2; }
 
   GROVE_BACKUP_CHAIN_BYTES="$size"
-  label="seg $seg"
+  label="seg $(printf '%04d' "$seg")"
   [[ "$seg" -eq 0 ]] && label="new chain $chain · base · $rotate"
   GROVE_BACKUP_CHAIN_LABEL="$label"
   grove_backup_scratch_clear "$st"

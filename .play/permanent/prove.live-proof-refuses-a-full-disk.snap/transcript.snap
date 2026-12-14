@@ -1,0 +1,26 @@
+## a disk at 95 pct is refused, before any restore
+rc=2
+🔬 prove.grove-backup-live
+   └─ ✋ ConstraintError: the disk reads 95 pct, at or past the 90 pct crew gate
+      fix: run this proof on a grove with room, e.g. one under 80 pct
+
+## a disk at 90 pct, the gate itself, is refused
+rc=2
+🔬 prove.grove-backup-live
+   └─ ✋ ConstraintError: the disk reads 90 pct, at or past the 90 pct crew gate
+      fix: run this proof on a grove with room, e.g. one under 80 pct
+
+## a df that cannot answer reads as full
+rc=2
+🔬 prove.grove-backup-live
+   └─ ✋ ConstraintError: the disk reads an unknown pct, at or past the 90 pct crew gate
+      fix: run this proof on a grove with room, e.g. one under 80 pct
+
+## a disk at 40 pct passes the gate, to the checkout
+rc=1
+🔬 prove.grove-backup-live
+   ├─ disk: 40 pct
+   └─ 💥 MalfunctionError: no checkout at <home>/git/more/dev-env-setup — boot pushes it there
+      fix: rhx git.grove.push <grove> --from . --into git/more/dev-env-setup --mode apply
+
+

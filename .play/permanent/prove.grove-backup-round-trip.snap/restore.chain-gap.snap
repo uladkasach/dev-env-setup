@@ -14,5 +14,5 @@
    │  ├─ 💥 MalfunctionError: .agent/.actors · chain <date>T<hhmm>Z · seg 0001 is absent; laid through seg 0000
    │  │  └─ a/brain/.claude/projects/p/s.jsonl  (short: last laid at seg 0000)
    │  └─ 🌙 1 file of .agent/.actors cut as a credential never left grove-1; re-derive each here
-   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
+   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
 💥 MalfunctionError: restore · 1 conversation dir came back short · each named above

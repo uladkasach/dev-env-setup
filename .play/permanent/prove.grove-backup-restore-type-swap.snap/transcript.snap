@@ -1,0 +1,39 @@
+# out
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --of acme/swap --tree swap
+   ├─ org=acme/repo=swap/tree=swap · <date> · STANDARD
+   │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
+   │  │  └─ src/site.pem
+   │  ├─ + laid at <fixture>/fresh/<seat>/git/acme/swap, from origin and its own snapshot
+   │  │  ├─ HEAD main · 0 commits not on its upstream
+   │  │  └─ 2 files laid · 1 delete applied
+   │  └─ + .agent/.actors · chain <date>T<hhmm>Z · base + 0 segments · 2 files
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+
+# out.home
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --home .claude --into <fixture>/home.into
+   ├─ home=.claude · <date> · STANDARD
+   │  ├─ + ~/.claude · chain <date>T<hhmm>Z · base + 0 segments · 1 file
+   │  ├─ 🌙 1 file of ~/.claude cut as a credential never left grove-1; re-derive each here
+   │  └─ 🌙 the brain login never left grove-1; log in here: rhx brains.auth.set
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+
+# out.graft
+🐢 lets carry grove-1's work home...
+
+🗄️ grove.backup.restore --from grove-1 --of acme/swap --tree swap
+   ├─ org=acme/repo=swap/tree=swap · <date> · STANDARD
+   │  ├─ ⇄ graft into <fixture>/graft/<seat>/git/acme/swap (each file it changed is kept)
+   │  ├─ main                         = (already equal)
+   │  ├─ + 1 file of the dead checkout laid · 0 deletes applied
+   │  │  ├─ = .claude (kept: a dir here, the dead tree held a link)
+   │  │  └─ to read the dead checkout whole, lay it aside: rhx grove.backup.restore --from grove-1 --of acme/swap --tree swap --into <dir>
+   │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
+   │  │  └─ src/site.pem
+   │  └─ + .agent/.actors · chain <date>T<hhmm>Z · base + 0 segments · 2 files
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+
+

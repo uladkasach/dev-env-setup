@@ -62,9 +62,10 @@ grove_provision_5_27_backup_provision_upsert() {
       echo "      ⇒ this run's own checkout is incomplete" >&2
       return 1
     fi
-    sudo install -D -m "$mode" -o root -g root "$src" "$dst" || {
+    install_err="$(sudo install -D -m "$mode" -o root -g root "$src" "$dst" 2>&1)" || {
       echo "   💥 MalfunctionError: could not install $dst" >&2
-      echo "      ⇒ the agent stays at its prior version; read why above" >&2
+      echo "      ⇒ it said: ${install_err:-no words}" >&2
+      echo "      ⇒ the agent stays at its prior version" >&2
       return 1
     }
   done < <(grove_provision_5_27_backup_files)
