@@ -7,12 +7,12 @@ rc=2
    ├─ org=acme/repo=widget/tree=widget.feat-x · <date> · STANDARD
    │  └─ ✋ ConstraintError: <fixture>/fresh/<seat>/git/acme/_worktrees/widget.feat-x is present; a restore never lays over it
    │     └─ lay it aside instead: rhx grove.backup.restore --from grove-1 --of acme/widget --tree widget.feat-x --into <dir>
-   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
+   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## absent grove · never an empty success
 rc=2
 ✋ ConstraintError: no backups under grove=grove-9
-   └─ list the groves the bucket holds: rhx grove.backup.get --list
+   └─ list the groves the bucket has: rhx grove.backup.get --list
 
 ## help
 rc=0
@@ -31,8 +31,8 @@ options:
                      with --setaside: one tree a clone set aside, laid at ~/git/<org>/_setaside/<repo>/
   --orphan <o>/<d>   one worktree dir git had dropped, laid back at ~/git/<org>/_worktrees/<dir>
   --home <dir>       one home dir
-  --all              every unit of this seat; a tree already here is kept
-  --into <dir>       lay the unit at <dir> as a clone of its own, rather than in ~/git
+  --all              every subject of this seat; a tree already here is kept
+  --into <dir>       lay the subject at <dir> as a clone of its own, rather than in ~/git
 
 it never overwrites: a present clone grafts, a home dir keeps each present file.
 see what a grove left first:  rhx grove.backup.get --from <grove> --list
@@ -71,8 +71,8 @@ rc=2
 
 ## --into with --all
 rc=2
-✋ ConstraintError: --into lays ONE unit aside; it does not combine with --all
-   └─ drop --into, or name one unit in place of --all
+✋ ConstraintError: --into lays ONE subject aside; it does not combine with --all
+   └─ drop --into, or name one subject in place of --all
 
 ## an unknown argument
 rc=2
@@ -90,13 +90,13 @@ rc=2
 
 🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget --into <fixture>/aside/solo
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
-   │  └─ ✋ ConstraintError: <fixture>/aside/solo is present; --into lays a unit only where naught is
-   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
+   │  └─ ✋ ConstraintError: <fixture>/aside/solo is present; --into lays a subject only where naught is
+   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## the bucket list denied
 rc=2
 ✋ ConstraintError: cannot reach the backup bucket · access denied: s3:ListBucket
-   └─ the grant refused it. a box reaches its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+   └─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
 
 ## one unit's object denied
 rc=2
@@ -105,8 +105,8 @@ rc=2
 🗄️ grove.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/denied
    ├─ org=acme/orphan=widget.dropped · <date> · STANDARD
    │  └─ ✋ ConstraintError: access denied: s3:GetObject
-   │     └─ fix: the grant refused it. a box reaches its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
-   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
+   │     └─ fix: the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## an archived unit past the 90-day reach
 rc=2
@@ -117,8 +117,8 @@ rc=2
    │  └─ ✋ ConstraintError: sits in DEEP_ARCHIVE, past this box's 90-day reach
    │     ├─ why: the grant locks a grove out of an archived object; the admin tier alone thaws it
    │     └─ fix: at the admin tier, thaw it; then this same command lays it, once it reads
-   │        └─ aws s3api restore-object --bucket fixture-bucket --key 'grove=grove-1/user=<seat>/org=acme/orphan=widget.dropped/date=<date>.tar.gz' --restore-request '{"Days":7,"GlacierJobParameters":{"Tier":"Standard"}}'
-   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
+   │        └─ aws s3api restore-object --bucket fixture-bucket --key 'grove=grove-1/bound=inside/user=<seat>/org=acme/orphan=widget.dropped/date=<date>.tar.gz' --restore-request '{"Days":7,"GlacierJobParameters":{"Tier":"Standard"}}'
+   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## no bucket declared
 rc=2
@@ -128,7 +128,7 @@ rc=2
 ## a tree the grove never backed up
 rc=2
 ✋ ConstraintError: no backup of org=acme/repo=widget/tree=widget.nosuch under grove=grove-1
-   └─ the units this seat holds there
+   └─ the subjects this seat has there
       ├─ home=.claude
       ├─ home=.rhachet
       ├─ org=acme/orphan=widget.dropped
@@ -138,14 +138,14 @@ rc=2
       ├─ org=acme/repo=widget/tree=widget.feat-x
       └─ org=acme/repo=widget/tree=widget.spike
 
-## another seat · --all holds no unit of this seat
+## another seat · --all has no subject of this seat
 rc=2
-✋ ConstraintError: grove=grove-1 holds no unit of seat ground
+✋ ConstraintError: grove=grove-1 has no subject of seat ground
    └─ a restore writes only its own seat's home; it holds <seat>, so become that seat and rerun (from ground: sudo -iu <seat>)
 
-## another seat · a named unit of another seat
+## another seat · a named subject of another seat
 rc=2
-✋ ConstraintError: that unit belongs to seat <seat>, not ground
+✋ ConstraintError: that subject belongs to seat <seat>, not ground
    └─ a restore writes only its own seat's home; become that seat and rerun (from ground: sudo -iu <seat>)
 
 ## no room on the disk, before any unit
@@ -153,15 +153,15 @@ rc=2
 ✋ ConstraintError: no room to lay a restore: <n> MiB free; this needs <n> MiB and keeps <n> MiB free
    └─ free space on the disk that holds <fixture>/fresh/<seat>, then rerun
 
-## no room for this unit's own bytes
+## no room for this subject's own bytes
 rc=2
 🐢 lets carry grove-1's work home...
 
 🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget --into <fixture>/aside/nofit
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
-   │  └─ ✋ ConstraintError: no room to lay this unit: <n> MiB free; this needs <n> MiB and keeps <n> MiB free
+   │  └─ ✋ ConstraintError: no room to lay this subject: <n> MiB free; this needs <n> MiB and keeps <n> MiB free
    │     └─ free space on the disk that holds <fixture>/fresh/<seat>, then rerun the same command
-   └─ 1 unit · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
+   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## no credential to read the bucket
 rc=2

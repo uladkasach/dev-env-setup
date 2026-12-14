@@ -63,16 +63,18 @@ await_is_count "$EVERY" 1 || await_refuse "--every takes whole seconds of at lea
 
 # read the switch once; echo open | closed, fail loud on an unreadable answer
 read_switch() {
-  local out
-  # bounded, and no stdin: a stuck read must not stall the loop past its own --within
-  out="$(timeout -k 5 60 rhx git.commit.uses.global get </dev/null)" || {
+  local out cap="${1:-60}"
+  # bounded to what remains of the window (never under 5s), and no stdin: a stuck read cannot carry the wait past --within
+  (( cap < 5 )) && cap=5
+  (( cap > 60 )) && cap=60
+  out="$(timeout -k 5 "$cap" rhx git.commit.uses.global get </dev/null)" || {
     echo "💥 MalfunctionError: the global switch read failed" >&2
     return 1
   }
   [[ "$out" == *"global: not blocked"* ]] && { echo open; return 0; }
   [[ "$out" == *"global: blocked"* ]] && { echo closed; return 0; }
   echo "💥 MalfunctionError: the global switch answered in an unknown shape" >&2
-  echo "$out" >&2
+  echo "   └─ it said: $out" >&2
   return 1
 }
 
@@ -83,7 +85,7 @@ echo "🐚 git.commit.switch.await --within ${WITHIN} --every ${EVERY}"
 # poll until open or the bound; a failed read ends the wait at once, as a malfunction (exit 1)
 started=$SECONDS
 while true; do
-  switch="$(read_switch)" || exit 1
+  switch="$(read_switch $(( WITHIN - (SECONDS - started) )))" || exit 1
   waited=$(( SECONDS - started ))
   [[ "$switch" == "open" ]] && { echo "   └─ ✔ open after ${waited}s"; exit 0; }
   if (( waited >= WITHIN )); then
@@ -91,5 +93,8 @@ while true; do
     echo "      └─ the human opens it: git.commit.uses allow --global"
     exit 2
   fi
-  sleep "$EVERY"
+  # the nap is clipped to what remains of the window, so --within is a bound, never a floor to overshoot
+  nap="$EVERY"
+  (( WITHIN - waited < nap )) && nap=$(( WITHIN - waited ))
+  sleep "$nap"
 done

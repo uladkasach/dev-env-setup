@@ -12,7 +12,7 @@
 
 | case | governs |
 |---|---|
-| i001-newest-snapshot-never-dropped | grove.backup.unit, grove.backup.snapshot |
+| i001-newest-snapshot-never-dropped | grove.backup.subject, grove.backup.snapshot |
 | i002-retention-keeps-the-newest-of-each-period | grove.backup.snapshot |
 | i003-retention-class-follows-from-two-dates | grove.backup.snapshot |
 | i004-snapshot-address-never-changes | grove.backup.snapshot |

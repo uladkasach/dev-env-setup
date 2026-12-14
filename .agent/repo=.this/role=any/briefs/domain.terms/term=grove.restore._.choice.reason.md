@@ -21,7 +21,7 @@ none yet.
 
 ## .evidence
 
-- the round-trip play backs up a fixture grove into a dir bucket, then restores each unit kind
+- the round-trip play backs up a fixture grove into a dir bucket, then restores each subject kind
   onto a fresh seat; three snaps pin the result
 - narrative: the old grove holds a tree with an unpushed commit and a live clone conversation;
   the new grove runs one restore; both are whole, and a newer local branch never moves back

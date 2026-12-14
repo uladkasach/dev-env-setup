@@ -12,8 +12,8 @@ bars the word from every concept, and both stand unchanged.
 chosen over:
 - `grove.vault` / `grove.keep` — fresh words for a concept the commander, infra, and #169 already
   call backup. a coinage here adds a synonym; it removes none
-- `archive` — implies a cold, final copy. a grove backup is hot: the agent puts a fresh unit each
-  hour that unit changes
+- `archive` — implies a cold, final copy. a grove backup is hot: the agent puts a fresh subject snapshot each
+  hour that subject changes
 - `sync` / `mirror` — imply two live sides kept equal. the bucket never writes back to the grove;
   only a deliberate `grove.restore` moves bytes the other way
 
@@ -39,5 +39,5 @@ chosen over:
 - a backup never holds a plaintext credential: `~/.claude/.credentials.json` and the keyrack's
   `os.direct` vault are cut at the pack
 - a backup runs as camper, the one seat that holds work, on a timer, with no hand step; a run
-  that lands no unit is a ✗
+  that lands no subject is a ✗
 - a backup's bucket name and grove name come from the box (`/etc/grove/`), never a literal here

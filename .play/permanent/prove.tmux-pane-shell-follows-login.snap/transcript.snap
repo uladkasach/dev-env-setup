@@ -19,6 +19,7 @@ zsh
 
 ## verify, every server told (exit 0)
    • a new pane in every live server execs the login shell (zsh) ✔
+   🌙 1 socket(s) did not answer, so no new pane of theirs was asked
 
 ## upsert tell, a wedged server (exit 1)
 refused: wedged

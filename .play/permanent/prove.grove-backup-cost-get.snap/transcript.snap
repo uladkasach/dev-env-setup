@@ -1,3 +1,26 @@
+# off
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   └─ 🌙 not on this box: the grove backup runs on camp groves (cloud@*); this is local@unix
+
+# untagged
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   ├─ passes (the last 3 of 3 kept)
+   │  ├─ 2026-12-02T06:01Z · ✓ · 3 put · 160 skipped · 2 KB · 42s
+   │  ├─ 2026-12-02T09:01Z · ✗ · 1 put · 162 skipped · 1 KB · 1m
+   │  └─ 2026-12-02T12:20Z · ✓ · 2 put · 161 skipped · 3.0 MB · 20m
+   ├─ across those passes: 3.0 MB
+   └─ heaviest, the last pass
+      ├─ 2.9 MB    org=acme/repo=widget/tree=widget.feat-x
+      └─ 142 KB    home=.claude
+
+# bad-arg
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx grove.backup.cost.get --help
+
 # passes
 🐢 lets weigh the backup...
 
@@ -30,7 +53,7 @@
    ├─ moved, by dir: the bytes of each file changed since
    │  ├─ 39 KB     org=acme/repo=widget/tree=widget · src
    │  └─ 5 B       org=acme/repo=widget/tree=widget · .agent/.actors  (rides in its chain: the bytes alone)
-   └─ 1 unit moved · walked at idle priority in 0s
+   └─ 1 subject moved · walked at idle priority in <secs>
 
 # why-last
 🐢 lets weigh the backup...
@@ -40,6 +63,62 @@
    ├─ moved, by dir: the bytes of each file changed since
    │  ├─ 39 KB     org=acme/repo=widget/tree=widget · src
    │  └─ 5 B       org=acme/repo=widget/tree=widget · .agent/.actors  (rides in its chain: the bytes alone)
-   └─ 1 unit moved · walked at idle priority in 0s
+   └─ 1 subject moved · walked at idle priority in <secs>
+
+# none
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   └─ passes: 🌙 none recorded yet; the agent writes one line per pass to <fixture>/rec/passes.jsonl
+
+# why-none
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get --why
+✋ ConstraintError: no pass recorded yet, so no moment to measure from
+   └─ name one: rhx grove.backup.cost.get --why --since <iso time>
+
+# nosizes
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   ├─ passes (the last 1 of 1 kept)
+   │  └─ 2026-12-02T06:01Z · ✓ · 3 put · 160 skipped · 2 KB · 42s
+   ├─ across those passes: 2 KB
+   └─ heaviest, the last pass
+      └─ (this pass kept no per-subject sizes: its agent predates them; the next pass names them)
+
+# quiet
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   ├─ passes (the last 1 of 1 kept)
+   │  └─ 2026-12-02T15:01Z · ✓ · 0 put · 163 skipped · 0 B · 9s
+   ├─ across those passes: 0 B
+   └─ heaviest, the last pass
+      └─ (no subject put)
+
+# bad-last
+✋ ConstraintError: --last takes a count from 1 to 64, the passes the log keeps
+   └─ e.g.: rhx grove.backup.cost.get --last 24
+
+# bad-since
+✋ ConstraintError: --since measures the --why walk; it does not narrow the pass list
+   └─ add --why, or drop --since
+
+# bad-why-since
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get --why
+✋ ConstraintError: --since 'not-a-time' is no time
+   └─ e.g.: --since 2026-12-02T09:00Z
+
+# bad-last-high
+✋ ConstraintError: --last takes a count from 1 to 64, the passes the log keeps
+   └─ e.g.: rhx grove.backup.cost.get --last 24
+
+# bad-last-word
+✋ ConstraintError: --last takes a count from 1 to 64, the passes the log keeps
+   └─ e.g.: rhx grove.backup.cost.get --last 24
 
 

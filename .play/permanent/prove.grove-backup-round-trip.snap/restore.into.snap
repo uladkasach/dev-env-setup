@@ -9,7 +9,7 @@ rc=0
    │     ├─ HEAD detached at <sha>
    │     ├─ ⚠️ it moved through each pack of its last pass; files may span a few seconds
    │     └─ 1 file laid · 0 deletes applied
-   └─ 1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
 
 ## a clone with no origin, aside
 rc=0
@@ -19,10 +19,10 @@ rc=0
    ├─ org=acme/repo=solo/tree=solo · <date> · STANDARD
    │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
    │  │  └─ store.jks
-   │  └─ + laid at <fixture>/aside/solo, whole from its own unit (it has no origin)
+   │  └─ + laid at <fixture>/aside/solo, whole from its own snapshot (it has no origin)
    │     ├─ HEAD main
    │     └─ 0 files laid · 0 deletes applied
-   └─ 1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
 
 ## an orphan, aside
 rc=0
@@ -35,7 +35,7 @@ rc=0
    │  └─ 🌙 2 files cut as a credential never left grove-1; re-derive each here
    │     ├─ .env
    │     └─ notes.txt
-   └─ 1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
 
 ## a set-aside tree, aside
 rc=0
@@ -47,7 +47,7 @@ rc=0
    │  ├─ + .agent/… (1 file)
    │  └─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
    │     └─ notes.txt
-   └─ 1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
 
 ## one home dir, in place
 rc=0
@@ -60,4 +60,4 @@ rc=0
    │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
    │  │  └─ meter/notes.txt
    │  └─ 🌙 keyrack/ not laid: it is sealed to the host key of the box that wrote it; to place this grove's own, from the laptop: rhx git.grove.auth.keys.set grove-1 --mode apply
-   └─ 1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed

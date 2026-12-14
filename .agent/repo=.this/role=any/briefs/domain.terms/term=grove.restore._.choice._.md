@@ -10,7 +10,7 @@ term.synonyms.forbidden:
 - unpack        (allowed ONLY for the tar step inside a restore; see .reason)
 
 ## .what
-lay a grove backup's units onto a grove, so every tree, its unpushed commits, and its clone
+lay a grove backup's subjects onto a grove, so every tree, its unpushed commits, and its clone
 conversations come back whole, and no live work is overwritten.
 
 ## .refs

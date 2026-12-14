@@ -102,17 +102,17 @@ rc=0
 ## network.tailnet.peers.get --ping · direct
 rc=0
 🛰️ network.tailnet.peers.get --ping
-   └─ grove-a  online ✔ · direct  · rtt 12ms via direct
+   └─ grove-a  online ✔ · rtt 12ms via direct
 
 ## network.tailnet.peers.get --ping · relay
 rc=0
 🛰️ network.tailnet.peers.get --ping
-   └─ grove-a  online ✔ · direct  · rtt 41ms via relay sfo
+   └─ grove-a  online ✔ · rtt 41ms via relay sfo
 
 ## network.tailnet.peers.get --ping · no pong
 rc=0
 🛰️ network.tailnet.peers.get --ping
-   └─ grove-a  online ✔ · direct  · rtt no pong in 15s
+   └─ grove-a  online ✔ · rtt no pong in 15s
 
 ## sync · no tailnet
 rc=2

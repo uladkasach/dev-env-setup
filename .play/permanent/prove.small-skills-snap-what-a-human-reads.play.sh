@@ -155,6 +155,12 @@ claim "reset.probe · fable reads the grant that leaves the week" has "reader: �
 claim "reset.probe · jq said naught on the grants" has "jq stderr: (none)"
 case_run "reset.probe · an unknown arg refuses"          2 brains.auth.reset.probe --bogus
 case_run "reset.probe · no installed reader refuses"     2 brains.auth.reset.probe
+# a reader that fails to parse never reaches its definition: the probe names the parse error, never only the absent function
+printf 'if then fi (\n' >"$home/.bash_aliases.brains.auth.sh"
+case_run "reset.probe · a reader that fails to parse refuses" 2 brains.auth.reset.probe
+claim "reset.probe · it names the absent function" has "defines no _brains_auth_reset_line"
+claim "reset.probe · it names the parse error the source said" has "the source of it said"
+rm -f "$home/.bash_aliases.brains.auth.sh"
 
 ######################################################################
 # git.grove.sync — its help, and its arg refusal (a drift read needs a tailnet)
@@ -229,6 +235,41 @@ case_run "cost.get · --last 0 refuses"                   2 grove.backup.cost.ge
 case_run "cost.get · --since with no --why refuses"      2 grove.backup.cost.get --since 2026-12-02T09:00Z
 case_run "cost.get · an unknown arg refuses"             2 grove.backup.cost.get --bogus
 unset GROVE_ENV_SERVER
+
+# the help of three commands this branch changed: what a human reads, snapped so a header
+# that grows can never cut a line of it unseen
+case_run "branch.set · --help"                           0 git.branch.set --help
+case_run "tailnet.peers · --help"                        0 network.tailnet.peers.get --help
+case_run "tailnet.peers · an unknown arg refuses"        2 network.tailnet.peers.get --bogus
+
+# the reads a human meets, against a stub tailscale: a direct peer, a relay peer, one with no path
+# yet, an offline peer; a silent daemon; and a box with no tailscale at all
+mkdir -p "$home/tsstub" "$home/min"
+cat >"$home/tsstub/tailscale" <<'TS'
+#!/usr/bin/env bash
+[[ "$1" == status ]] || exit 2
+cat <<'JSON'
+{"Peer":{
+ "a":{"DNSName":"grove-direct.tail.example.invalid.","Online":true,"CurAddr":"192.0.2.7:41641","Relay":"sfo","Tags":["tag:grove"],"LastSeen":"2026-12-01T10:00:00Z"},
+ "b":{"DNSName":"grove-relay.tail.example.invalid.","Online":true,"CurAddr":"","Relay":"fra","Tags":[],"LastSeen":"2026-12-01T10:00:00Z"},
+ "c":{"DNSName":"grove-fresh.tail.example.invalid.","Online":true,"CurAddr":"","Relay":"","Tags":[],"LastSeen":"2026-12-01T10:00:00Z"},
+ "d":{"DNSName":"grove-off.tail.example.invalid.","Online":false,"CurAddr":"","Relay":"","Tags":["tag:grove"],"LastSeen":"2026-11-30T08:30:00Z"}
+}}
+JSON
+TS
+chmod +x "$home/tsstub/tailscale"
+SAVED_PATH="$PATH"; export PATH="$home/tsstub:$PATH"
+case_run "tailnet.peers · each peer's path and status"    0 network.tailnet.peers.get
+case_run "tailnet.peers · --match keeps one peer"         0 network.tailnet.peers.get --match relay
+case_run "tailnet.peers · --match no peer reads none"     0 network.tailnet.peers.get --match zzz
+printf '#!/usr/bin/env bash\nexit 1\n' >"$home/tsstub/tailscale"
+case_run "tailnet.peers · a silent daemon is a malfunction" 1 network.tailnet.peers.get
+export PATH="$SAVED_PATH"
+for t in bash timeout env sed jq wc; do ln -sf "$(command -v "$t")" "$home/min/$t"; done
+export PATH="$home/min"
+case_run "tailnet.peers · a box with no tailscale refuses" 2 network.tailnet.peers.get
+export PATH="$SAVED_PATH"
+case_run "dox.diff · --help"                             0 dox.diff.verify --help
 
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"

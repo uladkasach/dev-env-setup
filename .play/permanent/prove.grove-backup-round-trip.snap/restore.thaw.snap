@@ -8,7 +8,7 @@ rc=0
    │     ├─ thaw requested
    │     ├─ eta: 12–48h
    │     └─ resume with the same command
-   └─ 1 unit · 0 restored · 0 already here · 1 await a thaw · 0 refused · 0 failed
+   └─ 1 subject · 0 restored · 0 already here · 1 await a thaw · 0 refused · 0 failed
 
 ## the resume, while it thaws
 rc=0
@@ -19,7 +19,7 @@ rc=0
    │  └─ 🌙 sits in DEEP_ARCHIVE; its thaw is in progress
    │     ├─ asked <age> ago; eta 12–48h from the ask
    │     └─ resume with the same command, once it reads
-   └─ 1 unit · 0 restored · 0 already here · 1 await a thaw · 0 refused · 0 failed
+   └─ 1 subject · 0 restored · 0 already here · 1 await a thaw · 0 refused · 0 failed
 
 ## the resume, once thawed
 rc=0
@@ -32,4 +32,4 @@ rc=0
    │  └─ 🌙 2 files cut as a credential never left grove-1; re-derive each here
    │     ├─ .env
    │     └─ notes.txt
-   └─ 1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed

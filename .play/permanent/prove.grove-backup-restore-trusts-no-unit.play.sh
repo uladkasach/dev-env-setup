@@ -95,7 +95,7 @@ claim "--all · each is refused, named, and the run exits 2" \
   test "$rc" -eq 2 -a "$(grep -c "outside every shape a backup writes" "$fixture/out")" -eq 2
 ( HOME="$fresh"; restore_main --from grove-1 --of acme/.. --tree .. ) >"$fixture/out.named" 2>&1; rc=$?
 claim "named · a .. field is refused before any read, exit 2" \
-  test "$rc" -eq 2 -a "$(grep -c "names no unit a backup writes" "$fixture/out.named")" -eq 1
+  test "$rc" -eq 2 -a "$(grep -c "names no subject a backup writes" "$fixture/out.named")" -eq 1
 plant_unit "user=$ME/org=acme/repo=x"$'\e'"[31m/tree=y"
 s3def="$(declare -f grove_backup_s3_list grove_backup_s3_whoami)"
 ( source "$HERE/.agent/repo=.this/role=any/skills/grove.backup.get.sh"; eval "$s3def"
@@ -217,6 +217,7 @@ claim "unit · a head_sha that is no commit id is refused" tree_refused widget.b
 claim "unit · a head_ref that is no branch is refused" tree_refused widget.badref "head_ref is no branch ref"
 claim "unit · an origin that reads as a flag is refused" tree_refused widget.badorigin "origin is no plain git url"
 claim "unit · a file that would lay through a link HEAD laid is refused" tree_refused widget.throughlink "would lay through a link in this checkout"
+claim "unit · that refusal is a 💥 MalfunctionError, the class its 1 failed tally reads as" grep -q 'MalfunctionError: .*would lay through a link' "$fixture/out.widget.throughlink"
 claim "unit · naught lands through that link" test ! -e "$victim/pwn"
 # this shell drove restore_tree_repo_state by hand above, and left its rows: a run prints only its own
 claim "rows · a run never prints rows a caller left behind" \
@@ -551,7 +552,7 @@ gx clone -q "$origin" "$sseat/git/acme/widget" 2>/dev/null
 mkdir -p "$sseat/git/acme/widget/.git/modules/lib/objects"
 ( HOME="$sseat"; grove_backup_units_walk ) >"$fixture/walk.submods" 2>/dev/null
 claim "walk · a clone with initialized submodules raises a gap row, named" \
-  grep -qP "^gap\t.*\tuser=$ME/org=acme/repo=widget/tree=widget\tits submodules' commits ride in no unit" "$fixture/walk.submods"
+  grep -qP "^gap\t.*\tuser=$ME/org=acme/repo=widget/tree=widget\tits submodules' commits ride in no subject" "$fixture/walk.submods"
 claim "walk · the clone itself still rides" grep -qP "^clone\t.*\tuser=$ME/org=acme/repo=widget/tree=widget\$" "$fixture/walk.submods"
 
 ######################################################################
@@ -693,7 +694,7 @@ claim "state · no raw tool stderr breaks the tree" \
 claim "state · no tree is laid for it" test ! -e "$UNREAD_WT"
 unread_restore widget.unreadindex
 claim "state · an unreadable index fails the restore, named" \
-  bash -c '[[ "$1" -ne 0 ]] && grep -q "the unit.s index could not be laid" "$2"' _ "$UNREAD_RC" "$fixture/out.widget.unreadindex"
+  bash -c '[[ "$1" -ne 0 ]] && grep -q "the subject.s index could not be laid" "$2"' _ "$UNREAD_RC" "$fixture/out.widget.unreadindex"
 claim "state · that tree stays marked laid in part" test -f "$(restore_unfinished_path "$UNREAD_WT")"
 claim "state · the tree keeps the index its checkout made" test -f "$(git -C "$UNREAD_WT" rev-parse --absolute-git-dir)/index"
 
@@ -734,7 +735,7 @@ vskey="grove=grove-1/user=$ME/home=.claude/date=2026-11-21.tar.gz"
 rm -rf "$(dirname "$BUCKET/$vskey")"; mkdir -p "$(dirname "$BUCKET/$vskey")"; tar -czf "$BUCKET/$vskey" -C "$vssrc" .
 ( HOME="$vsseat"; restore_main --from grove-1 --home .claude ) >"$fixture/out.v99" 2>&1
 claim "version · a files unit of a version this restore does not read is refused, named" \
-  grep -q "this unit's manifest is version '99'" "$fixture/out.v99"
+  grep -q "this subject's manifest is version '99'" "$fixture/out.v99"
 claim "version · naught of it is laid" test ! -e "$vsseat/.claude/projects/s.jsonl"
 
 # a commit inside a nested repo moves the unit, though no file outside its .git changed
@@ -811,9 +812,9 @@ claim "chain · naught lands outside its dir" test ! -e "$fixture/pwn16.txt"
 claim "chain · naught of that segment is laid" test ! -e "$(chain_seat tailesc)/.claude/projects/s.jsonl"
 claim "chain · a break at the base names no segment before it" bash -c "! grep -q 'seg -' '$fixture/out.chain.tailesc'"
 claim "chain · a chain refused at its base tallies as failed, never as restored" \
-  chain_refused tailesc "1 unit · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed"
+  chain_refused tailesc "1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed"
 claim "chain · the valid base tallies as restored" \
-  chain_refused valid "1 unit · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed"
+  chain_refused valid "1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed"
 
 plant_chain '.deletes = [ "../../../keep16.txt" ]'
 chain_restore delesc
@@ -848,7 +849,7 @@ untrusted_mask() {
 }
 snap_untrusted=""
 for case_out in \
-  "every id outside the shapes, under --all:out" "a named unit with a .. field:out.named" \
+  "every id outside the shapes, under --all:out" "a named subject with a .. field:out.named" \
   "a file it lays reaches .git:out.widget.githook" "a delete leaves the tree:out.widget.escape" \
   "a head_sha that is no commit id:out.widget.badsha" "a head_ref that is no branch:out.widget.badref" \
   "an origin that reads as a flag:out.widget.badorigin" "a file through a link HEAD laid:out.widget.throughlink" \

@@ -102,14 +102,15 @@ main() {
 
   if [[ -z "$lines" ]]; then echo "   └─ no peer matched"; return 0; fi
 
-  local n i=0 name state tags online glyph
+  local n i=0 name verdict tags online glyph
   n="$(printf '%s\n' "$lines" | count_lines)"
-  while IFS=$'\t' read -r online name state tags; do
+  while IFS=$'\t' read -r online name verdict tags; do
     i=$((i + 1)); glyph="├─"; [[ $i -eq $n ]] && glyph="└─"
     if peer_is_asked_to_ping "$ping" "$online"; then
-      echo "   $glyph $name  $state$tags  · rtt $(__peer_ping "$name")"
+      # the measured path names itself, so the daemon's path guess drops out of this line
+      echo "   $glyph $name  ${verdict%% · *}$tags · rtt $(__peer_ping "$name")"
     else
-      echo "   $glyph $name  $state$tags"
+      echo "   $glyph $name  $verdict$tags"
     fi
   done <<<"$lines"
 }

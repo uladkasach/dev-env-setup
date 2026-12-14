@@ -388,7 +388,7 @@ for bad in "--wat" "" "grove-demo --mode" "grove-demo --mode yes" "grove-demo --
   # the fix is the call with what the caller already named: its grove, else <name>
   grove_named="<name>"; [[ "$bad" == grove-demo* ]] && grove_named=grove-demo
   check "cli · '${bad:-<no args>}' → a qualified ✋, the fix, the help, rc 2" \
-    bash -c '[[ "$1" == "✋ ConstraintError: "* && "$1" == *"fix: rhx git.grove.provision boot $3"* && "$1" == *"--help"* && "$2" -eq 2 ]]' _ "$out" "$rc" "$grove_named"
+    bash -c '[[ "$1" == "✋ ConstraintError: "* && "$1" == *"fix: rhx git.grove.provision boot "* && "$1" == *"fix: rhx git.grove.provision boot $3"* && "$1" == *"--help"* && "$2" -eq 2 ]]' _ "$out" "$rc" "$grove_named"
 done
 check "cli · a --what refusal's fix keeps --what, never widens to the whole tree" \
   has "$(boot_cli grove-demo --what 2.8.tmux --from 4)" "fix: rhx git.grove.provision boot grove-demo --what 2.8.tmux --from 2"

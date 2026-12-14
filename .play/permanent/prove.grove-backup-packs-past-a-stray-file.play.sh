@@ -123,7 +123,11 @@ if [[ "$(id -u)" -ne 0 ]]; then
   grove_backup_pack_tree clone "$tree" "$fixture/t4.tar.gz" "$fixture/w4" true 2>"$fixture/t4.err"; rc=$?
   claim "denied · a file tar cannot read still fails the unit" test "$rc" -eq 2
   claim "denied · the why names tar's fault" bash -c '[[ "$1" == "tar failed: "*"Permission denied"* ]]' _ "${GROVE_BACKUP_PACK_WHY:-}"
+  denied_why="${GROVE_BACKUP_PACK_WHY:-}"
   chmod 644 "$tree/locked.txt"; rm -f "$tree/locked.txt"
+else
+  # root reads a chmod 000 file, so this arm cannot be asked: say so, never read green over it
+  echo "   🌙 denied · this seat is root, which reads a chmod 000 file, so the denied arm was not asked"
 fi
 
 ######################################################################
@@ -143,6 +147,22 @@ printf 'tar: gone: Cannot stat: No such file or directory\ntar: x: Cannot open: 
 claim "reader · any other fault beside a vanish is no vanish" refuses "$base" "$e" t
 printf '%s\n' "$tar_tail" >"$e"
 claim "reader · no named path is no vanish" refuses "$base" "$e" t
+
+# the lines a human reads in the pass log, snapped: each stray-name notice, the vanish notice, and
+#   the fault of a file tar cannot read. the fixture dir is masked; every other byte is read
+mask() { sed -e "s#$fixture#<fixture>#g" -e "s#$ME#<seat>#g" "$1"; }
+transcript="# tree · a stray name"$'\n'"$(mask "$fixture/t1.err")"$'\n\n'
+transcript+="# home · a stray name"$'\n'"$(mask "$fixture/h1.err")"$'\n\n'
+transcript+="# tree · a file gone as it was read"$'\n'"$(mask "$fixture/t3.err")"$'\n\n'
+if [[ -n "${denied_why:-}" ]]; then
+  transcript+="# tree · a file tar cannot read"$'\n'"💥 MalfunctionError: $(printf '%s' "$denied_why" | sed -e "s#$fixture#<fixture>#g")"$'\n'"   fix: make the file readable by this seat, or move it out of the tree"$'\n'
+else
+  transcript+="# tree · a file tar cannot read"$'\n'"(not asked: this seat is root)"$'\n'
+fi
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$HERE/.play/permanent/prove.grove-backup-packs-past-a-stray-file.snap" name=transcript actual="$transcript" \
+  || failed=1
 
 echo
 if [[ "$failed" -ne 0 ]]; then echo "💥 prove.grove-backup-packs-past-a-stray-file — a claim missed" >&2; exit 1; fi

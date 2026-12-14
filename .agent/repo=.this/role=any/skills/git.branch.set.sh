@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
     --mode) mode="${2:-}"; shift 2 ;;
     # absorb harness-injected args; `rhx <skill>` prepends --repo/--role/--skill
     --repo|--role|--skill) shift 2 ;;
-    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown arg '$1'" >&2; exit 2 ;;
   esac
 done
@@ -41,7 +41,7 @@ done
 # reject absent or malformed input
 [[ -n "$name" ]] || { echo "✋ ConstraintError: --name is required" >&2; exit 2; }
 [[ "$mode" == plan || "$mode" == apply ]] || { echo "✋ ConstraintError: --mode is plan or apply" >&2; exit 2; }
-git check-ref-format --branch "$name" >/dev/null || { echo "✋ ConstraintError: '$name' is not a valid branch name" >&2; exit 2; }
+git check-ref-format --branch "$name" >/dev/null 2>&1 || { echo "✋ ConstraintError: '$name' is not a valid branch name" >&2; echo "   └─ fix: name it with letters, digits, - . _ / and no spaces (git check-ref-format --branch)" >&2; exit 2; }
 [[ "$name" != main && "$name" != master ]] || { echo "✋ ConstraintError: refuse to re-point $name" >&2; exit 2; }
 
 # refuse unstaged edits — only the index is carried
@@ -55,7 +55,7 @@ fi
 # derive the base: @main = a fresh origin/main · @this = this branch's HEAD (stack on it) · else a ref
 case "$from" in
   @main)
-    git fetch --quiet origin main || { echo "💥 MalfunctionError: git fetch origin main failed" >&2; exit 1; }
+    timeout -k 10 300 env GIT_TERMINAL_PROMPT=0 git fetch --quiet origin main </dev/null || { echo "💥 MalfunctionError: git fetch origin main failed" >&2; exit 1; }
     base="origin/main" ;;
   @this) base="HEAD" ;;
   *) git rev-parse --verify --quiet "$from^{commit}" >/dev/null || { echo "✋ ConstraintError: --from '$from' is not @main, @this, or a ref" >&2; exit 2; }
