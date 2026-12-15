@@ -1,0 +1,15 @@
+# one-segment slug
+🌲 dox.diff.verify
+   ├─ read: 1 added line(s), 0 message file(s)
+   └─ ✔ clean: no tailnet name, auth key, ip, hostname, instance id, email, account id, or ssm path
+
+# multi-segment slug
+🌲 dox.diff.verify
+   ├─ read: 1 added line(s), 0 message file(s)
+   └─ ✔ clean: no tailnet name, auth key, ip, hostname, instance id, email, account id, or ssm path
+
+# instance id
+🌲 dox.diff.verify
+   ├─ read: 1 added line(s), 0 message file(s)
+   └─ ✋ 1 hit(s)
+      └─ machine  i-<instance>  (note.md:1)

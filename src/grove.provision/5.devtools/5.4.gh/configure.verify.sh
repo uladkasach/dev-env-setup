@@ -54,6 +54,18 @@ grove_provision_5_4_gh_configure_verify() {
     else
       echo "   • gh authed via a stored login, and github accepts it ✔"
     fi
+
+    # off a camp grove, gh is ALSO git's https credential (see the upsert)
+    if [[ "${GROVE_ENV_SERVER:-}" != cloud@* ]]; then
+      if git config --global --get-all credential."https://github.com".helper 2>/dev/null | grep -q 'gh auth git-credential'; then
+        echo "   • git over https draws from gh ✔"
+      else
+        echo "   ✋ ConstraintError: git over https has no credential on $GROVE_ENV_SERVER" >&2
+        echo "      ⇒ gh has the login, but git never asks it, so every push asks for a username" >&2
+        echo "      fix: rhx grove.provision --what 5.4.gh --mode apply" >&2
+        return 1
+      fi
+    fi
     return 0
   fi
 

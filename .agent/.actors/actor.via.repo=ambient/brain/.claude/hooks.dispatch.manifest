@@ -51,5 +51,3 @@ Stop*10repo=bhuild/role=dispatcherforeignnode -e "import('rhachet-roles-
 UserPromptSubmit*15repo=ehmpathy/role=mechanicshell.agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/userpromptsubmit.git-pull-watch.shbash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/userpromptsubmit.git-pull-watch.sh
 # Stop · * · 30s · repo=bhuild/role=dispatcher · node -e "import('rhachet-roles-bhuild/cli').then(m => m.cli.phoneNotifications())" -- get --when hook.onStop
 Stop*30repo=bhuild/role=dispatcherforeignnode -e "import('rhachet-roles-bhuild/cli').then(m => m.cli.phoneNotifications())" -- get --when hook.onStop
-# Stop · * · 30s · repo=ehmpathy/role=mechanic · bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/stop.git-package-patch.sh
-Stop*30repo=ehmpathy/role=mechanicshell.agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/stop.git-package-patch.shbash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/stop.git-package-patch.sh

@@ -1,0 +1,666 @@
+
+## tree.aside · --help
+rc=0
+git.tree.aside — set a tree's uncommitted edits aside under a tag, then lay them back
+
+usage:
+  rhx git.tree.aside set --tag <tag> --path <file> [--path <file> …]
+  rhx git.tree.aside get --tag <tag>
+  rhx git.tree.aside get                 # every entry held
+
+## tree.aside · no verb refuses
+rc=2
+✋ ConstraintError: name a verb: set or get
+   └─ see: rhx git.tree.aside --help
+
+## tree.aside · two verbs refuse
+rc=2
+✋ ConstraintError: name one verb
+   └─ see: rhx git.tree.aside --help
+
+## tree.aside · an unknown argument refuses
+rc=2
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx git.tree.aside --help
+
+## tree.aside · set with no --tag refuses
+rc=2
+🐢 lets set it aside...
+
+✋ ConstraintError: set needs --tag
+   └─ see: rhx git.tree.aside --help
+
+## tree.aside · set with no --path refuses
+rc=2
+🐢 lets set it aside...
+
+✋ ConstraintError: set needs at least one --path
+   └─ see: rhx git.tree.aside --help
+
+## tree.aside · bare get, none held
+rc=0
+🐢 lets see what is aside...
+
+🐚 git.tree.aside get
+   └─ (none held)
+
+## tree.aside · set on an unedited path refuses
+rc=2
+🐢 lets set it aside...
+
+✋ ConstraintError: naught to set aside: no named path differs from HEAD
+   └─ name a path you changed: git status --short
+
+## tree.aside · set feat.old (a.txt)
+rc=0
+🐢 lets set it aside...
+
+🐚 git.tree.aside set --tag feat.old
+   ├─ sha: <sha>
+   └─ paths
+      └─ a.txt
+
+## tree.aside · set feat (b.txt)
+rc=0
+🐢 lets set it aside...
+
+🐚 git.tree.aside set --tag feat
+   ├─ sha: <sha>
+   └─ paths
+      └─ b.txt
+
+## tree.aside · a held tag refuses
+rc=2
+🐢 lets set it aside...
+
+✋ ConstraintError: tag 'feat' is already held
+   └─ lay it back first: rhx git.tree.aside get --tag feat
+
+## tree.aside · bare get lists both
+rc=0
+🐢 lets see what is aside...
+
+🐚 git.tree.aside get
+   ├─ feat (<sha>)
+   └─ feat.old (<sha>)
+
+## tree.aside · an absent tag refuses
+rc=2
+🐢 lets lay it back...
+
+✋ ConstraintError: no entry holds tag 'nope'
+   └─ see what is held: rhx git.tree.aside get
+
+## tree.aside · bare get lists no foreign entry
+rc=0
+🐢 lets see what is aside...
+
+🐚 git.tree.aside get
+   ├─ feat (<sha>)
+   └─ feat.old (<sha>)
+
+## tree.aside · get feat lays feat alone
+rc=0
+🐢 lets lay it back...
+
+🐚 git.tree.aside get --tag feat
+   ├─ sha: <sha>
+   └─ laid back, entry dropped
+
+## tree.aside · get feat.old lays it
+rc=0
+🐢 lets lay it back...
+
+🐚 git.tree.aside get --tag feat.old
+   ├─ sha: <sha>
+   └─ laid back, entry dropped
+
+## tree.aside · set moved (a.txt)
+rc=0
+🐢 lets set it aside...
+
+🐚 git.tree.aside set --tag moved
+   ├─ sha: <sha>
+   └─ paths
+      └─ a.txt
+
+## tree.aside · a moved path refuses, entry kept
+rc=2
+🐢 lets lay it back...
+
+✋ ConstraintError: HEAD moved 1 held path since 'moved' was set
+   ├─ moved since the set
+   │  └─ a.txt
+   ├─ the entry is KEPT, and no file was touched
+   └─ fix: read what it holds, then settle each path by hand: git stash show -p <sha>
+
+## tree.aside · the kept entry still lists
+rc=0
+🐢 lets see what is aside...
+
+🐚 git.tree.aside get
+   └─ moved (<sha>)
+
+## exec.set · --help
+rc=0
+file.exec.set — give a file inside this repo its exec bit
+
+usage:
+  rhx file.exec.set --path <file> [--path <file> …]
+
+it refuses a path outside this repo, a dir, or a symlink
+
+## exec.set · a file gains its bit
+rc=0
+🐢 lets make it runnable...
+
+🐚 file.exec.set
+   └─ + run.sh
+
+## exec.set · a second run reports, writes naught
+rc=0
+🐢 lets make it runnable...
+
+🐚 file.exec.set
+   └─ = run.sh (already runnable)
+
+## exec.set · a path outside the repo refuses
+rc=2
+✋ ConstraintError: <home>/.bash_aliases is outside this repo (<repo>)
+
+## exec.set · a dir refuses
+rc=2
+✋ ConstraintError: dir is no regular file
+
+## exec.set · a symlink refuses
+rc=2
+✋ ConstraintError: link.sh is a symlink; name the file it points at
+
+## exec.set · no --path refuses
+rc=2
+✋ ConstraintError: name at least one --path
+   └─ see: rhx file.exec.set --help
+
+## exec.set · an unknown argument refuses
+rc=2
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx file.exec.set --help
+
+## tree.aside · outside a repo refuses
+rc=2
+✋ ConstraintError: no git repo here
+   └─ run it from inside the repo whose tree it is
+
+## exec.set · outside a repo refuses
+rc=2
+✋ ConstraintError: no git repo here
+   └─ run it from inside the repo whose file it is
+
+## play.stop · --help
+rc=0
+usage:
+  rhx git.grove.play.stop <grove> --play <name>
+  rhx git.grove.play.stop <grove> --play <name> --scratch '.local/state/<prefix>.*'
+
+guarantee:
+  - asks over its own ssh, around the pane (as git.grove.play.await does)
+  - scoped to the ssh user's own processes; the pattern names the play FILE
+  - TERM to the play and each descendant, KILL to any left after 5s
+  - --scratch globs are relative to $HOME and must sit under .local/state/
+  - reports the processes stopped, the scratch removed, and the disk after
+  - a pgrep that cannot answer is no "none ran": it exits 1, as await reads it
+  - exit 0 = stopped (or none ran) · 1 = the box or its pgrep did not answer · 2 = bad args
+
+## play.stop · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown arg '--bogus'
+   └─ fix: rhx git.grove.play.stop <grove> --play <name>
+
+## play.stop · two groves refuse
+rc=2
+✋ ConstraintError: two groves named: 'grove-a' and 'grove-b'
+   └─ fix: name one: rhx git.grove.play.stop <grove> --play <name>
+
+## reset.probe · --help
+rc=0
+brains.auth.reset.probe — run the usage-reset reader on one node, and show what jq said
+
+usage:
+  rhx brains.auth.reset.probe                      the cli's real-offer shape
+  rhx brains.auth.reset.probe --node '<json>' [--kind full|fable]
+  rhx brains.auth.reset.probe --from checkout      read this checkout's copy, not ~/
+
+options:
+  --node <json>      the usage node to read (default: the real-offer shape)
+  --kind full|fable  which reset row to read (default: full)
+  --from installed|checkout  whose reader runs (default: installed)
+
+## reset.probe · the default node
+rc=0
+🔬 brains.auth.reset.probe --kind full --from checkout
+   ├─ jq: <jq>
+   ├─ reader: 🎁 session reset available now
+   └─ jq stderr: (none) ✔
+
+## reset.probe · a node jq cannot parse
+rc=0
+🔬 brains.auth.reset.probe --kind full --from checkout
+   ├─ jq: <jq>
+   ├─ reader: ? could not read the reset fields
+   └─ jq stderr
+      └─ jq: <jq>
+
+## reset.probe · saved grants, the full row
+rc=0
+🔬 brains.auth.reset.probe --kind full --from checkout
+   ├─ jq: <jq>
+   ├─ reader: 🎁 3 saved · 2 usable now · first expires dec 01
+   └─ jq stderr: (none) ✔
+
+## reset.probe · saved grants, the fable row
+rc=0
+🔬 brains.auth.reset.probe --kind fable --from checkout
+   ├─ jq: <jq>
+   ├─ reader: 🎀 1 saved · usable now · expires dec 09
+   └─ jq stderr: (none) ✔
+
+## reset.probe · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown arg: --bogus
+   └─ fix: rhx brains.auth.reset.probe --help
+
+## reset.probe · no installed reader refuses
+rc=2
+✋ ConstraintError: no reader at <home>/.bash_aliases.brains.auth.sh
+
+## reset.probe · a reader that fails to parse refuses
+rc=2
+<home>/.bash_aliases.brains.auth.sh: line 1: syntax error near unexpected token `then'
+<home>/.bash_aliases.brains.auth.sh: line 1: `if then fi ('
+✋ ConstraintError: <home>/.bash_aliases.brains.auth.sh defines no _brains_auth_reset_line
+   └─ the source of it said
+      ├─ <home>/.bash_aliases.brains.auth.sh: line 1: syntax error near unexpected token `then'
+      └─ <home>/.bash_aliases.brains.auth.sh: line 1: `if then fi ('
+
+## grove.sync · --help
+rc=0
+git grove sync — register each new hetzner grove the tailnet holds; never deletes
+   usage: git grove sync [--mode plan|apply]   # plan is the default
+
+## grove.sync · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown arg '--bogus'
+   usage: git grove sync [--mode plan|apply]
+
+## grove.sync · a --mode outside plan|apply refuses
+rc=2
+✋ ConstraintError: --mode is plan or apply, got 'go'
+
+## reach.set · --help
+rc=0
+aws.reach.set — give this box one org+env's aws identity, both halves
+
+usage:
+  rhx aws.reach.set --org <org> --env <env> [--assume <role>] [--mode apply]
+
+options:
+  --org       the org the account belongs to            (required)
+  --env       test | prep | prod | camp                 (required)
+  --assume    role to assume there                      (required, except --env camp)
+              (NOT --role: rhachet injects that into every skill)
+  --account   12-digit account id     (read from declapract.use.yml if absent)
+  --from      repo path holding declapract.use.yml      (default: cwd)
+  --owner     rack owner + profile-name tail            (default: ehmpath)
+  --region    aws region                                (default: us-east-1)
+  --gitroot   git root for keyrack calls  (default: cwd if a repo, else the rack's)
+  --mode      plan (default) or apply
+
+it writes BOTH halves of the pointer:
+  1. [profile <org>.<env>.<owner>]  in ~/.aws/config   (the body, per box)
+  2. <org>.<env>.AWS_PROFILE        on the rack        (the name, everywhere)
+
+examples:
+  rhx aws.reach.set --org ahbode --env test --assume <prep-oidc-role> --mode apply
+  rhx aws.reach.set --org ahbode --env camp --mode apply
+
+## reach.del · --help
+rc=0
+aws.reach.del — take one org+env's reach off this box, both halves
+
+usage:
+  rhx aws.reach.del --org <org> --env <env> [--mode apply]
+
+options:
+  --org       the org whose reach to remove            (required)
+  --env       the env whose reach to remove            (required)
+  --owner     rack owner + profile-name tail           (default: ehmpath)
+  --gitroot   git root for the keyrack del  (default: cwd if a repo, else the rack's)
+  --mode      plan (default) or apply
+
+it removes BOTH halves of the pointer:
+  1. [profile <org>.<env>.<owner>]  from ~/.aws/config  (the body)
+  2. <org>.<env>.AWS_PROFILE        from the rack       (the name)
+
+🛑 a stale profile is a DECLARATION drift — reap it by the one command:
+  rhx grove.provision --what 5.13.reach --mode apply
+
+## reach.set · a --gitroot that is no repo refuses
+rc=2
+✋ ConstraintError: --gitroot '<home>/notrepo' is not a git repo
+   fix: rhx grove.provision --what 5.12.rack --mode apply   (it owns the rack root)
+
+## reach.del · a --gitroot that is no repo refuses
+rc=2
+✋ ConstraintError: --gitroot '<home>/notrepo' is not a git repo
+   fix: rhx grove.provision --what 5.12.rack --mode apply   (it owns the rack root)
+
+## reach.set · a laptop profile with no sso login refuses
+rc=2
+🐢 heres the wave...
+
+🔭 aws.reach.set --org ahbode --env test --mode plan
+   ├─ profile: ahbode.test.ehmpath
+   ├─ box:     laptop (local@unix — no platform identity)
+   └─ ✋ ConstraintError: a laptop, and 'ahbode.test.ehmpath' is NOT declared
+      ├─ why: on a laptop this profile is an sso login, whose sso_start_url this skill has no truthful source for
+      └─ fix: declare it with aws's own tool, then rerun this to set the rack half: aws configure sso --profile ahbode.test.ehmpath
+
+## reach.set · a laptop profile already declared needs no work
+rc=0
+🐢 heres the wave...
+
+🔭 aws.reach.set --org ahbode --env test --mode plan
+   ├─ profile: ahbode.test.ehmpath
+   ├─ box:     laptop (local@unix — no platform identity)
+   └─ ✔ a laptop, and 'ahbode.test.ehmpath' is already declared — no work
+      ├─ a laptop's body is an sso login, owned by 'aws configure sso'; this skill authors grove bodies
+      └─ prove it: aws sts get-caller-identity --profile ahbode.test.ehmpath
+
+## fingerprint · --help
+rc=0
+grove.backup.tree.fingerprint — print one tree's fingerprint, to compare a restore with its source
+
+usage:
+  rhx grove.backup.tree.fingerprint --path <tree dir>
+
+run it on the live tree and on the copy laid aside; equal digests = the tree came back whole
+
+## fingerprint · no --path refuses
+rc=2
+✋ ConstraintError: name the tree with --path
+   └─ see: rhx grove.backup.tree.fingerprint --help
+
+## fingerprint · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx grove.backup.tree.fingerprint --help
+
+## fingerprint · a dir with no git tree refuses
+rc=2
+✋ ConstraintError: '<home>' holds no git tree
+   └─ name the dir of a clone or a worktree
+
+## switch.await · --help
+rc=0
+git.commit.switch.await — wait until the global commit switch opens, bounded
+
+usage:
+  rhx git.commit.switch.await [--within <secs>] [--every <secs>]
+
+options:
+  --within <secs>   the bound, in whole seconds (default 3600)
+  --every <secs>    the poll interval, in whole seconds, at least 1 (default 30)
+
+exit:
+  0  the switch reads open
+  1  the read itself failed
+  2  still closed at the bound, or a bad flag
+
+## switch.await · an unknown flag refuses
+rc=2
+✋ ConstraintError: unknown flag: --bogus
+   └─ valid: --within <secs>  --every <secs>  --help
+
+## switch.await · a bare --within refuses
+rc=2
+✋ ConstraintError: --within needs a value
+   └─ see: rhx git.commit.switch.await --help
+
+## switch.await · a --within that is no count refuses
+rc=2
+✋ ConstraintError: --within takes whole seconds, got 'soon'
+   └─ e.g.: --within 600
+
+## switch.await · an --every of 0 refuses
+rc=2
+✋ ConstraintError: --every takes whole seconds of at least 1, got '0'
+   └─ e.g.: --every 15
+
+## fingerprint · a clean tree
+rc=0
+🐢 lets read the tree...
+
+🗄️ grove.backup.tree.fingerprint --path <repo>
+   ├─ digest: <digest>
+   ├─ head: <sha>
+   ├─ checkout: refs/heads/main
+   ├─ branches: 1
+   │  └─ refs/heads/main <sha>
+   ├─ stash: 2
+   │  ├─ On main: tree.aside: moved <sha>
+   │  └─ On main: wip tree.aside: feat <sha>
+   └─ uncommitted: 2
+      ├─ ?? link→run.sh link.sh
+      └─ ?? 1d95fc04a80c952f run.sh
+
+## switch.await · an open switch reads open
+rc=0
+🐢 lets wait on the switch...
+
+🐚 git.commit.switch.await --within 5 --every 1
+   └─ ✔ open after 0s
+
+## switch.await · a closed switch refuses at the bound
+rc=2
+🐢 lets wait on the switch...
+
+🐚 git.commit.switch.await --within 1 --every 1
+   └─ ✋ ConstraintError: still closed after 1s
+      └─ the human opens it: git.commit.uses allow --global
+
+## switch.await · an unknown answer is a malfunction
+rc=1
+🐢 lets wait on the switch...
+
+🐚 git.commit.switch.await --within 1 --every 1
+💥 MalfunctionError: the global switch answered in an unknown shape
+   └─ it said: gibberish
+
+## pnpm.patch · --help
+rc=0
+pnpm.patch.whole.set — write a pnpm patch that swaps each file whole
+
+usage:
+  rhx pnpm.patch.whole.set --package <name@version> --edit <dir> --path <file> [--path …] [--mode plan|apply]
+
+  --package   e.g. rhachet-roles-ehmpathy@1.43.0
+  --edit      the dir `pnpm patch` handed out, already edited
+  --path      a package-relative file to swap; repeat per file
+  --mode      plan (default) shows the sections; apply writes the patch
+
+## pnpm.patch · a package of no <name@version> shape refuses
+rc=2
+✋ ConstraintError: --package must read <name@version>, got 'x'
+   └─ e.g. --package rhachet-roles-ehmpathy@1.43.0
+
+## pnpm.patch · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx pnpm.patch.whole.set --help
+
+## pnpm.patch · a bare --package refuses
+rc=2
+✋ ConstraintError: --package needs a value
+   └─ see: rhx pnpm.patch.whole.set --help
+
+## cost.get · --help
+rc=0
+grove.backup.cost.get — what the grove backup costs, and why
+
+usage:
+  rhx grove.backup.cost.get                           the recent passes, and the last pass's heaviest subjects
+  rhx grove.backup.cost.get --last <n>                the last <n> passes (default 8, at most 64)
+  rhx grove.backup.cost.get --why                     the dirs that moved since the last pass began
+  rhx grove.backup.cost.get --why --since <iso time>  the dirs that moved since that time
+
+options:
+  --last <n>         how many passes to list
+  --why              walk each subject for the files that moved: slow, run at idle priority
+  --since <time>     with --why, the moment to measure from (default: the last pass's start)
+
+exit:
+  0  the read completed
+  2  a constraint: bad args, or no pass recorded where --why needs one
+
+on a grove, run it from this repo's checkout: cd ~/git/more/dev-env-setup
+
+## cost.get · a laptop declines, names where it runs
+rc=0
+🐢 lets weigh the backup...
+
+🗄️ grove.backup.cost.get
+   └─ 🌙 not on this box: the grove backup runs on camp groves (cloud@*); this is local@unix
+
+## cost.get · --last 0 refuses
+rc=2
+✋ ConstraintError: --last takes a count from 1 to 64, the passes the log keeps
+   └─ e.g.: rhx grove.backup.cost.get --last 24
+
+## cost.get · --since with no --why refuses
+rc=2
+✋ ConstraintError: --since measures the --why walk; it does not narrow the pass list
+   └─ add --why, or drop --since
+
+## cost.get · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown argument '--bogus'
+   └─ see: rhx grove.backup.cost.get --help
+
+## branch.set · --help
+rc=0
+######################################################################
+# .what = point a branch at a fresh origin/main, and carry the STAGED
+#         changes onto it
+#
+# .why  = after a squash merge, the old branch still holds its pre-squash
+#         commits. a new branch cut from it inherits them, and
+#         `git.commit.set` then reads them as this branch's own work
+#         (it demands a `cont:` prefix for work that already shipped).
+#         the right base is origin/main, and the staged work must ride along
+#
+# usage:
+#   rhx git.branch.set --name vlad/fix-x                 # plan (default)
+#   rhx git.branch.set --name vlad/fix-x --mode apply    # apply
+#   rhx git.branch.set --name vlad/fix-y --from @this    # stack on this branch's HEAD
+#   --from: @main (default, a fresh origin/main) | @this (HEAD) | any ref
+#
+# guarantee:
+#   - carries the INDEX only; refuses if the tree holds unstaged edits to
+#     a tracked file (they would be left behind or clobbered)
+#   - a conflict on the carry is reported, never settled for you; the
+#     stash entry is kept, so no change is lost
+#   - plan mode fetches and reports; it moves no ref
+#   - exit 0 = done · 1 = malfunction · 2 = constraint
+######################################################################
+
+## tailnet.peers · --help
+rc=0
+🛰️ network.tailnet.peers.get — tailnet peers by short name, online state, path, last seen
+
+usage:
+  rhx network.tailnet.peers.get [--match <fragment>] [--ping]
+
+inputs:
+  --match  keep peers whose short name holds this fragment (default: all)
+  --ping   also measure the round trip to each online matched peer (3 pings, 15s cap)
+
+example:
+  rhx network.tailnet.peers.get --match hetzner --ping
+
+## tailnet.peers · an unknown arg refuses
+rc=2
+✋ ConstraintError: unknown arg: --bogus
+   fix: rhx network.tailnet.peers.get --help
+
+## tailnet.peers · each peer's path and status
+rc=0
+🛰️ network.tailnet.peers.get
+   ├─ grove-direct  online ✔ · direct  · tag:grove
+   ├─ grove-fresh  online ✔ · no path yet
+   ├─ grove-off  offline · last seen 2026-11-30T08:30  · tag:grove
+   └─ grove-relay  online ✔ · relay fra
+
+## tailnet.peers · --match keeps one peer
+rc=0
+🛰️ network.tailnet.peers.get --match relay
+   └─ grove-relay  online ✔ · relay fra
+
+## tailnet.peers · --match no peer reads none
+rc=0
+🛰️ network.tailnet.peers.get --match zzz
+   └─ no peer matched
+
+## tailnet.peers · a silent daemon is a malfunction
+rc=1
+💥 MalfunctionError: tailscaled did not answer in 10s
+   read why: systemctl status tailscaled
+
+## tailnet.peers · a box with no tailscale refuses
+rc=2
+✋ ConstraintError: tailscale is absent — this laptop sees no tailnet
+   fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply
+
+## dox.diff · --help
+rc=0
+# .what = audit what a commit would ADD to this public repo: every added line
+#         of the staged diff, plus each named message file, for address detail
+#         or a secret
+#
+# .why  = `dox.verify` sweeps the tracked set for account-shaped dox. a commit
+#         adds other classes too — a tailnet name, an auth key, a tailnet ip,
+#         a hostname. git keeps the blob after a redaction, so the only cheap
+#         moment is before the push, and a push publishes the diff and its message
+#
+# .the bar = obscurity is no security measure. access rules — acl policy, tags,
+#         groups, ssh and port rules — may live here in full, written against
+#         tags and groups. what stays out is ADDRESS DETAIL and SECRETS:
+#
+#   tailnet   a `*.ts.net` name
+#   key       a `tskey-…` auth key            (a SECRET: rotate, then redact)
+#   tailip    a 100.64.0.0/10 address, quad-100 aside (tailscale's fixed resolver)
+#   ipv4      any other dotted quad. aside: loopback, any, broadcast, the
+#             link-local metadata constant, and the rfc 5737 documentation ranges
+#   host      this box's hostname as a bare word, a distro default aside
+#   machine   an ec2 instance id. a grove slug (`grove-<org>-…-v<date>`) is NOT
+#             address detail: it names a box, reaches none, and every reach to it
+#             still needs the tailnet and its keys. the name is free to publish
+#   email     a person's address. aside: `example.{com,org,net}` (rfc 2606), a
+#             `<tier>@<platform>` server tag, a vendor's published key uid
+#   account   a 12-digit run, the declared dummy aside
+#   ssm       an ssm arn or parameter path
+#
+#   only what the commit ADDS is read, so a value already on main is out of scope
+#
+# 🛑 .why the hostname is read at RUN time
+#         a literal of it, in this file, is the very detail it hunts
+#
+# usage:
+#   rhx dox.diff.verify                                # the staged diff vs HEAD
+#   rhx dox.diff.verify --since origin/main            # every line the branch adds
+#   rhx dox.diff.verify --message .log/ship/commit.message.md --message <file>
+#
+# exit:
+#   0 = no hit, and at least one added line was read
+#   1 = at least one hit — each named with file, line, class, and value
+#   2 = no repo, or no added line and no message (proves no claim)
+

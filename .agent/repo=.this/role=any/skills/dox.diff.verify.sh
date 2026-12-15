@@ -19,7 +19,9 @@
 #   ipv4      any other dotted quad. aside: loopback, any, broadcast, the
 #             link-local metadata constant, and the rfc 5737 documentation ranges
 #   host      this box's hostname as a bare word, a distro default aside
-#   machine   a named grove (`grove-<org>-v<date>`) or an instance id
+#   machine   an ec2 instance id. a grove slug (`grove-<org>-…-v<date>`) is NOT
+#             address detail: it names a box, reaches none, and every reach to it
+#             still needs the tailnet and its keys. the name is free to publish
 #   email     a person's address. aside: `example.{com,org,net}` (rfc 2606), a
 #             `<tier>@<platform>` server tag, a vendor's published key uid
 #   account   a 12-digit run, the declared dummy aside
@@ -49,7 +51,7 @@ while [[ $# -gt 0 ]]; do
     --message) MESSAGES+=("${2:?--message needs a path}"); shift 2 ;;
     --since) SINCE="${2:?--since needs a ref}"; shift 2 ;;
     --repo|--role|--skill) shift 2 ;;   # rhx passes these through
-    --help|-h) sed -n '2,41p' "$0"; exit 0 ;;
+    --help|-h) awk '/^######/ { if (++rules == 2) exit; next } NR > 1 { print }' "$0"; exit 0 ;;   # the header up to its end rule: it cannot drift as the header grows
     *) echo "✋ ConstraintError: unknown option: $1" >&2; echo "   └─ see: rhx dox.diff.verify --help" >&2; exit 2 ;;
   esac
 done
@@ -93,7 +95,7 @@ scan_line() {
     HITS+=("$where|account|$m")
   done < <(grep -oE '(^|[^0-9A-Za-z])[0-9]{12}($|[^0-9A-Za-z])' <<< "$text" | grep -oE '[0-9]{12}')
   while read -r m; do [[ -n "$m" ]] && HITS+=("$where|ssm|$m"); done < <(grep -oE 'arn:aws:ssm:[a-z0-9-]+:[0-9]*:parameter/[A-Za-z0-9/_.-]+|parameter/[A-Za-z0-9_.-]+/[A-Za-z0-9/_.-]+|/aws/reference/[A-Za-z0-9/_.-]+' <<< "$text")
-  while read -r m; do [[ -n "$m" ]] && HITS+=("$where|machine|$m"); done < <(grep -oE '\bgrove-[a-z0-9]+(-[a-z0-9]+)*-v[0-9]{8}\b|\bi-[0-9a-f]{8,17}\b' <<< "$text" | grep -v 'i-0123456789abcdef0')
+  while read -r m; do [[ -n "$m" ]] && HITS+=("$where|machine|$m"); done < <(grep -oE '\bi-[0-9a-f]{8,17}\b' <<< "$text" | grep -v 'i-0123456789abcdef0')
 }
 
 # every line to judge, as two aligned files: where it sits, and what it says
@@ -125,7 +127,7 @@ LINES_READ="$(wc -l < "$WORK/text")"
 
 # .why a prefilter = a classify forks ~20 times per line; one grep picks the few
 #      lines any class could match, and only those are classified
-UNION='\.ts\.net|tskey-|([0-9]{1,3}\.){3}[0-9]{1,3}|@[A-Za-z0-9-]+\.|[0-9]{12}|arn:aws:ssm|parameter/|/aws/reference/|grove-[a-z0-9]+(-[a-z0-9]+)*-v[0-9]{8}|\bi-[0-9a-f]{8,17}\b'
+UNION='\.ts\.net|tskey-|([0-9]{1,3}\.){3}[0-9]{1,3}|@[A-Za-z0-9-]+\.|[0-9]{12}|arn:aws:ssm|parameter/|/aws/reference/|\bi-[0-9a-f]{8,17}\b'
 {
   grep -nE -- "$UNION" "$WORK/text" | cut -d: -f1
   [[ -n "$HOST" ]] && grep -nwF -- "$HOST" "$WORK/text" | cut -d: -f1
@@ -142,7 +144,7 @@ if [[ "$LINES_READ" -eq 0 ]]; then
   exit 2
 fi
 if [[ "${#HITS[@]}" -eq 0 ]]; then
-  echo "   └─ ✔ clean: no tailnet name, auth key, ip, hostname, machine name, email, account id, or ssm path"
+  echo "   └─ ✔ clean: no tailnet name, auth key, ip, hostname, instance id, email, account id, or ssm path"
   exit 0
 fi
 echo "   └─ ✋ ${#HITS[@]} hit(s)"

@@ -1,0 +1,22 @@
+# .what = this repo's mod of the architect: rules on data lifecycle, identity, and upkeep cost
+# .why  = learned from the grove backup's retention design; tried here before they go upstream
+of: ehmpathy/architect@1.44.1
+always:
+  briefs:
+    ref:
+      # what to delete, and what not to own
+      - briefs/practices/rule.require.find-what-you-can-delete.md
+      - briefs/practices/rule.prefer.platform-native-policy-over-a-maintenance-burden.md
+
+      # when to decide a fact
+      - briefs/practices/rule.require.decide-at-the-event-that-settles-it.md
+
+      # persistence — identity, lifecycle, retention
+      - briefs/practices/domain.persistence/rule.forbid.duplicate-identities.md
+      - briefs/practices/domain.persistence/rule.forbid.duplicate-data-to-express-a-policy.md
+      - briefs/practices/domain.persistence/rule.require.path-is-identity-lifecycle-is-metadata.md
+      - briefs/practices/domain.persistence/rule.forbid.identity-shaped-by-a-filter.md
+      - briefs/practices/domain.persistence/rule.require.derived-metadata-recomputable-from-the-record.md
+      - briefs/practices/domain.persistence/rule.require.retention-fails-toward-keep.md
+      - briefs/practices/domain.persistence/rule.require.expiry-names-the-frozen-subject.md
+      - briefs/practices/domain.persistence/rule.require.treat-a-deletion-trigger-as-a-delete-grant.md

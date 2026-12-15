@@ -1,0 +1,50 @@
+# plan
+🐢 righteous
+
+🐚 pnpm.patch.whole.set --package widget@1.0.0 --mode plan
+   ├─ pristine: node_modules/.pnpm/widget@1.0.0_abc/node_modules/widget
+   ├─ patch: patches/widget@1.0.0.patch (12 lines)
+   ├─ swaps
+   │  └─ dist/a.sh
+   └─ plan only; rerun with --mode apply to write it
+
+# apply
+🐢 righteous
+
+🐚 pnpm.patch.whole.set --package widget@1.0.0 --mode apply
+   ├─ pristine: node_modules/.pnpm/widget@1.0.0_abc/node_modules/widget
+   ├─ patch: patches/widget@1.0.0.patch (12 lines)
+   ├─ swaps
+   │  └─ dist/a.sh
+   └─ written; next: pnpm install
+
+# same
+✋ ConstraintError: 'dist/b.sh' is unchanged in the edit dir
+   └─ edit it, or drop its --path
+
+# absent
+✋ ConstraintError: 'dist/none.sh' is absent from the pristine package
+   └─ name a path relative to <fixture>/repo/node_modules/.pnpm/widget@1.0.0_abc/node_modules/widget
+
+# nopkg
+✋ ConstraintError: found 0 pristine dirs for gadget@2.0.0 under node_modules/.pnpm
+   └─ run `pnpm install` so exactly one unpatched copy sits there
+
+# nopath
+✋ ConstraintError: name at least one --path
+   └─ see: rhx pnpm.patch.whole.set --help
+
+# patch
+diff --git a/dist/a.sh b/dist/a.sh
+deleted file mode 100644
+--- a/dist/a.sh
++++ /dev/null
+@@ -1 +0,0 @@
+-echo old
+diff --git a/dist/a.sh b/dist/a.sh
+new file mode 100644
+--- /dev/null
++++ b/dist/a.sh
+@@ -0,0 +1 @@
++echo new
+
