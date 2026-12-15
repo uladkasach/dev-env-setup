@@ -58,6 +58,25 @@ grove_provision_2_2_git_configure_upsert() {
   local helper_src="$GROVE_SRC/grove.provision/2.shell/2.2.git/git-credential-keyrack.sh"
   local helper_dst="$HOME/.local/bin/git-credential-keyrack"
 
+  # a camp grove ONLY. a local box is human-backed: `gh auth login` wires
+  # git's https credential, and `@all.camp.GITHUB_TOKEN` lives in aws.params,
+  # which a laptop cannot read (rule.require.aws-params-on-camp-groves-only).
+  # so off camp the helper only fails every push. converge it AWAY: a box
+  # that got it from an older apply sheds it here
+  if [[ "${GROVE_ENV_SERVER:-}" != cloud@* ]]; then
+    if git config --global --get-all credential."https://github.com".helper 2>/dev/null | grep -Fxq "$helper_dst"; then
+      git config --global --fixed-value --unset-all credential."https://github.com".helper "$helper_dst"
+      git config --global --unset-all credential."https://github.com".useHttpPath 2>/dev/null || true
+      echo "   • keyrack credential helper removed from git config (not a camp grove)"
+    fi
+    if [[ -e "$helper_dst" ]]; then
+      rm -f "$helper_dst"
+      echo "   • keyrack credential helper removed from $helper_dst (not a camp grove)"
+    fi
+    echo "   🌙 credential helper declined: $GROVE_ENV_SERVER is human-backed via gh auth login"
+    return $failed
+  fi
+
   if [[ ! -f "$helper_src" ]]; then
     echo "   ✋ the credential helper is absent from the checkout" >&2
     echo "      ⇒ expected: $helper_src" >&2
