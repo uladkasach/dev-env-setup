@@ -75,7 +75,8 @@ grove_provision_5_4_gh_configure_upsert() {
   ####################################################################
   if gh auth status >/dev/null 2>&1; then
     echo "   • gh already authed — no work"
-    return 0
+    grove_provision_5_4_gh_wire_git
+    return
   fi
 
   ####################################################################
@@ -224,4 +225,24 @@ grove_provision_5_4_gh_configure_upsert() {
   fi
 
   echo "   • gh authed by login"
+  grove_provision_5_4_gh_wire_git
+}
+
+######################################################################
+# .what = make gh git's https credential, off a camp grove
+#
+# .why  = a local box is human-backed: its github credential is the gh login.
+#         `2.2.git` puts the keyrack helper on camp groves ONLY, so off camp
+#         git has no credential unless gh answers for it. `gh auth setup-git`
+#         writes that helper; a re-run rewrites the same lines
+######################################################################
+grove_provision_5_4_gh_wire_git() {
+  [[ "${GROVE_ENV_SERVER:-}" == cloud@* ]] && return 0
+  if ! gh auth setup-git --hostname github.com; then
+    echo "   ✋ ConstraintError: gh auth setup-git did not complete" >&2
+    echo "      ⇒ git over https has no credential on this box, so every push asks for a username" >&2
+    echo "      fix: rhx grove.provision --what 5.4.gh --mode apply" >&2
+    return 1
+  fi
+  echo "   • git over https draws from gh (gh auth setup-git)"
 }
