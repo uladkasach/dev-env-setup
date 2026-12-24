@@ -1,0 +1,19 @@
+{
+  "key": "75a80dacca628b66",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet"
+  },
+  "exid": null,
+  "title": "investigate: compress old clone transcripts and keep them resumable (~30G)",
+  "description": "## .what\n\nclone transcripts live in each worktree's actor dir (`.agent/.actors/*/brain/.claude/projects/*.jsonl`), since rhachet sets `CLAUDE_CONFIG_DIR` there. they are valuable and must stay resumable, but they are the largest single class of bytes a worktree owns.\n\n## .measured (2026-12-11, one grove, ~340 worktrees)\n\n- ~30G of transcripts, scaled from a sample of 20 worktrees\n- jsonl compresses ~10x with zstd, but `claude --resume` cannot read a compressed file\n\n## .ask — an investigation first\n\ncan rhachet keep old transcripts compressed AND resumable? candidates:\n\n1. compress transcripts idle for N days to `.jsonl.zst`; on `rhx clone` resume (or a hook before `claude --resume`), decompress the one chosen, on demand\n2. or move old transcripts into one shared, compressed archive per box, with an index rhachet's resume path can read\n3. or a filesystem with transparent compression for the actor dirs (btrfs/zfs) — likely out of scope, record why\n\nreport: which claude entrypoints read transcripts (resume, continue, /resume picker), whether a stub or index file keeps the picker list intact, and the measured ratio on real transcripts.\n\n## .done when\n\n- a decision on record, with the measured ratio and the resume path proven on one compressed transcript",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": "findsert",
+  "heldSeq": 25,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "937"
+}

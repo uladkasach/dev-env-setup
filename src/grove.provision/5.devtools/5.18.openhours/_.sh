@@ -47,6 +47,8 @@ GROVE_OPENHOURS_ZONE="America/Chicago"
 # ⚠️ a past date matches no day, so a stale entry can never open the gate again
 GROVE_OPENHOURS_AROUND=(
   "2026-11-27"   # full day around
+  "2026-12-24"   # full day around
+  "2026-12-25"   # full day around
 )
 
 # the rendered copy the PAYLOAD reads. it runs from `~/.local/bin`, outside any

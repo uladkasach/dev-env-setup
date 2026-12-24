@@ -1,0 +1,7 @@
+
+🧠 claude budget · % used
+   ├─ moana@example.com
+   │  └─ week    ██░░░░░░░░   20% · resets sun 12:00 (<rel>)
+   ├─ kai@example.com  ← signed in
+   │  └─ week        🌴           · on vacation since <day> · back via brains.auth.set
+   └─

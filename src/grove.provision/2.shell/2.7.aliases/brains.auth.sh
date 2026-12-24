@@ -22,7 +22,7 @@
 #   one, and you must add all three: the file, the source line, and the cp in the phase.
 #
 # vision: .behavior/v2026_07_28.brain-budget-utilization/1.vision.yield.md
-# tests:  rhx brains.auth.test   (343 cases, hermetic, no network, no real ~/.claude)
+# tests:  rhx brains.auth.test   (351 cases, hermetic, no network, no real ~/.claude)
 #         ⚠️ this number is ASSERTED, not maintained by hand — `header.count-matches-the-suite`
 #           reads it back out of this very line and compares it to the suite's own total. it
 #           drifted ~100 cases wrong once, when it was only a promise. now a case added
@@ -56,7 +56,7 @@
 #   would have bought is navigability, so the regions are marked instead. to list them:
 #       grep '^# ══' src/grove.provision/2.shell/2.7.aliases/brains.auth.sh
 #   §1 constants · §2 trace · §3 token mint · §4 identity ladder · §5 render leaves
-#   §6 keyrack i/o · §7 command: set · §8 credential-file i/o · §9 command: use
+#   §6 keyrack i/o · §7 command: set · §7b vacation · §8 credential-file i/o · §9 command: use
 #   §10 usage fetch + sweep · §11 error tables · §12 render · §13 command: usage
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -1503,6 +1503,11 @@ _brains_auth_set() {
   }
 
   echo "🐢 shell yeah — stored ${reach} in the global keyrack"
+
+  # a fresh sign-in is the plainest proof the subscription is back, so it ends any vacation
+  _brains_auth_vacation_end "$reach" \
+    && echo "🌴 ${reach} is back from vacation — the next brains.auth.usage reads it"
+  return 0
 }
 alias brains.auth.set='_brains_auth_set'
 
@@ -1577,6 +1582,159 @@ _brains_auth_del() {
   echo "🐢 dropped ${reach} from the global keyrack"
 }
 alias brains.auth.del='_brains_auth_del'
+
+# ══ §7b. vacation — a subscription switched off on purpose ════════════════════
+# .what = the home of each vacation marker: one file per reach, `<reach>.json`
+# .why  = a subscription a human stopped is not a fault, yet every sweep read it and rendered
+#   the result as one: a dead refresh token (✋), or a 429 on the signed-in account (💥). the
+#   human could not tell "I stopped this" from "this broke". a marker says the stop out loud,
+#   and the sweep reads the marker instead of the network.
+# .why outside the repo — the marker is keyed by EMAIL ADDRESS, the same reason the usage log
+#   lives there (`rule.forbid.dox-in-public-repo`).
+# .note = the env override exists for TESTS, as with the log dir.
+_BRAINS_AUTH_VACATION_DIR="${HOME}/.rhachet/storage/repo=dev-env-setup/role=any/brains.auth.vacation"
+
+_brains_auth_vacation_dir() {
+  printf '%s' "${BRAINS_AUTH_VACATION_DIR:-$_BRAINS_AUTH_VACATION_DIR}"
+}
+
+# .what = the vacation marker of each named reach ($1=newline list of reaches)
+#   prints `{reach: {since}}`, one key per reach that is on vacation
+# .why  = one read for the whole sweep, so the gather can split live reaches from idle ones
+# .note = a marker that will not parse still means "on vacation" — a human set it, and a torn
+#   file costs only the `since` date, which then renders `?`.
+_brains_auth_vacation_get() {
+  local want="$1" dir found='{}' reach f node
+  dir="$(_brains_auth_vacation_dir)"
+  [[ -d "$dir" ]] || { printf '{}'; return 0; }
+  while IFS= read -r reach; do
+    [[ -z "$reach" ]] && continue
+    _brains_auth_is_reach "$reach" || continue
+    f="${dir}/${reach}.json"
+    [[ -f "$f" ]] || continue
+    node="$(jq -c 'select(type == "object")' "$f" 2>/dev/null)"
+    [[ -n "$node" ]] || node='{"unreadable":true}'
+    found="$(jq -c --arg s "$reach" --argjson n "$node" '. + {($s): $n}' <<< "$found")"
+  done <<< "$want"
+  printf '%s' "$found"
+}
+
+# .what = the reaches of $1 that have no key in $2 ($1=newline reaches, $2=vacation json)
+# .why  = names the split the usage sweep makes: only these are read over the network
+_brains_auth_reaches_not_on_vacation() {
+  local reach
+  while IFS= read -r reach; do
+    [[ -z "$reach" ]] && continue
+    [[ "$(jq -r --arg s "$reach" 'has($s)' <<< "$2")" == true ]] && continue
+    printf '%s\n' "$reach"
+  done <<< "$1"
+}
+
+# .what = end one reach's vacation ($1=reach); rc 0 = a marker was removed, rc 1 = none was there
+# .why  = two callers end a vacation — `vacation.del` by hand, and `set`, since a fresh sign-in
+#   is the plainest proof the subscription is back. one leaf, so both end it the same way.
+_brains_auth_vacation_end() {
+  local f
+  _brains_auth_is_reach "${1:-}" || return 1
+  f="$(_brains_auth_vacation_dir)/${1}.json"
+  [[ -f "$f" ]] || return 1
+  rm -f "$f"
+}
+
+# .what = put one account on vacation: stop all reads of it until it is signed back in
+# .why  = a stopped subscription has no budget to read, and a read of it can only fail — or,
+#   for a parked account, spend and rotate a token for naught. the marker turns that failure
+#   into a plain statement. no numbers are kept: the usage went with the subscription.
+# .note = idempotent: a second set keeps the FIRST marker, so `since` stays the day it stopped.
+# .note = no plan mode: the marker touches no credential, and `vacation.del` undoes it whole.
+_brains_auth_vacation_set() {
+  local reach='' dir f since
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --reach)
+        reach="$(_brains_auth_reach_from_flag "$@")" || return 2
+        shift 2 ;;
+      -h|--help)
+        echo "🐢 brains.auth.vacation.set — mark a subscription as stopped, on purpose"
+        echo ""
+        echo "  usage: brains.auth.vacation.set --reach <email>"
+        echo ""
+        echo "  brains.auth.usage then reads no budget for it: no network call, no token"
+        echo "  rotation, no error. it renders 🌴 in place of its usage, which is gone."
+        echo ""
+        echo "  the vacation ends when you sign it back in (brains.auth.set),"
+        echo "  or by hand: brains.auth.vacation.del --reach <email>"
+        echo ""
+        echo "  example: brains.auth.vacation.set --reach kai@example.com"
+        return 0 ;;
+      *) _brains_auth_say_unknown_arg "$1"; return $? ;;
+    esac
+  done
+  [[ -z "$reach" ]] && { echo "✋ ConstraintError: --reach <email> is required" >&2; return 2; }
+  _brains_auth_is_reach "$reach" \
+    || { echo "✋ ConstraintError: --reach must be an email address, got '${reach}'" >&2; return 2; }
+
+  dir="$(_brains_auth_vacation_dir)"
+  f="${dir}/${reach}.json"
+  if [[ -f "$f" ]]; then
+    since="$(jq -r '.since // empty' "$f" 2>/dev/null)"
+    echo "🌴 ${reach} is already on vacation (since $(_brains_auth_day "$since"))"
+    return 0
+  fi
+
+  mkdir -p "$dir" || { echo "💥 MalfunctionError: could not create ${dir}" >&2; return 1; }
+  chmod 0700 "$dir" 2>/dev/null
+  ( umask 077
+    jq -n --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{since: $t}' > "${f}.tmp" \
+      && mv "${f}.tmp" "$f" ) || {
+    rm -f "${f}.tmp"
+    echo "💥 MalfunctionError: could not write the vacation marker for ${reach}" >&2
+    return 1
+  }
+  echo "🌴 ${reach} is on vacation"
+  echo "   ├─ brains.auth.usage reads naught for it, and shows 🌴 in place of its usage"
+  echo "   └─ back via: brains.auth.set  (or brains.auth.vacation.del --reach ${reach})"
+}
+alias brains.auth.vacation.set='_brains_auth_vacation_set'
+
+# .what = end one account's vacation by hand; its reads resume on the next sweep
+_brains_auth_vacation_del() {
+  local reach=''
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --reach)
+        reach="$(_brains_auth_reach_from_flag "$@")" || return 2
+        shift 2 ;;
+      -h|--help)
+        echo "🐢 brains.auth.vacation.del — end a vacation; reads of the account resume"
+        echo ""
+        echo "  usage: brains.auth.vacation.del --reach <email>"
+        echo ""
+        echo "  a brains.auth.set for the account ends its vacation too."
+        echo ""
+        echo "  example: brains.auth.vacation.del --reach kai@example.com"
+        return 0 ;;
+      *) _brains_auth_say_unknown_arg "$1"; return $? ;;
+    esac
+  done
+  [[ -z "$reach" ]] && { echo "✋ ConstraintError: --reach <email> is required" >&2; return 2; }
+  _brains_auth_is_reach "$reach" \
+    || { echo "✋ ConstraintError: --reach must be an email address, got '${reach}'" >&2; return 2; }
+  if _brains_auth_vacation_end "$reach"; then
+    echo "🐢 ${reach} is back from vacation — the next brains.auth.usage reads it"
+    return 0
+  fi
+  echo "🐢 ${reach} is not on vacation — naught to end"
+}
+alias brains.auth.vacation.del='_brains_auth_vacation_del'
+
+# .what = an iso stamp as a lowercase day, e.g. `dec 09` ($1=iso); `?` when unparsed
+_brains_auth_day() {
+  local d
+  d="$(date -d "${1:-}" '+%b %d' 2>/dev/null | tr '[:upper:]' '[:lower:]')"
+  [[ -n "${1:-}" && -n "$d" ]] || { printf '?'; return 0; }
+  printf '%s' "$d"
+}
 
 # ══ §8. credential-file i/o — ~/.claude, the one live-token holder ═══════════
 # .what = whatever refresh token ~/.claude holds RIGHT NOW, or empty when no login is there
@@ -3042,7 +3200,7 @@ _brains_auth_render() {
   local combined="$1" active="${2:-}" lastknown="${3:-}"
   local reach node err s_used w_used o_used s_reset w_reset s_pct w_pct
   local mark reset_txt lk_node lk_body kinds nkinds next i last row s_tail w_tail
-  local f_share f_pct f_txt
+  local f_share f_pct f_txt vac
   local -a rows=() bills=()
   [[ -n "$lastknown" ]] || lastknown='{}'
   # color is decided HERE, against the render's real stdout: every row is drawn inside
@@ -3083,6 +3241,20 @@ _brains_auth_render() {
     mark=''
     [[ -n "$active" && "$reach" == "$active" ]] && mark='  ← signed in'
     rows=()
+
+    # an account on vacation: stopped on purpose, so no glyph of fault and no fix. its usage
+    #   is gone with the subscription, so 🌴 sits where the bar would, and it earns no line in
+    #   the bills tree — it charges naught.
+    # .note = 🌴 is two cells wide, so `    🌴           ·` spans the 17 cells a bar + percent
+    #   does (`██░░░░░░░░   20% ·`): every week line's `·` lands in one column, as the dead
+    #   token's `?` line already does. 🌴 has no variation selector, so no terminal guesses its width
+    vac="$(jq -c '.vacation // empty' <<< "$node" 2>/dev/null)"
+    if [[ -n "$vac" ]]; then
+      printf '   ├─ %s%s\n' "$reach" "$mark"
+      printf '   │  └─ %-8s    🌴           · on vacation since %s · back via brains.auth.set\n' week \
+        "$(_brains_auth_day "$(jq -r '.since // empty' <<< "$vac")")"
+      continue
+    fi
 
     # an account with an error: a glyph (or the named fix, see `nkinds`), then the last-known week
     if [[ -n "$err" ]]; then
@@ -3454,6 +3626,9 @@ _brains_auth_usage() {
         echo ""
         echo "  each percent is budget USED, so a full bar means the window is spent."
         echo ""
+        echo "  a subscription you stopped on purpose: brains.auth.vacation.set --reach <email>"
+        echo "  it then renders 🌴 in place of its usage, and is never read or billed."
+        echo ""
         echo "  ⚠️ this read WRITES. anthropic rotates a refresh token every time it is spent,"
         echo "     so each account read mints once and stores the rotated token back into the"
         echo "     keyrack — one keyrack write per account, per call. that is what keeps the"
@@ -3589,9 +3764,18 @@ _brains_auth_usage() {
     _brains_auth_debug "stage=reaches.union added active=${active}"
   fi
 
+  # an account on vacation is never read: no mint, no rotation, no 429. it stays out of the
+  #   gather, the verdict, and the log (a sweep that did not read it has naught to record), and
+  #   rejoins only for the two surfaces a human or a consumer reads
+  local vacation live
+  vacation="$(_brains_auth_vacation_get "$reaches")"
+  live="$(_brains_auth_reaches_not_on_vacation "$reaches" "$vacation")"
+  _brains_auth_debug "stage=vacation vacation=${vacation}"
+
   _brains_auth_debug "stage=gather ua=${ua} active=${active:-<unknown>} arc=${arc}"
-  combined="$(_brains_auth_gather "$ua" "$reaches" "$active" "$arc")"; rc=$?
-  _brains_auth_debug "stage=gather.done rc=${rc} combined=${combined}"
+  combined='{}'
+  [[ -n "$live" ]] && { combined="$(_brains_auth_gather "$ua" "$live" "$active" "$arc")"; rc=$?; }
+  _brains_auth_debug "stage=gather.done rc=${rc:-0} combined=${combined}"
 
   # a gather that yields no json at all is a hard failure — fail loud, do not render blank
   if [[ -z "$combined" ]]; then
@@ -3612,10 +3796,15 @@ _brains_auth_usage() {
   # ⚠️ it records a FAILED sweep too. an account that errored is exactly the row a later
   #   review needs: "the numbers stop on the 8th" and "the reads kept failing from the 8th"
   #   are different stories, and a log of successes alone cannot part them.
-  _brains_auth_usage_log "$combined" "$verdict" "$sub"
+  [[ "$combined" != '{}' ]] && _brains_auth_usage_log "$combined" "$verdict" "$sub"
+
+  # the vacation accounts rejoin here, each as `{vacation: {since}}`
+  local shown
+  shown="$(jq -c --argjson v "$vacation" '. + ($v | map_values({vacation: .}))' <<< "$combined" 2>/dev/null)"
+  [[ -n "$shown" ]] || shown="$combined"
 
   if [[ "$as_json" == 1 ]]; then
-    jq . <<< "$combined"
+    jq . <<< "$shown"
     return "$verdict"
   fi
 
@@ -3632,7 +3821,7 @@ _brains_auth_usage() {
   dark="$(jq -r 'to_entries[] | select(.value | type == "object" and has("error")) | .key' <<< "$combined" 2>/dev/null)"
   [[ -n "$dark" ]] && lastknown="$(_brains_auth_week_lastknown_get "$dark")"
   _brains_auth_debug "stage=render mark=${active_marked:-<none>} lastknown=${lastknown}"
-  _brains_auth_render "$combined" "$active_marked" "$lastknown" || return 1
+  _brains_auth_render "$shown" "$active_marked" "$lastknown" || return 1
   _brains_auth_debug "stage=render.done verdict=${verdict}"
   return "$verdict"
 }

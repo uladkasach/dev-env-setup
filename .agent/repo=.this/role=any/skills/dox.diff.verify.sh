@@ -20,7 +20,8 @@
 #             link-local metadata constant, and the rfc 5737 documentation ranges
 #   host      this box's hostname as a bare word, a distro default aside
 #   machine   a named grove (`grove-<org>-v<date>`) or an instance id
-#   email     a person's address. aside: `example.{com,org,net}` (rfc 2606), a
+#   email     a person's address. aside: `example.{com,org,net}` (rfc 2606), a file
+#             named for one (`<local>@example.com.json`), a
 #             `<tier>@<platform>` server tag, a vendor's published key uid
 #   account   a 12-digit run, the declared dummy aside
 #   ssm       an ssm arn or parameter path
@@ -49,7 +50,7 @@ while [[ $# -gt 0 ]]; do
     --message) MESSAGES+=("${2:?--message needs a path}"); shift 2 ;;
     --since) SINCE="${2:?--since needs a ref}"; shift 2 ;;
     --repo|--role|--skill) shift 2 ;;   # rhx passes these through
-    --help|-h) sed -n '2,41p' "$0"; exit 0 ;;
+    --help|-h) sed -n '2,42p' "$0"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown option: $1" >&2; echo "   └─ see: rhx dox.diff.verify --help" >&2; exit 2 ;;
   esac
 done
@@ -83,7 +84,9 @@ scan_line() {
   [[ -n "$HOST" ]] && grep -qwF -- "$HOST" <<< "$text" && HITS+=("$where|host|<this hostname>")
   while read -r m; do
     [[ -z "$m" ]] && continue
-    [[ "$m" =~ @example\.(com|org|net)$ ]] && continue
+    # a file named for a placeholder (`kai@example.com.json`) is the same placeholder;
+    # the extension list is closed, so a real domain past it (`example.com.au`) still flags
+    [[ "$m" =~ @example\.(com|org|net)(\.(json|md|txt|snap|log|yml|yaml|jsonc))?$ ]] && continue
     [[ "$m" =~ ^(local|cloud|house)@ ]] && continue
     [[ "$m" =~ @($VENDORS)$ ]] && continue
     HITS+=("$where|email|$m")

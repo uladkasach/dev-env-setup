@@ -1,0 +1,19 @@
+{
+  "key": "143acaa26d8e3b2a",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-ehmpathy"
+  },
+  "exid": null,
+  "title": "drop @atjsh/llmlingua-2 from dependencies: onnxruntime-node costs 208-287M per worktree",
+  "description": "## .what\n\nevery repo that installs `rhachet-roles-ehmpathy` installs an ML runtime it never runs:\n\n```\nrhachet-roles-ehmpathy → @atjsh/llmlingua-2 → @huggingface/transformers → onnxruntime-node\n```\n\n`onnxruntime-node` has a `postinstall`, so pnpm copies the whole package into each install: 208-287M per worktree, never shared.\n\n## .measured (one grove, ~340 worktrees)\n\n- 2026-12-03: ~59G across ~280 worktrees; deleted by hand\n- 2026-12-09: 111 copies, 24G, back within six days via fresh `pnpm install`s; deleted again\n- 2026-12-11: 26 more copies; deleted again\n\n## .why the fix is small\n\n- the sole caller is `src/domain.roles/librarian/skills/brief.compress/compress.via.llmlingua.ts`\n- it loads the package lazily: `await import('@atjsh/llmlingua-2')`\n- it already names the install on absence: `install: 'npm install @atjsh/llmlingua-2'`\n- its integration test is `describe.skip`\n- the librarian role is already slated for removal from this repo, on a tree in flight\n\n## .ask\n\n1. now, one patch release: drop `@atjsh/llmlingua-2` from `dependencies` (to `devDependencies`, or delete). the absent-package path throws a ConstraintError that names the install\n2. with the librarian purge: delete `compress.via.llmlingua.ts` and the dep together\n\n## .done when\n\n- `pnpm why onnxruntime-node` in a fresh consumer install prints no path",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": "findsert",
+  "heldSeq": 21,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "1795"
+}

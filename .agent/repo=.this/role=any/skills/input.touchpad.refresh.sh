@@ -73,6 +73,10 @@ __tp_refresh_help() {
   it needs root — the bind handles live under /sys/bus/hid/drivers/.
   --via auto takes password-less sudo, else sudo on a tty, else pkexec.
 
+  pointer frozen while clicks still register? toggle the touchpad off, then
+  on, in the desktop first — a rebind did not fix that case
+  (gotcha.a-frozen-pointer-with-live-clicks-wants-the-touchpad-toggle)
+
   read the cause first, if you have not:
     rhx input.touchpad.probe
 HELP
@@ -331,6 +335,9 @@ main() {
   echo "   └─ ✔ back on $node"
   echo ""
   echo "✔ refreshed — move a finger to confirm the pointer tracks"
+  echo ""
+  echo "   🪄 still frozen, and clicks still register? toggle the touchpad"
+  echo "      off, then on, in the desktop. this rebind does not fix that case"
   echo ""
   echo "   ⚠️ this was a RESET, never a repair. if the pause returns, the"
   echo "      cause is upstream — a compositor too starved to drain the"
