@@ -1,0 +1,19 @@
+{
+  "key": "243b3ae35ea1258b",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet"
+  },
+  "exid": null,
+  "title": "actor config dirs clone the claude plugin marketplace per worktree (6.5G, no plugin used)",
+  "description": "## .what\n\nrhachet points each clone's `CLAUDE_CONFIG_DIR` at a per-worktree actor dir (`asBrainCliSpawnEnv`). claude then auto-clones the official plugin marketplace into `.agent/.actors/*/brain/.claude/plugins/` — once per actor, per worktree. no clone uses a plugin.\n\n## .measured (2026-12-11, one grove, ~340 worktrees)\n\n- 592 `plugins/` dirs, 6.46G, ~245k files; deleted by hand\n- each one refills on the next clone boot\n\n## .ask\n\nrhachet owns the actor config dir, so it owns what lands in it. pick one:\n\n1. set `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1` in the spawn env (the var is present in the claude binary; its effect is unproven, so prove it on a fresh actor dir)\n2. or declare no marketplaces in the actor's generated settings, if claude honors that\n3. or point every actor at one shared plugins dir, so the clone happens once per box\n\n## .done when\n\n- a fresh clone boot creates no `plugins/marketplaces` under its actor dir\n- a test clamps it\n\n## .stopgap, until it lands\n\n```sh\nfind <worktrees> -mindepth 7 -maxdepth 7 -type d -path '*/.agent/.actors/*/brain/.claude/plugins' -exec rm -rf {} +\n```",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": "findsert",
+  "heldSeq": 23,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "935"
+}

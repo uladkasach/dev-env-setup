@@ -1,0 +1,3 @@
+🌴 kai@example.com is on vacation
+   ├─ brains.auth.usage reads naught for it, and shows 🌴 in place of its usage
+   └─ back via: brains.auth.set  (or brains.auth.vacation.del --reach kai@example.com)

@@ -372,12 +372,14 @@ _BRAINS_AUTH_LIVE_PROFILE="$_SWAPDIR/.claude.json"
 #   the aliases inside `bash -c`, which inherits only the environment — a plain shell variable
 #   does not reach them, so those sweeps would log to the real path.
 export BRAINS_AUTH_USAGE_LOG_DIR="$_SWAPDIR/.log/brains.auth.usage"
+# the vacation markers are the FOURTH live path, exported for the same `bash -c` reason
+export BRAINS_AUTH_VACATION_DIR="$_SWAPDIR/brains.auth.vacation"
 
 # ⚠️ and the redirect is VERIFIED, not merely written. every case below writes fixtures — some
 #   deliberately corrupt — through these two variables, so a path that still points into $HOME
 #   destroys the human's live claude config. the comment above is not a guard — a comment
 #   cannot fail a run. this can.
-for _p in "$_BRAINS_AUTH_LIVE_CREDS" "$_BRAINS_AUTH_LIVE_PROFILE" "$BRAINS_AUTH_USAGE_LOG_DIR"; do
+for _p in "$_BRAINS_AUTH_LIVE_CREDS" "$_BRAINS_AUTH_LIVE_PROFILE" "$BRAINS_AUTH_USAGE_LOG_DIR" "$BRAINS_AUTH_VACATION_DIR"; do
   case "$_p" in
     "$_SWAPDIR"/*) ;;
     *) echo "💥 halt: '$_p' is not inside the temp dir — a case would clobber a real file" >&2
@@ -417,6 +419,26 @@ _snap 'order.weekly-reset' "$(_brains_auth_reaches_in_reset_order \
     "nan@example.com":{"error":"refresh_rejected"}}' \
   '{"dee@example.com":{"seven_day":{"utilization":5,"resets_at":"2026-11-16T12:00:00Z"}}}')"
 _snap 'lastknown.absent-log' "$(BRAINS_AUTH_USAGE_LOG_DIR="$_SWAPDIR/nope" _brains_auth_week_lastknown_get 'kai@example.com')"
+
+# ---- vacation: a subscription stopped on purpose reads as stopped, never as a fault.
+#   its usage is gone with the subscription, so the render shows 🌴 where the bar would be,
+#   with no fault glyph and no bill, and the sweep never reads it.
+_snap 'vacation.set' "$(_brains_auth_vacation_set --reach kai@example.com | sed -E 's/since [a-z]{3} [0-9]{2}/since <day>/')"
+_snap 'vacation.set.again' "$(_brains_auth_vacation_set --reach kai@example.com | sed -E 's/since [a-z]{3} [0-9]{2}/since <day>/')"
+_VAC="$(_brains_auth_vacation_get $'kai@example.com\nmoana@example.com')"
+_snap 'vacation.get.keys' "$(jq -r 'keys[]' <<< "$_VAC")"
+_snap 'vacation.not-on-vacation' "$(_brains_auth_reaches_not_on_vacation $'kai@example.com\nmoana@example.com' "$_VAC")"
+_snap 'vacation.render' "$(_brains_auth_render \
+  "$(jq -c --argjson v "$_VAC" '{"moana@example.com":{"five_hour":null,"seven_day":{"utilization":20,"resets_at":"2099-06-14T12:00:00Z"}}} + ($v | map_values({vacation: .}))' <<< '{}')" \
+  'kai@example.com' '{}' | sed -E 's/since [a-z]{3} [0-9]{2}/since <day>/' | _normalize)"
+# a torn marker still means vacation; only its `since` is lost
+printf 'not json' > "$BRAINS_AUTH_VACATION_DIR/moana@example.com.json"
+_snap 'vacation.render.unreadable' "$(_brains_auth_render \
+  "$(jq -c '{"moana@example.com":{vacation:.}}' <<< "$(_brains_auth_vacation_get 'moana@example.com' | jq -c '.["moana@example.com"]')")" \
+  '' '{}' | sed -E 's/since [a-z]{3} [0-9]{2}/since <day>/' | _normalize)"
+_snap 'vacation.del' "$(_brains_auth_vacation_del --reach kai@example.com; _brains_auth_vacation_del --reach kai@example.com)"
+_snap 'vacation.del.refuses-bad-reach' "$(_brains_auth_vacation_del --reach '../etc' 2>&1; echo "rc=$?")"
+rm -rf "$BRAINS_AUTH_VACATION_DIR"
 rm -rf "$_LK_DIR"
 
 # ---------------------------------------------------------------- the next charge

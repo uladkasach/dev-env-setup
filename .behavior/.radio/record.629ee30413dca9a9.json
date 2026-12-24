@@ -1,0 +1,19 @@
+{
+  "key": "629ee30413dca9a9",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet"
+  },
+  "exid": null,
+  "title": "clone-say debug log grows 200-355M per worktree per day, with no bound",
+  "description": "## .what\n\n`getCloneSayDebugLogPath` writes `.agent/.cache/repo=rhachet/skill=clone-say/debug.<day>.log` into every worktree: one file per day, with no size cap and no retention.\n\n## .measured (2026-12-11, one grove, ~340 worktrees)\n\n- single files of 200-355M per worktree per day\n- 7.5G across 705 files older than one day, deleted by hand\n- the fastest grower on the box: it refilled ~4.5G in two days after the first sweep\n\n## .ask\n\npick one, at the cause:\n\n1. off by default; on only via an explicit flag or env (e.g. `RHACHET_CLONE_SAY_DEBUG=1`), since a failure is rare\n2. or a bound: a size cap per file (e.g. 10M, then stop or rotate) plus retention (keep the last N days, prune on write)\n3. or log frame metadata only, never the full screen capture per dispatch\n\n## .done when\n\n- a worktree with a busy clone for a week keeps under ~50M of clone-say debug logs\n- a test clamps the bound\n\n## .stopgap, until it lands\n\n```sh\nfind <worktrees> -path '*/skill=clone-say/debug.*' -mmin +1440 -delete\n```",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": "findsert",
+  "heldSeq": 22,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "934"
+}

@@ -1,6 +1,8 @@
 # handoff: rhachet-roles-ehmpathy — drop `@atjsh/llmlingua-2` from `dependencies`
 
-owner: `ehmpathy/rhachet-roles-ehmpathy` · raised 2026-12-03 · status: proposed
+owner: `ehmpathy/rhachet-roles-ehmpathy` · raised 2026-12-03 · status: QUEUED as
+[#1795](https://github.com/ehmpathy/rhachet-roles-ehmpathy/issues/1795) · tracked in
+`inventory.upstream-disk-repairs`
 
 ## .the defect
 

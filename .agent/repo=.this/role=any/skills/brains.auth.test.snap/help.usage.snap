@@ -11,6 +11,9 @@
 
   each percent is budget USED, so a full bar means the window is spent.
 
+  a subscription you stopped on purpose: brains.auth.vacation.set --reach <email>
+  it then renders 🌴 in place of its usage, and is never read or billed.
+
   ⚠️ this read WRITES. anthropic rotates a refresh token every time it is spent,
      so each account read mints once and stores the rotated token back into the
      keyrack — one keyrack write per account, per call. that is what keeps the

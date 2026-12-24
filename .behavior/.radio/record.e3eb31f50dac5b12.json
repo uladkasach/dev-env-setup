@@ -1,0 +1,19 @@
+{
+  "key": "e3eb31f50dac5b12",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet"
+  },
+  "exid": null,
+  "title": "two runtime-embedded .bc executables add ~262M per release to every install",
+  "description": "## .what\n\neach rhachet release ships two `bun build --compile --bytecode` executables: `bin/run.bun.rhachet-run.bc` and `bin/run.bun.rhachet-roles.bc`, 131M each. `--compile` embeds a whole bun runtime into each one, so every release adds ~262M to every box that installs it, and every version a worktree pins keeps its own pair.\n\n## .measured (2026-12-11, one grove, ~340 worktrees)\n\n- 697 rhachet package dirs across 317 worktrees, 8+ versions in use (1.44.4 → 1.55.2)\n- 6.3G of `.bc` bytes owned privately (nlink=1, no longer linked to pnpm's content cache), plus ~262M per version in the cache itself\n\n## .ask\n\npick one:\n\n1. one executable, not two: a single `.bc` that dispatches `run` vs `roles` (halves it)\n2. or `bun build --bytecode` WITHOUT `--compile`: a bytecode bundle that the box's own bun runs, a few MB, no embedded runtime\n3. or build the `.bc` once per box into a shared cache dir keyed by version, never inside `node_modules`\n\n## .done when\n\n- one release adds under ~20M to an install, or exactly one runtime-embedded binary\n- `rhx` start latency is not worse (measure before and after)",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": "findsert",
+  "heldSeq": 24,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "936"
+}
