@@ -1,0 +1,279 @@
+
+## refused candidate → no file placed
+rc=2
+   ✋ ConstraintError: sshd refused the candidate; the live config is untouched
+      ⇒ it said: <fixture>/tmp/<probe>/sshd_config.probe line 1: MaxSessions integer value invalid.
+      ⇒ no file moved, and no reload ran — every duct is as it was
+      fix: correct <fixture>/src/grove.provision/2.shell/2.10.sshd/00-grove-capacity.conf in this repo, then re-run the apply
+
+## good candidate → placed + reloaded
+rc=0
+   • candidate passes sshd -t ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf placed (0644 root)
+   • ssh.service reloaded — new connections take MaxSessions 32 ✔
+      ⇒ open connections keep their old cap until they close; the verify counts them
+
+## second apply → no write
+rc=0
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf current — no write, no reload
+
+## unit inactive → placed, no reload owed
+rc=0
+   • candidate passes sshd -t ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf placed (0644 root)
+   • ssh.service inactive — its next start loads the new caps
+
+## local tier → upsert declines
+rc=0
+   🌙 declined — a local@unix grove has no ssh server (2.3.ssh), so no daemon is here to tune
+
+## camper seat → the write declines
+rc=0
+   🌙 the sshd capacity drop-in is a BOX-WIDE fact, and this seat has no root
+      ⇒ <fixture>/ssh/sshd_config.d/00-grove-capacity.conf: absent
+      ⇒ a seat converges its own $HOME; this lives outside it, and the
+        seat with sudo runs this same bundle and sets it there
+      ⇒ no step is owed by this seat, and none by a human
+
+## absent asset → 💥, no file placed
+rc=1
+   💥 MalfunctionError: the capacity asset is absent from this checkout
+      ⇒ expected: <fixture>/src/grove.provision/2.shell/2.10.sshd/00-grove-capacity.conf
+      fix: push the whole checkout to this box, then re-run the apply
+
+## absent sshd → ✋, no file placed
+rc=2
+   ✋ ConstraintError: <fixture>/bin/no-sshd is absent, so no candidate can be tested
+      fix: rhx grove.provision --what 2.3.ssh --mode apply
+
+## place fails → 💥 with a fix, no file placed
+rc=1
+   • candidate passes sshd -t ✔
+   💥 MalfunctionError: could not place <fixture>/ssh/sshd_config.d/00-grove-capacity.conf
+      ⇒ it said: mv: cannot move: No space left on device
+      ⇒ the live drop-in is as it was; the daemon was not reloaded
+      fix: read the words above (a full disk or a lost sudo grant are the usual causes),
+        then re-run the apply
+
+## reload fails → prior file restored
+rc=1
+   • candidate passes sshd -t ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf placed (0644 root)
+   💥 MalfunctionError: systemctl reload ssh failed
+      ⇒ it said: Job for ssh.service failed.
+      ⇒ the prior <fixture>/ssh/sshd_config.d/00-grove-capacity.conf was restored
+      ⇒ the daemon runs its prior config, and the file on disk again says so
+      read why:  journalctl -u ssh.service -n 40
+
+## reload fails and the rollback fails → 💥 names the hand fix
+rc=1
+   • candidate passes sshd -t ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf placed (0644 root)
+   💥 MalfunctionError: systemctl reload ssh failed
+      ⇒ it said: Job for ssh.service failed.
+   💥 MalfunctionError: the rollback failed too; <fixture>/ssh/sshd_config.d/00-grove-capacity.conf is ours, and the daemon never loaded it
+      ⇒ it said: install: cannot create regular file: Read-only file system
+      ⇒ an apply now would find it current and skip the reload
+      fix: on the ground seat, remove it by hand, then re-run the apply —
+        sudo rm -f <fixture>/ssh/sshd_config.d/00-grove-capacity.conf
+
+## unit failed → 💥, no reload, the file stays
+rc=1
+   • candidate passes sshd -t ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf placed (0644 root)
+   💥 MalfunctionError: ssh.service answers 'failed', so no reload was sent
+      ⇒ <fixture>/ssh/sshd_config.d/00-grove-capacity.conf passes sshd -t and stays; the daemon's next start loads it
+      read why:  journalctl -u ssh.service -n 40
+
+## verify, no drop-in → ✋ with the apply
+rc=1
+   ✋ ConstraintError: this grove has no capacity drop-in (<fixture>/ssh/sshd_config.d/00-grove-capacity.conf)
+      ⇒ no file this repo writes declares MaxSessions; the box runs the
+        compiled default of 10 unless another file sets it (see below)
+      fix: from the laptop, push the checkout, then apply on the ground seat —
+        rhx git.grove.push <host>.ground --from . --into git/more/dev-env-setup --mode apply
+        rhx git.grove.send <host>.ground --reply --within 900 \
+          --what 'bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode apply'
+   ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 10:30:100 for 'ground';
+      this repo declares 32 and 64:30:128
+   ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 10:30:100 for 'camper';
+      this repo declares 32 and 64:30:128
+      ⇒ files that declare MaxSessions or MaxStartups:
+        none — the box runs the compiled default
+      ⇒ sshd takes the first value it reads; this repo writes only its own drop-in
+      fix: from the laptop, push the checkout, then apply on the ground seat —
+        rhx git.grove.push <host>.ground --from . --into git/more/dev-env-setup --mode apply
+        rhx git.grove.send <host>.ground --reply --within 900 \
+          --what 'bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode apply'
+
+## verify after apply → effective 32 for each seat
+rc=0
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
+   • no other file declares MaxSessions or MaxStartups ✔
+   ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
+      ⇒ a reload applies to new connections only; an old master refuses
+        any session past its old cap until it closes
+      fix: close each old master from its client (ssh -O exit <host>), or let it
+        close on its own; the next connection takes the new cap
+
+## verify after apply → counts the one old connection, never the listener
+rc=0
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
+   • no other file declares MaxSessions or MaxStartups ✔
+   ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
+      ⇒ a reload applies to new connections only; an old master refuses
+        any session past its old cap until it closes
+      fix: close each old master from its client (ssh -O exit <host>), or let it
+        close on its own; the next connection takes the new cap
+
+## verify on the drift → ✋ names 16 and 32
+rc=1
+   ✋ ConstraintError: this grove's drop-in declares MaxSessions 16; this repo declares 32
+      ⇒ <fixture>/ssh/sshd_config.d/00-grove-capacity.conf differs from this repo's copy
+      fix: from the laptop, push the checkout, then apply on the ground seat —
+        rhx git.grove.push <host>.ground --from . --into git/more/dev-env-setup --mode apply
+        rhx git.grove.send <host>.ground --reply --within 900 \
+          --what 'bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode apply'
+   ✋ ConstraintError: sshd runs maxsessions 16, maxstartups 10:30:100 for 'ground';
+      this repo declares 32 and 64:30:128
+   ✋ ConstraintError: sshd runs maxsessions 16, maxstartups 10:30:100 for 'camper';
+      this repo declares 32 and 64:30:128
+      ⇒ files that declare MaxSessions or MaxStartups:
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:1   MaxSessions 16   (this repo)
+      ⇒ sshd takes the first value it reads; this repo writes only its own drop-in
+      fix: from the laptop, push the checkout, then apply on the ground seat —
+        rhx git.grove.push <host>.ground --from . --into git/more/dev-env-setup --mode apply
+        rhx git.grove.send <host>.ground --reply --within 900 \
+          --what 'bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode apply'
+   ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
+      ⇒ a reload applies to new connections only; an old master refuses
+        any session past its old cap until it closes
+      fix: close each old master from its client (ssh -O exit <host>), or let it
+        close on its own; the next connection takes the new cap
+
+## dead declarer behind ours → ⚠️ names its owner, exit 0
+rc=0
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
+   ⚠️ another file declares a cap; the box runs this repo's value today
+      ⇒ <fixture>/ssh/sshd_config.d/00-grove.conf:1   MaxSessions 10
+      ⇒ the other line is dead while ours is read first; a rename that
+        reorders the files would flip the box with no other signal
+      fix: remove it at its owner — infra's drop-in: ahbode/infrastructure, provision/hetzner.infra/grove/genHetznerGroveBootstrapShell.ts
+   ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
+      ⇒ a reload applies to new connections only; an old master refuses
+        any session past its old cap until it closes
+      fix: close each old master from its client (ssh -O exit <host>), or let it
+        close on its own; the next connection takes the new cap
+
+## declarer in a later Match block → ✋ for that seat alone
+rc=1
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 64:30:128 for 'camper';
+      this repo declares 32 and 64:30:128
+      ⇒ files that declare MaxSessions or MaxStartups:
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:10   MaxSessions 32   (this repo)
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:11   MaxStartups 64:30:128   (this repo)
+        <fixture>/ssh/sshd_config.d/00-grove.conf:5   MaxSessions 10
+      ⇒ sshd takes the first value it reads; this repo writes only its own drop-in
+      fix: remove the other line at its owner; this repo never edits a file it does not own
+        ⇒ a line in sshd_config: a hand edit is the usual cause
+        ⇒ a line in infra's drop-in: ahbode/infrastructure, provision/hetzner.infra/grove/genHetznerGroveBootstrapShell.ts
+   ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
+      ⇒ a reload applies to new connections only; an old master refuses
+        any session past its old cap until it closes
+      fix: close each old master from its client (ssh -O exit <host>), or let it
+        close on its own; the next connection takes the new cap
+
+## declarer ahead of ours → ✋ runs 10, lists it
+rc=1
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 64:30:128 for 'ground';
+      this repo declares 32 and 64:30:128
+   ✋ ConstraintError: sshd runs maxsessions 10, maxstartups 64:30:128 for 'camper';
+      this repo declares 32 and 64:30:128
+      ⇒ files that declare MaxSessions or MaxStartups:
+        <fixture>/ssh/sshd_config:1   MaxSessions 10
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:10   MaxSessions 32   (this repo)
+        <fixture>/ssh/sshd_config.d/00-grove-capacity.conf:11   MaxStartups 64:30:128   (this repo)
+      ⇒ sshd takes the first value it reads; this repo writes only its own drop-in
+      fix: remove the other line at its owner; this repo never edits a file it does not own
+        ⇒ a line in sshd_config: a hand edit is the usual cause
+        ⇒ a line in infra's drop-in: ahbode/infrastructure, provision/hetzner.infra/grove/genHetznerGroveBootstrapShell.ts
+   ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
+      ⇒ a reload applies to new connections only; an old master refuses
+        any session past its old cap until it closes
+      fix: close each old master from its client (ssh -O exit <host>), or let it
+        close on its own; the next connection takes the new cap
+
+## a config sshd refuses → ✋ with sshd's words, never 🌙
+rc=1
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   ✋ ConstraintError: sshd -T refused this box's config for 'ground'
+      ⇒ it said: <fixture>/ssh/sshd_config.d/zz-broken.conf: line 1: Bad configuration option: BogusKeyword
+      ⇒ it said: <fixture>/ssh/sshd_config.d/zz-broken.conf: terminating, 1 bad configuration options
+      ⇒ a config sshd refuses is read by the next connection's sshd; no duct can open
+      fix: correct the file sshd names above, at its owner
+   • no other file declares MaxSessions or MaxStartups ✔
+   ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
+      ⇒ a reload applies to new connections only; an old master refuses
+        any session past its old cap until it closes
+      fix: close each old master from its client (ssh -O exit <host>), or let it
+        close on its own; the next connection takes the new cap
+
+## no root, host key unread → 🌙 with sshd's words, claims 1 3 4 still run
+rc=0
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   🌙 effective caps for 'ground' unread — this seat has no root, and sshd -T needs the host keys
+      ⇒ it said: Unable to load host key: <fixture>/ssh/host_key
+      ⇒ it said: sshd: no hostkeys available -- exiting.
+      ⇒ the ground seat's verify reads them; claims 1, 3, and 4 still run here
+   • no other file declares MaxSessions or MaxStartups ✔
+   ⚠️ 1 ssh connection(s) predate the cap change, and keep the old cap
+      ⇒ a reload applies to new connections only; an old master refuses
+        any session past its old cap until it closes
+      fix: close each old master from its client (ssh -O exit <host>), or let it
+        close on its own; the next connection takes the new cap
+
+## no old connection → ✔
+rc=0
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
+   • no other file declares MaxSessions or MaxStartups ✔
+   • no ssh connection predates the cap change ✔
+
+## ps fails → ⚠️ unread, never ✔
+rc=0
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf declares MaxSessions 32, MaxStartups 64:30:128 — current ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'ground' ✔
+   • sshd runs maxsessions 32, maxstartups 64:30:128 for 'camper' ✔
+   • no other file declares MaxSessions or MaxStartups ✔
+   ⚠️ claim 4 unread — ps failed, so old connections are uncounted
+      ⇒ it said: ps: cannot read /proc
+
+## local tier → verify declines
+rc=0
+   🌙 declined — a local@unix grove has no ssh server (2.3.ssh), so no caps are claimed
+
+## absent asset → verify 💥, no blank judge
+rc=1
+   💥 MalfunctionError: the capacity asset is absent from this checkout
+      ⇒ expected: <fixture>/src/grove.provision/2.shell/2.10.sshd/00-grove-capacity.conf; with no declared values there is no claim to judge
+      fix: push the whole checkout to this box, then re-run
+
+## the bite: gate cut → the bad file reaches the live dir, caught only after
+rc=2
+   • candidate passes sshd -t ✔
+   • <fixture>/ssh/sshd_config.d/00-grove-capacity.conf placed (0644 root)
+   ✋ ConstraintError: the live config refused once ours was placed
+      ⇒ it said: <fixture>/ssh/sshd_config.d/00-grove-capacity.conf line 1: MaxSessions integer value invalid.
+      ⇒ ours was removed; <fixture>/ssh/sshd_config.d/00-grove-capacity.conf is absent, as before
+      fix: read the refusal above; a file in sshd_config.d other than ours is the usual cause
+

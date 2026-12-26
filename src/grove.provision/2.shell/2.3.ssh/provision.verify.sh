@@ -117,7 +117,8 @@ grove_provision_2_3_ssh_provision_verify() {
         echo "      inbound ssh at all" >&2
         echo "      ⇒ tier: $GROVE_ENV_SERVER" >&2
         echo "      ⇒ $unit is-enabled=${unit_state:-<absent>} is-active=${unit_active:-<absent>}" >&2
-        echo "      ⇒ this repo writes no sshd_config, so a live daemon runs under" >&2
+        echo "      ⇒ this repo writes no sshd config on a local grove (2.10.sshd is" >&2
+        echo "        cloud only), so a live daemon here runs under" >&2
         echo "        the stock one — PasswordAuthentication at its compiled" >&2
         echo "        default of yes. \`1.12.firewall\` drops it inbound, and that is one" >&2
         echo "        layer: with the firewall stopped or absent, it is an inbound auth" >&2

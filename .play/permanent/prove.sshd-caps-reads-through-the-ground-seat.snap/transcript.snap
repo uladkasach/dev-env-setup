@@ -1,0 +1,61 @@
+
+## --help → usage, every form, an example
+rc=0
+🔭 git.grove.sshd.caps — does a grove's sshd take the caps this repo declares?
+
+usage:
+  rhx git.grove.sshd.caps --grove <grove>   # from the laptop, via its ground seat
+  rhx git.grove.sshd.caps <grove>           # the same, positional
+  rhx git.grove.sshd.caps                   # on a grove: read this box
+
+note: the ground seat reads its checkout at ~/git/more/dev-env-setup; push to it first
+
+example:
+  rhx git.grove.sshd.caps --grove <grove>
+
+## an unknown flag → refused, names --help
+rc=2
+✋ ConstraintError: unknown arg: --nope
+   fix: rhx git.grove.sshd.caps --help
+
+## a valueless --skill → refused, never a hang
+rc=2
+✋ ConstraintError: --skill needs a value
+   fix: rhx git.grove.sshd.caps --help
+
+## --skill with its value → passed over
+rc=0
+🔭 git.grove.sshd.caps grove-a (via grove-a.ground)
+git.grove.send grove-a.ground --reply --what bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode plan
+
+## --grove with no name → refused
+rc=2
+✋ ConstraintError: --grove needs a grove name
+   fix: rhx git.grove.list
+
+## an unregistered grove → refused
+rc=2
+✋ ConstraintError: grove 'grove-z' is not registered
+   fix: rhx git.grove.list
+
+## no ground seat → refused, says why
+rc=2
+✋ ConstraintError: grove 'grove-b' has no ground seat registered
+   ⇒ only the ground seat can read the effective caps (sshd -T needs root)
+   fix: rhx git.grove.seat.get grove-b
+
+## a registered grove → the driver by path, sent to its ground seat
+rc=0
+🔭 git.grove.sshd.caps grove-a (via grove-a.ground)
+git.grove.send grove-a.ground --reply --what bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode plan
+
+## the positional form → the same send
+rc=0
+🔭 git.grove.sshd.caps grove-a (via grove-a.ground)
+git.grove.send grove-a.ground --reply --what bash $HOME/git/more/dev-env-setup/src/grove.provision._.sh --what 2.10.sshd --mode plan
+
+## no grove named → this box, through the forwarder
+rc=0
+🔭 git.grove.sshd.caps (this box)
+provision: --what 2.10.sshd --mode plan
+
