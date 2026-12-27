@@ -4,9 +4,9 @@
 
 for each subject, beside its newest snapshot, retention keeps:
 
-- the newest snapshot of each day, for the last 14 days
-- the newest snapshot of each week, for weeks 3 through 8
-- the newest snapshot of each month, from month 3 on
+- the newest snapshot of each day, for 7 days (a `day` snapshot)
+- the newest snapshot of each week, for 31 days (a `week` snapshot)
+- the newest snapshot of each month, forever (a `month` snapshot)
 
 a period in which the subject did not change has no snapshot of its own; an earlier one already
 captures it.
@@ -15,12 +15,12 @@ captures it.
 
 | case | what is true |
 |---|---|
-| baseline | a subject that changes daily: about 14 day, 6 week, and one month snapshot per month past are kept |
+| baseline | a subject that changes daily: about 7 day, 4 week, and one month snapshot per month past are kept |
 | boundary | two changes in one day: one snapshot of that day is kept, the later |
 | boundary | a week with no change: no snapshot of that week; the prior week's covers it |
 | boundary | the last snapshot of a week is also the last of its month: it is kept as the month's |
-| boundary | a snapshot 15 days old, not the last of its week: it is dropped |
-| boundary | a snapshot 9 weeks old, the last of its week but not of its month: it is dropped |
+| boundary | a `day` snapshot 8 days old, not the last of its week: it is dropped |
+| boundary | a `week` snapshot 32 days old, the last of its week but not of its month: it is dropped |
 
 ## .why
 

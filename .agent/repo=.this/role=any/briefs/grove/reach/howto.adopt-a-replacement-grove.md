@@ -159,8 +159,8 @@ new grove:
 
 ```sh
 cd ~/git/more/dev-env-setup
-rhx grove.backup.get --from <old-name> --list        # what the dead grove left
-rhx grove.backup.restore --from <old-name> --all     # lay every unit; a rerun resumes
+rhx git.tree.backup.get --from <old-name> --list        # what the dead grove left
+rhx git.tree.backup.restore --from <old-name> --all     # lay every unit; a rerun resumes
 ```
 
 ⚠️ **a new grove that kept the old name writes no backup until it adopts the prefix.** its first
@@ -199,13 +199,13 @@ rhx git.grove.send <old> --play verify.grove-safe-to-wipe
 it asserts no repo holds uncommitted or unpushed work, no stash exists, and no credential
 lives only on that disk. exit 3 = there is work to rescue.
 
-⇒ **first ask the backup, which is cheaper.** on the old box, `rhx grove.backup.get` reads its
+⇒ **first ask the backup, which is cheaper.** on the old box, `rhx git.tree.backup.get` reads its
 last pass. a ✓ means every tree landed as of that pass; only work since then is at risk. one pass
 by hand closes that window, run by the agent itself as camper through the duct:
 `rhx git.grove.send <old> --reply --within 3600 --what /usr/local/lib/grove-backup/grove-backup`
 (the agent sits outside camper's PATH, so a bare `grove-backup` answers *command not found*). the agent holds one lock per
 box, so a pass the timer already began makes this one exit, never a double put. a first pass, or
-the first after a cut rule changes, packs every tree and can run for hours; `rhx grove.backup.get`
+the first after a cut rule changes, packs every tree and can run for hours; `rhx git.tree.backup.get`
 reads its verdict once it returns. the hash compare below is owed only where the backup reads ✗.
 
 ⚠️ **its AT RISK verdict is correct and not yet actionable.** "dirty" there means *"differs

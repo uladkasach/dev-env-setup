@@ -1,0 +1,2 @@
+✋ ConstraintError: this seat cannot list the bucket's groves: aws gave no words
+   └─ the whole-bucket read is the admin tier's: s3:ListBucket on the bucket

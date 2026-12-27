@@ -3,20 +3,22 @@
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✓ <age> ago · 1 put · 7 skipped · <bytes>
-   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   │  └─ retention: not begun: no snapshot labeled yet
    └─ last ok: <date>T<hh:mm>Z
 
 ## · status, the last run failed
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · access denied: s3:PutObject · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 1 skipped · 0 failed · 7 not reached
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 1 skipped · 0 failed · 7 not reached
+   │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       ├─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
@@ -26,7 +28,7 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    └─ backup: ✗ NOT ENROLLED
       └─ fix: rhx grove.provision --what 5.27.backup --mode apply
@@ -35,7 +37,7 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    └─ backup: ✗ NOT ENROLLED
       └─ fix: rhx grove.provision --what 5.27.backup --mode apply, from the seat with sudo (ground); this seat holds none
@@ -44,7 +46,7 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    └─ backup: 🌙 not on this box: the grove backup runs on camp groves (cloud@*); this is local@unix
       └─ a laptop's own work rides by its git remotes, and `git backup` by hand
@@ -53,7 +55,7 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    └─ backup: ✗ STALE · never
 
@@ -61,7 +63,7 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    └─ backup: ⏳ the first run is at work
 
@@ -69,10 +71,11 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ STALE · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
@@ -81,10 +84,11 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · grove name undeclared · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 0 subjects · 0 put · 0 skipped · 0 failed
+   │  ├─ last run: <date>T<hh:mm>Z · 0 subjects · 0 put · 0 skipped · 0 failed
+   │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       ├─ owed by ahbode/infrastructure: the grove name, declared at <fixture>/etc/name (owed item 2)
@@ -94,10 +98,11 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · no subjects found under <fixture>/empty/<seat> · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 0 subjects · 0 put · 0 skipped · 0 failed
+   │  ├─ last run: <date>T<hh:mm>Z · 0 subjects · 0 put · 0 skipped · 0 failed
+   │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       └─ a run of zero subjects is never a ✓; read the walk as ground, since camper cannot read the journal: sudo journalctl -u grove-backup -n 50
@@ -106,23 +111,25 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · grove=grove-1 holds a backup this box never wrote · <age> · never ok
-   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 0 skipped · 0 failed · 8 not reached
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 0 skipped · 0 failed · 8 not reached
+   │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: never
    └─ why
-      ├─ if this box replaced grove-1, as camper: restore first, cd ~/git/more/dev-env-setup && rhx grove.backup.restore --from grove-1 --all; then adopt the prefix, /usr/local/lib/grove-backup/grove-backup --adopt
+      ├─ if this box replaced grove-1, as camper: restore first, cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --all; then adopt the prefix, /usr/local/lib/grove-backup/grove-backup --adopt
       └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, failed: one unit with no room on the disk
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · 1 of 8 subjects did not land · <age> · last ok <age> ago
-   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 7 skipped · 1 failed
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 7 skipped · 1 failed
+   │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       ├─ free space on the disk that holds <fixture>/state, then: sudo systemctl start grove-backup.service
@@ -133,47 +140,52 @@ rc=0
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · 1 tree's commits ride in no subject · <age> · never ok
-   │  └─ last run: <date>T<hh:mm>Z · 9 subjects · 9 put · 0 skipped · 1 failed · 1 of the failed is no subject
+   │  ├─ last run: <date>T<hh:mm>Z · 9 subjects · 9 put · 0 skipped · 1 failed · 1 of the failed is no subject
+   │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: never
    └─ why
       ├─ user=<seat>/org=acme/orphan=widget: its files ride; its commits do not, since the clone acme/widget holds that name; rename the dir
-      └─ each is named in failures (rhx grove.backup.get); the run's full text, as ground: sudo journalctl -u grove-backup -n 50
+      └─ each is named in failures (rhx git.tree.backup.get); the run's full text, as ground: sudo journalctl -u grove-backup -n 50
 
 ## · status, the grove name undeclared
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: (undeclared)
    ├─ backup: ✓ <age> ago · 1 put · 7 skipped · <bytes>
-   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   │  └─ retention: not begun: no snapshot labeled yet
    └─ last ok: <date>T<hh:mm>Z
 
 ## · status, a grove name that is no slug
 rc=0
 🐢 lets read the backup...
 
-🗄️ grove.backup.get
+🗄️ git.tree.backup.get
    ├─ grove: (unreadable: <fixture>/etc/name)
    ├─ backup: ✓ <age> ago · 1 put · 7 skipped · <bytes>
-   │  └─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 1 put · 7 skipped · 0 failed
+   │  └─ retention: not begun: no snapshot labeled yet
    └─ last ok: <date>T<hh:mm>Z
 
 ## --help
 rc=0
-grove.backup.get — read the grove backup
+git.tree.backup.get — read the grove backup
 
 usage:
-  rhx grove.backup.get                          this box's last run, as one line
-  rhx grove.backup.get --list                   every grove the bucket holds, latest backup each
-  rhx grove.backup.get --from <grove> --list    every subject that grove left, with date and class
+  rhx git.tree.backup.get                          this box's last run, as one line
+  rhx git.tree.backup.get --list                   every grove the bucket holds, latest backup each
+  rhx git.tree.backup.get --from <grove> --list    every subject that grove left, with its latest date and storage class
 
 options:
   --list            list, rather than read this box's status
   --from <grove>    the grove whose subjects to list (implies --list)
+  --subject <text>  with --from: keep the subjects whose id has that text
+  --days            with --from: each files subject's days, storage class, and planned retention class
 
 in a --list, a grove's date reads:
   (none yet)               the grove has not backed up
@@ -184,15 +196,15 @@ exit:
   1  the bucket gave no answer; a retry may cure it
   2  a constraint: bad args, a credential or grant, no such grove
 
-to restore a subject:  rhx grove.backup.restore --help
+to restore a subject:  rhx git.tree.backup.restore --help
 on a grove, run each from this repo's checkout: cd ~/git/more/dev-env-setup
 
 ## · a --from that is no slug
 rc=2
 ✋ ConstraintError: 'grove 1' is not a grove slug
-   └─ list the groves: rhx grove.backup.get --list
+   └─ list the groves: rhx git.tree.backup.get --list
 
 ## · an unknown argument
 rc=2
 ✋ ConstraintError: unknown argument '--bogus'
-   └─ see: rhx grove.backup.get --help
+   └─ see: rhx git.tree.backup.get --help

@@ -9,6 +9,6 @@
    ⚠️ widget · gone.txt was deleted as it was read; it rides the next pass if it returns
 
 # tree · a file tar cannot read
-💥 MalfunctionError: tar failed: tar: locked.txt: Cannot open: Permission denied
-   fix: make the file readable by this seat, or move it out of the tree
+💥 MalfunctionError: tar failed: locked.txt: Cannot open: Permission denied
+   └─ fix: make the file readable by this seat, or move it out of the tree
 

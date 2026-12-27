@@ -14,7 +14,7 @@ lay a grove backup's subjects onto a grove, so every tree, its unpushed commits,
 conversations come back whole, and no live work is overwritten.
 
 ## .refs
-- .agent/repo=.this/role=any/skills/grove.backup.restore.sh
+- .agent/repo=.this/role=any/skills/git.tree.backup.restore.sh
 - .play/permanent/prove.grove-backup-round-trip.play.sh             # the clone, worktree, and home restores
 - `term=grove.backup` — the copy it reads
 - `term=grove.restore.graft` — how a clone is laid

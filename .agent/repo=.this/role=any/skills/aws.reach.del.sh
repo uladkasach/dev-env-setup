@@ -60,7 +60,7 @@ if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; t
   echo "  --org       the org whose reach to remove            (required)"
   echo "  --env       the env whose reach to remove            (required)"
   echo "  --owner     rack owner + profile-name tail           (default: ehmpath)"
-  echo "  --gitroot   git root for the keyrack del  (default: cwd if a repo, else the rack's)"
+  echo "  --gitroot   git root for the keyrack del             (default: cwd if a repo, else the rack's)"
   echo "  --mode      plan (default) or apply"
   echo ""
   echo "it removes BOTH halves of the pointer:"
@@ -86,7 +86,7 @@ while [[ $# -gt 0 ]]; do
   # a value flag with no value refuses: `shift 2` past the last arg shifts naught,
   # so the loop would read the same flag forever
   [[ "$1" =~ ^--(gitroot|org|env|owner|mode|skill|repo|role)$ && $# -lt 2 ]] && {
-    echo "✋ ConstraintError: $1 needs a value" >&2; echo "   see: rhx aws.reach.del help" >&2; exit 2; }
+    echo "✋ ConstraintError: $1 needs a value" >&2; echo "   └─ see: rhx aws.reach.del --help" >&2; exit 2; }
   case "$1" in
     --gitroot) GITROOT_GIVEN="$2"; shift 2 ;;
     --org)   ORG="$2";   shift 2 ;;
@@ -97,14 +97,14 @@ while [[ $# -gt 0 ]]; do
     #   on `--role` in `aws.reach.set`, which this family learned the hard way
     --skill|--repo|--role) shift 2 ;;
     --) shift ;;
-    *) echo "✋ ConstraintError: unknown argument '$1'" >&2; echo "   see: rhx aws.reach.del help" >&2; exit 2 ;;
+    *) echo "✋ ConstraintError: unknown argument '$1'" >&2; echo "   └─ see: rhx aws.reach.del --help" >&2; exit 2 ;;
   esac
 done
 
 # a given rack root must be a repo, refused before any step reads or writes on its behalf
 [[ -z "$GITROOT_GIVEN" ]] || git -C "$GITROOT_GIVEN" rev-parse --git-dir >/dev/null 2>&1 || {
   echo "✋ ConstraintError: --gitroot '$GITROOT_GIVEN' is not a git repo" >&2
-  echo "   fix: rhx grove.provision --what 5.12.rack --mode apply   (it owns the rack root)" >&2
+  echo "   └─ fix: rhx grove.provision --what 5.12.rack --mode apply   (it owns the rack root)" >&2
   exit 2
 }
 [[ -n "$ORG" ]] || { echo "✋ ConstraintError: --org is required (e.g. --org ehmpathy)" >&2; exit 2; }

@@ -1,0 +1,9 @@
+🗄️ git.grove.backup.migrate --mode apply
+   ├─ grove: g
+   ├─ keepers: 3 (each subject's newest, tagged keep)
+   ├─ legacy snapshots to let go: 5 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   ├─ 🌙 no label has landed on this grove yet: the tag grant comes first
+   └─ ✋ ConstraintError: the tag grant comes first: no label has landed on this grove
+      ├─ ask ahbode/infrastructure for the grant, then let a pass label one snapshot
+      └─ rerun: rhx git.grove.backup.migrate --mode apply

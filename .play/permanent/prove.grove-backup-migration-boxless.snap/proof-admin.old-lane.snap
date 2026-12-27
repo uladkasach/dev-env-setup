@@ -1,0 +1,13 @@
+🔭 git.grove.backup.migration.verify
+   ├─ grove: z
+   ├─ legacy non-keepers without migrate: 0
+   ├─ old versions without migrate: 0
+   ├─ keepers in the old lane: 1
+   ├─ keepers with a bad head: 0
+   ├─ laid aside whole: tree o/r/t
+   ├─ laid aside whole: chain .claude
+   ├─ receipt: bound=inside/.proof/migration.json (2 objects in the bound)
+   │  └─ old lane · grove=z/user=u/clone=a/date=2026-10-02.tar.gz
+   └─ ✋ ConstraintError: this grove is not migrated
+      ├─ legacy or old versions without migrate: rerun rhx git.grove.backup.migrate --mode apply
+      └─ keepers in the old lane: a pass moves them in (a grove with no box has no pass: infra keeps its old-lane prefix expiry off); a bad head or a refused lay: read the key named above

@@ -13,7 +13,7 @@ lay a backed-up clone's refs onto a live clone: a new branch lands as-is, an old
 fast-forwards, a newer live branch stays, and a diverged branch lands aside as `<grove>/<branch>`.
 
 ## .refs
-- .agent/repo=.this/role=any/skills/grove.backup.restore.sh          # graft_ref, restore_clone_graft
+- .agent/repo=.this/role=any/skills/git.tree.backup.restore.sh          # graft_ref, restore_clone_graft
 - .play/permanent/prove.grove-backup-round-trip.snap/restore.clone.snap
 
 ## .reason

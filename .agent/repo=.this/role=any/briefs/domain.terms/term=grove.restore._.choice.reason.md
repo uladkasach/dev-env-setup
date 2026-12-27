@@ -5,12 +5,15 @@
 `restore` is the word every backup system pairs with backup, and the commander's own word for a
 new grove's first act. the pair reads at a glance (`rule.prefer.symmetric-term-pairs`).
 
-the skill sits at `grove.backup.restore`: the noun first, then the verb, so `<TAB>` after
-`grove.backup.` shows both its operations (`rule.require.treestruct`).
+the skill sits at `git.tree.backup.restore`: the noun first, then the verb, so `<TAB>` after
+`git.tree.backup.` shows its operations (`rule.require.treestruct`).
 
 chosen over:
 - `recover` — names the outcome a human hopes for, not the act. a restore that lands a diverged
-  branch aside under `<grove>/<branch>` has restored; whether the human has recovered is theirs
+  branch aside under `<grove>/<branch>` has restored; whether the human has recovered is theirs.
+  `recover` is also a distinct verb of this repo, `git.tree.backup.recover`: it returns a dropped
+  snapshot's version to its key within its 30 days, and it lays no bytes on a tree. it is no synonym of
+  `restore`, and the forbid list bars the word for the restore act alone
 - `rehydrate` — jargon for a cache refill; it hides that bytes move from a bucket
 - `download` — names the transport, and `term=grove.pull` already forbids it
 - `unpack` — names one step. a restore also grafts refs, relinks worktrees, and lays home files

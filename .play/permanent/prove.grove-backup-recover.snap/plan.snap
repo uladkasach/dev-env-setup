@@ -1,0 +1,3 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-20 --mode plan
+   ├─ the version behind the marker: STANDARD, 2 days left in its window
+   └─ plan: acts on naught; apply copies it back to its key

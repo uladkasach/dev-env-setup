@@ -1,0 +1,10 @@
+🔭 git.grove.backup.migration.verify
+   ├─ grove: g
+   ├─ legacy non-keepers without migrate: 0
+   ├─ old versions without migrate: 0
+   ├─ keepers in the old lane: 0
+   ├─ keepers with a bad head: 0
+   ├─ laid aside whole: tree o/r/t
+   ├─ laid aside whole: chain .claude
+   └─ 💥 MalfunctionError: could not put the receipt: the endpoint timed out
+      └─ the grove's own put grant covers its bound's dot prefix

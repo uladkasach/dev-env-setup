@@ -83,8 +83,12 @@ fi
 # .why the CHECKOUT's copy: the same reason the sink above takes it — a skill
 #      in this tree is judged against this tree
 #      (`rule.require.repo-as-source-of-truth`)
+#
+# .seam `GROVE_OPS_SEND` names another executable in its place. it serves a play, which
+#      answers each ask from a fixture record, so a rung that reads a box's files is
+#      driven with no box (`prove.ready-ladder-retention-rung`). a human sets it never
 ######################################################################
-_grove_ops_send="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)/git.grove.send.sh"
+_grove_ops_send="${GROVE_OPS_SEND:-$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)/git.grove.send.sh}"
 if [[ ! -r "$_grove_ops_send" ]]; then
   echo "✋ git.grove.send is absent from this checkout, so no seat can be asked" >&2
   echo "   looked at: $_grove_ops_send" >&2

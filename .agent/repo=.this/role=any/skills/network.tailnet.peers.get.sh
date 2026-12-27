@@ -38,7 +38,7 @@ __peer_ping() {
   [[ -n "$last" ]] || { echo "no pong in 15s"; return 0; }
   ms="$(printf '%s' "$last" | grep -oE ' in [0-9.]+m?s' | sed 's/ in //')"
   via="direct"; [[ "$last" == *"DERP("* ]] && via="relay $(printf '%s' "$last" | grep -oE 'DERP\([^)]*\)' | sed 's/DERP(//; s/)//')"
-  echo "$ms via $via"
+  echo "rtt $ms via $via"
 }
 
 # .what = does the traveler ask for a ping, and is this peer online? rc 0 = yes
@@ -90,15 +90,20 @@ main() {
   local lines
   lines="$(printf '%s' "$js" | jq -r --arg m "$match" '
     [ .Peer // {} | to_entries[] | .value
-      | { name: ((.DNSName // "") | split(".")[0]), online: .Online, seen: ((.LastSeen // "-") | .[0:16]),
+      | { name: ((.DNSName // "") | split(".")[0] // "" | if . == "" then "(no name)" else . end), online: .Online, seen: ((.LastSeen // "-") | .[0:16]),
           tags: ((.Tags // []) | join(",")),
           path: (if (.CurAddr // "") != "" then "direct" elif (.Relay // "") != "" then "relay " + .Relay else "no path yet" end) }
       | select($m == "" or (.name | contains($m))) ]
     | sort_by(.name) | .[]
     | [ (if .online then "1" else "0" end), .name, (if .online then "online ✔ · " + .path else "offline · last seen " + .seen end),
-        (if .tags == "" then "" else "  · " + .tags end) ] | @tsv')"
+        (if .tags == "" then "" else " · " + .tags end) ] | @tsv')" || {
+    echo "💥 MalfunctionError: could not parse the reply of tailscale status --json, so no peer list is known" >&2
+    echo "   read why: tailscale status --json | jq ." >&2
+    return 1
+  }
   # the tags field sits last: a tab is IFS whitespace, so an empty field between two others
-  #   collapses, and the one after it would shift left into its place
+  #   collapses, and the one after it would shift left into its place. a peer with no DNSName
+  #   gets the placeholder `(no name)` for the same cause, and it is never pinged: it has no name to dial
 
   if [[ -z "$lines" ]]; then echo "   └─ no peer matched"; return 0; fi
 
@@ -106,9 +111,10 @@ main() {
   n="$(printf '%s\n' "$lines" | count_lines)"
   while IFS=$'\t' read -r online name verdict tags; do
     i=$((i + 1)); glyph="├─"; [[ $i -eq $n ]] && glyph="└─"
+    [[ "$name" == "(no name)" ]] && online=0
     if peer_is_asked_to_ping "$ping" "$online"; then
       # the measured path names itself, so the daemon's path guess drops out of this line
-      echo "   $glyph $name  ${verdict%% · *}$tags · rtt $(__peer_ping "$name")"
+      echo "   $glyph $name  ${verdict%% · *} · $(__peer_ping "$name")$tags"
     else
       echo "   $glyph $name  $verdict$tags"
     fi

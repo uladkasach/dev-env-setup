@@ -28,12 +28,22 @@ set -euo pipefail
 name="" mode="plan" from="@main"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --name) name="${2:-}"; shift 2 ;;
-    --from) from="${2:-}"; shift 2 ;;
-    --mode) mode="${2:-}"; shift 2 ;;
+    --name|--from|--mode)
+      # a flag that takes a value, bare or followed by another flag, would read that flag as its value
+      if [[ $# -lt 2 || "$2" == --* ]]; then
+        echo "✋ ConstraintError: $1 takes a value" >&2
+        echo "   └─ fix: rhx git.branch.set --help" >&2
+        exit 2
+      fi
+      case "$1" in
+        --name) name="$2" ;;
+        --from) from="$2" ;;
+        --mode) mode="$2" ;;
+      esac
+      shift 2 ;;
     # absorb harness-injected args; `rhx <skill>` prepends --repo/--role/--skill
     --repo|--role|--skill) shift 2 ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
     *) echo "✋ ConstraintError: unknown arg '$1'" >&2; exit 2 ;;
   esac
 done
@@ -58,18 +68,20 @@ case "$from" in
     timeout -k 10 300 env GIT_TERMINAL_PROMPT=0 git fetch --quiet origin main </dev/null || { echo "💥 MalfunctionError: git fetch origin main failed" >&2; exit 1; }
     base="origin/main" ;;
   @this) base="HEAD" ;;
-  *) git rev-parse --verify --quiet "$from^{commit}" >/dev/null || { echo "✋ ConstraintError: --from '$from' is not @main, @this, or a ref" >&2; exit 2; }
+  *) git rev-parse --verify --quiet "$from^{commit}" >/dev/null || { echo "✋ ConstraintError: --from '$from' is not @main, @this, or a ref" >&2; echo "   └─ fix: name a base: --from @main (default) | @this | a branch, tag, or sha that exists here" >&2; exit 2; }
      base="$from" ;;
 esac
 staged="$(git diff --cached --name-only)"
 count="$(printf '%s' "$staged" | grep -c . || true)"
+# a count of one reads singular
+carry_noun="staged files"; [[ "$count" -eq 1 ]] && carry_noun="staged file"
 
 echo "🐢 heres the wave..."
 echo ""
 echo "🐚 git.branch.set --name $name --from $from --mode $mode"
 echo "   ├─ from:   $(git branch --show-current) @ $(git rev-parse --short HEAD)"
 echo "   ├─ onto:   $base @ $(git rev-parse --short "$base")"
-echo "   └─ carry:  $count staged file(s)"
+echo "   └─ carry:  $count $carry_noun"
 
 [[ "$mode" == apply ]] || { echo ""; echo "🥥 run with --mode apply to move the branch"; exit 0; }
 
@@ -85,9 +97,9 @@ git switch --quiet -C "$name" "$base" || { echo "💥 MalfunctionError: switch f
 #    clean tree and every change parked in the stash. so fall back to a plain pop,
 #    which three-way merges into the tree; only the staged-vs-unstaged split is lost
 if [[ "$stashed" == true ]] && ! git stash pop --index --quiet; then
-  echo "   🌙 the index could not be rebuilt on origin/main; a three-way merge into the tree instead"
+  echo "   🌙 the index could not be rebuilt on $base; a three-way merge into the tree instead"
   if ! git stash pop --quiet; then
-    echo "✋ ConstraintError: the carry conflicts with origin/main" >&2
+    echo "✋ ConstraintError: the carry conflicts with $base" >&2
     git diff --name-only --diff-filter=U | sed 's/^/   ├─ conflicted: /' >&2
     echo "   ├─ fix each conflicted file, then stage it" >&2
     echo "   └─ the stash entry is KEPT until you drop it: git stash list" >&2
@@ -97,4 +109,4 @@ if [[ "$stashed" == true ]] && ! git stash pop --index --quiet; then
 fi
 
 echo ""
-echo "🐢 righteous! on $name @ $(git rev-parse --short HEAD), $count staged file(s) carried"
+echo "🐢 righteous! on $name @ $(git rev-parse --short HEAD), $count $carry_noun carried"

@@ -1,0 +1,10 @@
+🗄️ git.grove.backup.migrate --mode apply
+   ├─ grove: g
+   ├─ keepers: 3 (each subject's newest, tagged keep)
+   ├─ legacy snapshots to let go: 5 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   ├─ 🌙 keepers still in the old lane: 1 (a pass moves it into the bound)
+   └─ ✋ ConstraintError: a keeper sits outside the bound, and a tag there would be denied
+      ├─ 1 keeper in the old lane: the next pass moves it in
+      ├─ a hibernated grove runs no pass: rhx git.grove.wake g, then on its admin seat: rhx git.grove.send g.ground --repo .this --role any --what 'sudo systemctl start grove-backup.service'
+      └─ then rerun: rhx git.grove.backup.migrate --mode apply

@@ -45,6 +45,20 @@ is not dox — it is a breach, and it needs rotation, not a redaction.
 - a **term** for a resource, with no identifier: "the camp account", "the grove role". to name a
   *concept* is fine; to name its *identifier* is not
 
+## .a grove slug is a box name, and the carve-out
+
+a grove slug (`grove-<org>-…-v<date>`) is a box name. `dox.diff.verify` does not flag it.
+
+- **the cover**: a slug names a box and reaches none. every reach to it still needs the tailnet and
+  its keys, so the name alone gives a stranger no path in. the audit still flags an instance id, a
+  private ip, a hostname, and every other entry of the table above.
+- **the trigger that voids the carve-out**: a slug that is the value of an ec2 tag a lookup reads
+  (the `exid` tag), so the slug alone finds a real instance; or a paste that carries an address
+  beside the slug (an ip, a host, an instance id). either one makes the line dox: placeholder it
+  (`grove-1`).
+- an example of real command output still uses `grove-1`; the carve-out spares an audit hit, never
+  a habit.
+
 ## .the test
 
 > would this line let a stranger point a tool at a real resource?

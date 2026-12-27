@@ -1,0 +1,4 @@
+🔭 git.forest.backup.migration.get
+   ├─ ✓ alpha · 50 objects, proven 2026-12-18T08:00:00Z
+   └─ 💥 MalfunctionError: could not list beta
+      └─ the endpoint timed out

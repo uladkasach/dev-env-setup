@@ -160,6 +160,33 @@
   then run again from here —
     <fix>/bin/rhx git.grove.provision boot grove-demo --mode apply --from 4 --trust keep
 
+## seat converged, camper, the duct refuses its reboot, under --what (rc 3)
+      └─ ✋ step 3 (camper) does not hold
+
+  why: the apply converged, and its duct refused a fresh shell — it still holds one born before this apply
+  fix:
+    it said:
+         (stub) rhx duct.reboot --on duct://grove-demo/main/mechanic
+      ✋ duct.reboot: 'duct://grove-demo/main/mechanic' is absent — there is no pane to reboot
+    a command sent there runs on the old PATH, so `rhx` and the toolchain read absent —
+    <fix>/bin/rhx duct.reboot --on 'duct://grove-demo/main/mechanic'
+
+  --what 2.8.tmux runs no step past the camper, so no resume is owed once the fix above lands
+
+## seat halt, camper, ten empty probes, under --what (rc 3)
+      └─ ✋ step 3 (camper) does not hold
+
+  why: the probe gave no verdict 10 times over — the apply may still be at work
+  fix:
+    ⚠️ an EMPTY reply is a fault, not a 'not yet'. read the box directly,
+       and do NOT re-send; a blind re-send starts a second copy —
+    <fix>/bin/rhx git.grove.send grove-demo --what 'tail -20 <log>'
+    ⚠️ that read is UNBOUNDED on purpose: a marker that never landed is one
+       cause of this halt, so a slice from it would render empty too
+
+  then, once THIS run's log ends '🌲 grove.provision done' (and not before) —
+    --what 2.8.tmux runs no step past the camper, so no resume is owed once that line lands
+
 ## wake halt, ec2, asked --trust tofu (rc 3)
       └─ ✋ step 1 (reach) does not hold
 

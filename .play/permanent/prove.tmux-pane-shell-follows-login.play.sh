@@ -34,6 +34,7 @@ cat >"$fixture/bin/tmux" <<'EOF'
 srv="$TMUX_STUB_DIR/$2"; shift 2
 [[ -d "$srv" ]] || { echo "no server on $srv" >&2; exit 1; }
 [[ -f "$srv/refuse" ]] && { echo "server exited unexpectedly" >&2; exit 1; }
+[[ -f "$srv/refuse-shell" && "$1" == set-option ]] && { echo "default-shell refused" >&2; exit 1; }
 case "$*" in
   "source-file "*)                    echo "$2" >"$srv/sourced" ;;
   "set-option -g default-shell "*)    printf '%s\n' "$4" >"$srv/default-shell" ;;
@@ -63,9 +64,14 @@ OUT="" RC=0
 drive() {
   local header="$1"; shift
   OUT="$(timeout -k 2 20 env PATH="$fixture/bin:$PATH" HOME="$fixture" TMUX_STUB_DIR="$fixture/servers" \
-    LOGIN_SHELL="${LOGIN_SHELL:-}" bash -c '
+    LOGIN_SHELL="${LOGIN_SHELL:-}" NO_SERVERS="${NO_SERVERS:-}" LIVE_ONLY="${LIVE_ONLY:-}" GHOSTS="${GHOSTS:-}" bash -c '
       source "$1/_.sh"; source "$1/configure.upsert.sh"; source "$1/configure.verify.sh"
-      grove_provision_2_8_tmux_live_sockets() { ls "$TMUX_STUB_DIR"; echo ghost; }
+      grove_provision_2_8_tmux_live_sockets() {
+        [[ -n "$NO_SERVERS" ]] && return 0
+        [[ -n "$LIVE_ONLY" ]] && { printf "%s\n" $LIVE_ONLY; return 0; }
+        ls "$TMUX_STUB_DIR"; echo ghost
+        [[ -z "$GHOSTS" ]] || printf "%s\n" $GHOSTS
+      }
       shift; "$@"' _ "$BUNDLE" "$@" </dev/null 2>&1)" && RC=0 || RC=$?
   transcript+="## $header (exit $RC)"$'\n'"${OUT//$fixture\/shells\//}"$'\n\n'
 }
@@ -101,8 +107,9 @@ drive "upsert tell, two servers born with bash" tell_all duct spare
 claim "tell · each server is told the login shell" test "$RC" -eq 0 -a "$(shell_of duct) $(shell_of spare)" == "zsh zsh"
 claim "tell · each server loaded the conf first" test -f "$fixture/servers/duct/sourced" -a -f "$fixture/servers/spare/sourced"
 drive "verify, every server told" grove_provision_2_8_tmux_verify_pane_shell
-claim "verify · every live server reads the login shell ✔, rc 0" \
-  bash -c '[[ "$1" -eq 0 && "$2" == *"a new pane in every live server execs the login shell"*"✔"* ]]' _ "$RC" "$OUT"
+# the stub lists one ghost socket beside the two servers, so the verdict is scoped to the 2 that answered
+claim "verify · every server that answered reads the login shell ✔, rc 0, and the ghost is named unasked" \
+  bash -c '[[ "$1" -eq 0 && "$2" == *"a new pane in each of the 2 servers that answered execs the login shell"*"✔"* && "$2" == *"1 socket did not answer"* ]]' _ "$RC" "$OUT"
 claim "verify · a socket with no server is no claim about a pane" test -z "$(grep -F ghost <<<"$OUT")"
 
 # a wedged server refuses: counted, never told, its shell unchanged
@@ -120,6 +127,57 @@ claim "tell · with no login shell the conf still loads, and no shell is told" \
   test "$RC" -eq 0 -a -f "$fixture/servers/fresh/sourced" -a "$(shell_of fresh)" == bash
 drive "verify, a record that names no shell" grove_provision_2_8_tmux_verify_pane_shell
 claim "verify · with no login shell the arm makes no claim, rc 0" test "$RC" -eq 0 -a -z "$OUT"
+
+# a login shell is named and no live server answers: the arm says unproven, never passed
+LOGIN_SHELL="$fixture/shells/zsh"
+NO_SERVERS=1
+drive "verify, a login shell and no live server" grove_provision_2_8_tmux_verify_pane_shell
+claim "verify · no live server is unproven, not passed, rc 0" \
+  bash -c '[[ "$1" -eq 0 && "$2" == *"unproven, not passed"* && "$2" != *"✔"* ]]' _ "$RC" "$OUT"
+NO_SERVERS=""
+
+# the upsert's own verdict, over stub servers: the act the upsert calls, whole, so each line
+#   a human reads at the end of a tmux apply is cast through the live code and snapped
+server duct bash; server spare bash
+LIVE_ONLY="duct spare"
+drive "upsert verdict, every live server took the tell" grove_provision_2_8_tmux_tell_live
+claim "upsert · every server told → the login shell is claimed for each, and the count is 2 of 2" \
+  bash -c '[[ "$1" -eq 0 && "$2" == *"a new pane execs the login shell ("*"conf sourced into 2 of 2 live tmux server(s)"* && "$2" != *"🌙"* ]]' _ "$RC" "$OUT"
+server wedged2 bash; touch "$fixture/servers/wedged2/refuse"
+LIVE_ONLY="duct wedged2"
+drive "upsert verdict, one of two servers refused" grove_provision_2_8_tmux_tell_live
+claim "upsert · a mixed set → the claim is scoped to the 1 of 2 that took the tell, and the refusal is named" \
+  bash -c '[[ "$1" == *"a new pane in the 1 of 2 servers that took the tell execs the login shell"* && "$1" == *"🌙 1 live server(s) would not load the conf: wedged2"* ]]' _ "$OUT"
+LIVE_ONLY="wedged2"
+drive "upsert verdict, every live server refused" grove_provision_2_8_tmux_tell_live
+claim "upsert · all refused → no claim about a new pane, the refusal is named" \
+  bash -c '[[ "$1" != *"a new pane"* && "$1" == *"conf sourced into 0 of 1 live tmux server(s)"* && "$1" == *"🌙 1 live server(s)"* ]]' _ "$OUT"
+LIVE_ONLY=""; NO_SERVERS=1
+drive "upsert verdict, no live server" grove_provision_2_8_tmux_tell_live
+claim "upsert · no server up → the next reads the conf fresh, no claim about a pane" \
+  bash -c '[[ "$1" == *"no tmux server up"* && "$1" != *"a new pane"* ]]' _ "$OUT"
+NO_SERVERS=""
+rm -rf "$fixture/servers/wedged2"
+
+# a server that loads the conf and refuses the login shell is named for that act alone
+server shellless bash; touch "$fixture/servers/shellless/refuse-shell"
+LIVE_ONLY="duct shellless"
+drive "upsert verdict, a server took the conf and refused the login shell" grove_provision_2_8_tmux_tell_live
+claim "upsert · a shell refusal is no conf refusal: the conf count is 2 of 2, the shell refusal is named" \
+  bash -c '[[ "$1" == *"a new pane in the 1 of 2 servers that took the tell"* && "$1" == *"conf sourced into 2 of 2"* && "$1" == *"1 live server(s) loaded the conf and refused the login shell: shellless"* && "$1" != *"would not load the conf"* ]]' _ "$OUT"
+LIVE_ONLY="shellless"
+drive "upsert verdict, the only server refused the login shell" grove_provision_2_8_tmux_tell_live
+claim "upsert · no server took the whole tell → no claim about a new pane" \
+  bash -c '[[ "$1" != *"that took the tell"* && "$1" != *"a new pane execs"* && "$1" == *"refused the login shell: shellless"* ]]' _ "$OUT"
+LIVE_ONLY=""
+rm -rf "$fixture/servers/shellless" "$fixture/servers/fresh"
+
+# the verify says plural when more than one socket stays mute
+GHOSTS="ghost2 ghost3"
+drive "verify, every server told, three sockets without a server" grove_provision_2_8_tmux_verify_pane_shell
+claim "verify · three mute sockets read plural" \
+  bash -c '[[ "$1" == *"3 sockets did not answer"* ]]' _ "$OUT"
+GHOSTS=""
 
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"

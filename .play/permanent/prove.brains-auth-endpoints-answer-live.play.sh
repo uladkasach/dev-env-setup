@@ -32,8 +32,10 @@ LIB="$HERE/src/grove.provision/2.shell/2.7.aliases/brains.auth.sh"
 home="$(mktemp -d)" || { echo "💥 MalfunctionError: could not make a temp dir" >&2; exit 1; }
 trap 'rm -rf "$home"' EXIT
 export HOME="$home"
-BAD='sk-ant-oat01-no-grant-holds-this-literal'
-BAD_REFRESH='sk-ant-ort01-no-grant-holds-this-literal'
+# token-shaped sentinels, each built at run time: no scanner (and no backup cut list) reads this
+#   play itself as a key
+BAD="$(printf 'sk-ant-%s-%s' oat01 no-grant-keeps-this-literal)"
+BAD_REFRESH="$(printf 'sk-ant-%s-%s' ort01 no-grant-keeps-this-literal)"
 
 failed=0
 fail() { echo "   💥 MalfunctionError: $1" >&2; failed=1; }
@@ -97,5 +99,5 @@ play_snap_verify dir="$HERE/.play/permanent/prove.brains-auth-endpoints-answer-l
   actual="## usage, a bad bearer"$'\n'"$usage_node"$'\n\n'"## refresh, a token no grant backs"$'\n'"$mint_node" || failed=1
 
 echo
-[[ "$failed" -eq 0 ]] || { echo "💥 prove.brains-auth-endpoints-answer-live — a claim missed" >&2; exit 1; }
+[[ "$failed" -eq 0 ]] || { echo "💥 MalfunctionError: prove.brains-auth-endpoints-answer-live — a claim missed" >&2; exit 1; }
 echo "🌲 all claims passed ✔"

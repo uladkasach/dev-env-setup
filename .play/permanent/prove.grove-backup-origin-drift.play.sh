@@ -32,7 +32,7 @@ echo "🌲 prove.grove-backup-origin-drift"
 # shellcheck source=/dev/null
 source "$BUNDLE/grove-backup"
 # shellcheck source=/dev/null
-source "$HERE/.agent/repo=.this/role=any/skills/grove.backup.restore.sh"
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.restore.sh"
 
 # the box facts and the s3 seam, pointed at a fixture: a local dir stands in for the bucket
 BUCKET="$fixture/bucket"

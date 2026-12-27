@@ -18,7 +18,7 @@ the grant is infra's. a copy within the bucket needs a read of the source and a 
 |---|---|---|
 | the grove reads its old keys today (restore) | a test against the real dependency | the round-trip play |
 | the handoff lets a grove write its own `bound=inside/` | their contract (prose) | the handoff, D1 |
-| a copy from old to bound succeeds on a grove | a test against the real dependency (owed) | a play that cites `[a003]` |
+| a copy from old to bound lands on the hetzner grove, its sha equal to its source | a test against the real dependency | 2026-12-24, `prove.backup-copy-live`. the 342 copies that failed before it were this repo's own defect (a source url-encoded twice), never the grant |
 
 ## .blast radius
 

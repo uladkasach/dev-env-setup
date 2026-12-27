@@ -39,6 +39,12 @@ fail() { echo "   💥 MalfunctionError: $1" >&2; failed=1; }
 claim() { local label="$1"; shift; if "$@"; then echo "   • $label ✔"; else fail "$label"; fi; }
 jqtrue() { jq -e "$1" "$2" >/dev/null 2>&1; }
 decline() { echo "🌙 prove.grove-reach-answers-live declined: $1" >&2; echo "   └─ $2" >&2; exit 2; }
+# the live transcript is snapped, with each volatile byte masked: a grove name (this repo is public),
+#   a count, a size, a round trip, and the path a ping took are real on one run and other on the next
+transcript=""
+mask() {
+  sed -E 's/grove-[A-Za-z0-9._-]+/<grove>/g; s/rtt .*/rtt <reading>/; s/[0-9]+(\.[0-9]+)?/<n>/g; s/([^ ]) {2,}/\1 /g'
+}
 
 echo "🌲 prove.grove-reach-answers-live"
 
@@ -86,6 +92,7 @@ claim "ping · the peer reads a round trip: <n>ms via direct|relay <region>, or 
 ######################################################################
 # 3. the platform read, over the real ssh
 ######################################################################
+transcript+="## the round trip, a real peer (rc $rc)"$'\n'"$(mask <<<"$out")"$'\n\n'
 platform="$(bash -c 'source "$1" >/dev/null 2>&1; _git_grove_platform_of "$2" "$3"' _ "$ALIASES" "$target" "$scratch/ssh.err" </dev/null)"
 claim "ssh · the grove declares hetzner.hetzbot, read as camper" test "$platform" = hetzner.hetzbot
 [[ "$platform" == hetzner.hetzbot ]] || sed 's/^/      │ /' "$scratch/ssh.err" >&2
@@ -102,6 +109,7 @@ claim "stop · the grove reports its disk after" bash -c '[[ "$1" == *"disk afte
 ######################################################################
 # 5. a sync plan reads both, and writes naught
 ######################################################################
+transcript+="## a stop, for a play no process owns (rc $rc)"$'\n'"$(mask <<<"$out")"$'\n\n'
 sum_reg() { find "$REG" -maxdepth 1 -type f -name '*.json' -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum; }
 before="$(sum_reg)"
 # this checkout's `git grove sync`, never the box's installed copy, which may predate it
@@ -110,6 +118,13 @@ claim "sync · a plan over the real tailnet, rc 0" test "$rc" -eq 0
 claim "sync · the forest registry is byte-equal after the plan" test "$(sum_reg)" = "$before"
 [[ "$rc" -eq 0 ]] || printf '%s\n' "$out" | sed 's/^/      │ /' >&2
 
+# the sync plan's own text varies with the live forest (each box registers other groves), so its
+#   claims above read the exit code and the byte-equal registry; the ping and the stop are snapped
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$HERE/.play/permanent/prove.grove-reach-answers-live.snap" name=transcript \
+  actual="$transcript" || failed=1
+
 echo
-[[ "$failed" -eq 0 ]] || { echo "💥 prove.grove-reach-answers-live — a claim missed" >&2; exit 1; }
+[[ "$failed" -eq 0 ]] || { echo "💥 MalfunctionError: prove.grove-reach-answers-live — a claim missed" >&2; exit 1; }
 echo "🌲 all claims held ✔"

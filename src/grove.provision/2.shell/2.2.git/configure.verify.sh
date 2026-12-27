@@ -170,8 +170,12 @@ grove_provision_2_2_git_configure_verify() {
 
   # a camp grove ONLY (see the upsert): off camp, the claim is its ABSENCE
   if [[ "${GROVE_ENV_SERVER:-}" != cloud@* ]]; then
-    if git config --global --get-all credential."https://github.com".helper 2>/dev/null | grep -Fxq "$helper_dst" || [[ -e "$helper_dst" ]]; then
-      echo "   ✋ the keyrack credential helper is on $GROVE_ENV_SERVER, a box that is not a camp grove" >&2
+    # captured first, then matched: no `-q` at the tail of a pipeline under the driver's pipefail
+    local helpers_cfg helper_is_named=0
+    helpers_cfg="$(git config --global --get-all credential."https://github.com".helper 2>/dev/null || true)"
+    printf '%s\n' "$helpers_cfg" | grep -Fx "$helper_dst" >/dev/null && helper_is_named=1
+    if [[ "$helper_is_named" -eq 1 || -e "$helper_dst" ]]; then
+      echo "   ✋ the keyrack credential helper is on ${GROVE_ENV_SERVER:-<tier unset>}, a box that is not a camp grove" >&2
       echo "      ⇒ it reads @all.camp.GITHUB_TOKEN from aws.params, which this box cannot read," >&2
       echo "        so every https push fails before gh's own credential is tried" >&2
       echo "      fix: rhx grove.provision --what 2.2.git --mode apply" >&2

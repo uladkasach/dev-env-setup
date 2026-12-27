@@ -29,50 +29,50 @@ rc=2
 ✋ ConstraintError: --from needs a value
    └─ fix: rhx brains.auth.reset.probe --help
 
-## grove.backup.get --from
+## git.tree.backup.get --from
 rc=2
 ✋ ConstraintError: --from needs a value
-   └─ see: rhx grove.backup.get --help
+   └─ see: rhx git.tree.backup.get --help
 
-## grove.backup.get --skill
+## git.tree.backup.get --skill
 rc=2
 ✋ ConstraintError: --skill needs a value
-   └─ see: rhx grove.backup.get --help
+   └─ see: rhx git.tree.backup.get --help
 
-## grove.backup.restore --from
+## git.tree.backup.restore --from
 rc=2
 ✋ ConstraintError: --from needs a value
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
-## grove.backup.restore --from grove-1 --of
+## git.tree.backup.restore --from grove-1 --of
 rc=2
 ✋ ConstraintError: --of needs a value
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
-## grove.backup.restore --from grove-1 --of a/b --tree
+## git.tree.backup.restore --from grove-1 --of a/b --tree
 rc=2
 ✋ ConstraintError: --tree needs a value
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
-## grove.backup.restore --from grove-1 --home
+## git.tree.backup.restore --from grove-1 --home
 rc=2
 ✋ ConstraintError: --home needs a value
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
-## grove.backup.restore --from grove-1 --orphan
+## git.tree.backup.restore --from grove-1 --orphan
 rc=2
 ✋ ConstraintError: --orphan needs a value
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
-## grove.backup.restore --from grove-1 --of a/b --setaside
+## git.tree.backup.restore --from grove-1 --of a/b --setaside
 rc=2
 ✋ ConstraintError: --setaside needs a value
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
-## grove.backup.restore --from grove-1 --home .claude --into
+## git.tree.backup.restore --from grove-1 --home .claude --into
 rc=2
 ✋ ConstraintError: --into needs a value
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
 ## git.grove.play.stop grove-1 --play
 rc=2
@@ -87,16 +87,17 @@ rc=2
 ## git.grove.sync --mode
 rc=2
 ✋ ConstraintError: --mode needs plan or apply
+   └─ fix: git grove sync --mode plan
 
 ## aws.reach.set --org ahbode --env test --gitroot
 rc=2
 ✋ ConstraintError: --gitroot needs a value
-   see: rhx aws.reach.set help
+   └─ see: rhx aws.reach.set --help
 
 ## aws.reach.del --org ahbode --env test --gitroot
 rc=2
 ✋ ConstraintError: --gitroot needs a value
-   see: rhx aws.reach.del help
+   └─ see: rhx aws.reach.del --help
 
 ## play.run --all --family
 rc=2

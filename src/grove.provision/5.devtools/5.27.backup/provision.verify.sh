@@ -24,9 +24,9 @@ grove_provision_5_27_backup_provision_verify() {
     return 0
   fi
 
-  # shellcheck source=./grove.backup.operations.sh
-  source "$GROVE_SRC/grove.provision/5.devtools/5.27.backup/grove.backup.operations.sh" || {
-    echo "   💥 MalfunctionError: could not load grove.backup.operations.sh from this checkout" >&2
+  # shellcheck source=./grove.backup.sh
+  source "$GROVE_SRC/grove.provision/5.devtools/5.27.backup/grove.backup.sh" || {
+    echo "   💥 MalfunctionError: could not load grove.backup.sh from this checkout" >&2
     return 1
   }
 
@@ -35,7 +35,7 @@ grove_provision_5_27_backup_provision_verify() {
   pkg_can_sudo || fix="$fix, from the seat with sudo (ground); this seat holds none"
 
   ####################################################################
-  # 1. the four files match this checkout
+  # 1. the eight files match this checkout
   ####################################################################
   local src dst mode absent=0
   while IFS=$'\t' read -r src dst mode; do

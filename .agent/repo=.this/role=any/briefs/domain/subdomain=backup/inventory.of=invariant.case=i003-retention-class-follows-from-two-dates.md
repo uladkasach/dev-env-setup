@@ -8,7 +8,7 @@ a superseded snapshot's retention class follows from its own date and its succes
 - the successor is in a later week of the same month → as a week snapshot
 - the successor is in a later month → as a month snapshot
 
-the newest snapshot has no successor, and no class (i001).
+the newest snapshot has no successor, so no class is derived from two dates; its tag is `keep` (i001).
 
 ## .cases
 
@@ -19,6 +19,9 @@ the newest snapshot has no successor, and no class (i001).
 | boundary | the 31st's snapshot, the 1st's next: the 31st's is a month snapshot |
 | boundary | a week that spans two months: the month boundary wins, since a month snapshot is kept longest |
 | boundary | the class is derived twice, by two passes: both derive the same class |
+| boundary | a legacy snapshot (put before the first label, untagged): no class is derived; it is the migrate's alone, so a pass never rewrites it |
+| boundary | a snapshot tagged `migrate`: the pass never derives over it, since the migrate let it go once |
+| boundary | a snapshot whose tag disagrees with its derived class (a stray): the daily drift read corrects it by its dates |
 
 ## .why
 

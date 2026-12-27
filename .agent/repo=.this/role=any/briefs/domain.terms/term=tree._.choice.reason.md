@@ -23,8 +23,13 @@ that round also caught a live defect in THIS file's value: a proposed flag
 `term.synonyms.forbidden` for exactly the reason recorded there. the cluster caught it.
 
 ## .disputes
-none yet — but see `term=main._.choice.reason.md` for an OPEN dispute on the pair's flag
-values (`this` vs `tree`), which touches this term.
+see `term=main._.choice.reason.md` for an OPEN dispute on the pair's flag values (`this` vs `tree`), which touches this term.
+
+### dispute: worktree — raised 2026-12-15 — status: RESOLVED (canonical holds)
+- raised.by  = a clone, which named the freeze verbs `git.worktree.*` and wrote "worktree" through a vision
+- claim      = git's own command says worktree, so the word reads as precise
+- counter    = this repo speaks in trees: `git.tree.*`, `--from main|tree`, the crew's tree. a second word for one concept splits every search and every verb family
+- resolution = `worktree` is a forbidden synonym for our domain concept, in every name, verb, flag, and line of prose. it stays where it names git's own object: the `git worktree` command, the `_worktrees/` dir, and a worktree dir git dropped (an orphan). the base git object keeps `worktree`; the tree is our concept
 
 ## .evidence
 - built precedent: `git tree get|set|del|status` already exists (`git_alias_tree` in

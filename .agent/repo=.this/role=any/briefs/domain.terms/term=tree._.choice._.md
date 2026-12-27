@@ -7,6 +7,7 @@ term.synonyms.forbidden:
 - checkout
 - branch-dir
 - this          # retired 2026-07-29 as a `--from` value; see .reason
+- worktree      # for our domain concept, in every name, verb, flag, and line of prose we write. `worktree` stays where it names git's own object: the `git worktree` command, the `_worktrees/` dir, and a worktree dir git dropped (an orphan)
 
 ## .what
 a branch workspace on a grove: one git worktree plus its terminal/tmux session.

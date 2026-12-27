@@ -1,0 +1,6 @@
+🗄️ git.forest.backup.migrate --grove z --mode apply
+   ├─ keepers: 2 (each subject's newest, tagged keep)
+   ├─ snapshots to let go: 2 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   └─ ✋ ConstraintError: the apply follows a plan run today for z
+      └─ read what it would do first: rhx git.forest.backup.migrate --grove z --mode plan

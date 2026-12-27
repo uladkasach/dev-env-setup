@@ -6,14 +6,14 @@
 
 ## .census
 
-7 assumptions · 0 past review · 3 unconfirmed (a002, a006, a007 rest on prose alone)
+7 assumptions · 0 past review · 2 unconfirmed (a006, a007 rest on prose alone) · a002 confirmed on the real bucket, 2026-12-25
 
 ## .index
 
 | case | about | review by |
 |---|---|---|
 | a001-the-bucket-refuses-a-stray-key | ahbode/infrastructure, the bucket policy | 2027-03-01 |
-| a002-the-policy-admits-the-chain-shape | ahbode/infrastructure, the bucket policy | before release |
+| a002-the-policy-admits-the-chain-shape | ahbode/infrastructure, the bucket policy | 2027-03-01 |
 | a003-a-grove-may-copy-its-own-old-snapshots | ahbode/infrastructure, the per-grove grant | 2027-03-01 |
 | a004-the-purge-spares-an-unmoved-snapshot | ahbode/infrastructure, the purge | before the purge |
 | a005-the-newest-snapshot-stays-out-of-archive | ahbode/infrastructure, the lifecycle | 2027-03-01 |

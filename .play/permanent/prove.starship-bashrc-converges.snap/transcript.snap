@@ -19,11 +19,20 @@
 ## verify, a ~/.bashrc that lost the block (exit 1)
    • starship.toml found ✔ (parse UNCHECKED — no binary to ask)
      ⇒ provision.verify reports the binary; read its line above
-   ✋ ConstraintError: ~/.bashrc inits no starship, so a bash terminal draws a bare prompt
+   ✋ ~/.bashrc inits no starship
+      ⇒ a bash terminal draws a bare prompt: the upsert findserts the init block by its marker, and none is here
       fix: rhx grove.provision --what 2.6.starship --mode apply
 
 ## upsert, a seat with no ~/.bashrc (exit 0)
    • starship.toml upgraded from <checkout>/src
    • ~/.bashrc — starship init appended ✔ (the next bash reads it)
+
+## upsert, a ~/.bashrc that cannot be made (exit 1)
+   • starship.toml upgraded from <checkout>/src
+   💥 MalfunctionError: could not make <home>/.bashrc
+
+## upsert, a ~/.bashrc that cannot be appended to (exit 1)
+   • starship.toml upgraded from <checkout>/src
+   💥 MalfunctionError: could not append the starship init to <home>/.bashrc
 
 

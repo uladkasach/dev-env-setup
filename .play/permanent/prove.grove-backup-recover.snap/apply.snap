@@ -1,0 +1,4 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-20 --mode apply
+   ├─ recovered: 2026-11-20, sha256 equal
+   ├─ it lands untagged; the next pass classes it by its day, so it can expire again
+   └─ lay it now: rhx git.tree.backup.restore --from grove-1 --day 2026-11-20 --of <org/repo> --tree <dir>

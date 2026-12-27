@@ -5,12 +5,12 @@ zsh
 
 
 ## verify, a server born with bash (exit 1)
-   ✋ ConstraintError: 1 live tmux server opens a new pane in a shell other than zsh: duct=bash
+   ✋ 1 live tmux server opens a new pane in a shell other than zsh: duct=bash
       ⇒ each pane skips the login shell's rc, so it shows a bare prompt: no starship
       fix: rhx grove.provision --what 2.8.tmux --mode apply
 
 ## verify, two servers born with bash (exit 1)
-   ✋ ConstraintError: 2 live tmux servers open a new pane in a shell other than zsh: duct=bash spare=bash
+   ✋ 2 live tmux servers open a new pane in a shell other than zsh: duct=bash spare=bash
       ⇒ each pane skips the login shell's rc, so it shows a bare prompt: no starship
       fix: rhx grove.provision --what 2.8.tmux --mode apply
 
@@ -18,8 +18,8 @@ zsh
 
 
 ## verify, every server told (exit 0)
-   • a new pane in every live server execs the login shell (zsh) ✔
-   🌙 1 socket(s) did not answer, so no new pane of theirs was asked
+   • a new pane in each of the 2 servers that answered execs the login shell (zsh) ✔
+   🌙 1 socket did not answer, so no new pane of theirs was asked
 
 ## upsert tell, a wedged server (exit 1)
 refused: wedged
@@ -29,5 +29,51 @@ refused: wedged
 
 ## verify, a record that names no shell (exit 0)
 
+
+## verify, a login shell and no live server (exit 0)
+   🌙 no live tmux server answered (0 mute), so no new pane was asked: unproven, not passed
+
+## upsert verdict, every live server took the tell (exit 0)
+   • a new pane execs the login shell (zsh)
+   • conf sourced into 2 of 2 live tmux server(s)
+
+## upsert verdict, one of two servers refused (exit 0)
+   • a new pane in the 1 of 2 servers that took the tell execs the login shell (zsh)
+   • conf sourced into 1 of 2 live tmux server(s)
+   🌙 1 live server(s) would not load the conf: wedged2
+      ⇒ each keeps its PRIOR options — a REMOVED plugin's among them,
+        since an option outlives the line that asked for it
+      ⇒ a socket that outlived its server reads the same way here; the
+        bundle's verify is what tells the two apart
+      read why: tmux -L wedged2 source-file ~/.tmux.conf
+
+## upsert verdict, every live server refused (exit 0)
+   • conf sourced into 0 of 1 live tmux server(s)
+   🌙 1 live server(s) would not load the conf: wedged2
+      ⇒ each keeps its PRIOR options — a REMOVED plugin's among them,
+        since an option outlives the line that asked for it
+      ⇒ a socket that outlived its server reads the same way here; the
+        bundle's verify is what tells the two apart
+      read why: tmux -L wedged2 source-file ~/.tmux.conf
+
+## upsert verdict, no live server (exit 0)
+   • no tmux server up — the next one reads the conf fresh
+
+## upsert verdict, a server took the conf and refused the login shell (exit 0)
+   • a new pane in the 1 of 2 servers that took the tell execs the login shell (zsh)
+   • conf sourced into 2 of 2 live tmux server(s)
+   🌙 1 live server(s) loaded the conf and refused the login shell: shellless
+      ⇒ each opens a new pane in the shell it was born with
+      read why: tmux -L shellless set-option -g default-shell zsh
+
+## upsert verdict, the only server refused the login shell (exit 0)
+   • conf sourced into 1 of 1 live tmux server(s)
+   🌙 1 live server(s) loaded the conf and refused the login shell: shellless
+      ⇒ each opens a new pane in the shell it was born with
+      read why: tmux -L shellless set-option -g default-shell zsh
+
+## verify, every server told, three sockets without a server (exit 0)
+   • a new pane in each of the 2 servers that answered execs the login shell (zsh) ✔
+   🌙 3 sockets did not answer, so no new pane of theirs was asked
 
 

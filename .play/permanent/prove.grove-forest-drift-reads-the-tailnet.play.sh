@@ -120,10 +120,10 @@ claim "list · names the dead row with its del"  has "git grove del grove-dead"
 STUB_TS_JSON="$(peers_json grove-a grove-new grove-dead)"
 grove sync; snap "sync · the forest matches"
 claim "sync clean · rc 0"                        test "$RC" -eq 0
-claim "sync clean · says the forest matches"     has "the forest matches the tailnet ✔"
+claim "sync clean · says the forest matches"     has "the forest's tailnet-reached entries match the tailnet ✔"
 claim "sync clean · names no del, no register"   bash -c '[[ "$1" != *"git grove del"* && "$1" != *"would register"* ]]' _ "$OUT"
 grove list; snap "list · the forest matches"
-claim "list clean · says the forest matches"     has "the forest matches the tailnet ✔"
+claim "list clean · says the forest matches"     has "the forest's tailnet-reached entries match the tailnet ✔"
 STUB_TS_JSON="$(peers_json grove-a grove-new grove-other)"
 
 # the two skills a human runs: git.grove.list warns on STDOUT when the installed aliases
@@ -146,14 +146,52 @@ claim "git.grove.list · aliases differ · names the bundle"   has "--what 2.7.a
 STUB_TS_JSON='{"Peer":{"a":{"DNSName":"grove-a.tailnet.example.","Online":true,"CurAddr":"192.0.2.7:41641","Tags":["tag:grove","tag:hetzner"]},"b":{"DNSName":"laptop-1.tailnet.example.","Online":false,"LastSeen":"2026-01-02T03:04:05Z"}}}'
 skill network.tailnet.peers.get; snap "network.tailnet.peers.get · tags"
 claim "peers.get · rc 0"                       test "$RC" -eq 0
-claim "peers.get · a tagged peer shows its tags" has "grove-a  online ✔ · direct  · tag:grove,tag:hetzner"
+claim "peers.get · a tagged peer shows its tags" has "grove-a  online ✔ · direct · tag:grove,tag:hetzner"
 claim "peers.get · an untagged peer shows none" has "laptop-1  offline · last seen 2026-01-02T03:04"
 
-# a tailnet that holds NO grove peer is likely another tailnet: it judges no entry dead
+# a tailnet with NO grove peer is likely another tailnet: it judges no entry dead,
+#   and it compared none, so neither verb may read the forest as matched
 STUB_TS_JSON="$(peers_json laptop-1)"
 drift
-claim "no grove peer · reads, rc 0"              test "$RC" -eq 0
-claim "no grove peer · no entry is called gone"  lacks "gone"
+claim "no grove peer · drift says not compared, rc 4"  test "$RC" -eq 4
+claim "no grove peer · no entry is called gone"        lacks "gone"
+grove list; snap "list · no grove peer"
+claim "no grove peer · list rc 0"                      test "$RC" -eq 0
+claim "no grove peer · list says it did not check"     has "names no grove peer"
+claim "no grove peer · list never says matched"        lacks "match the tailnet"
+grove sync; snap "sync · no grove peer"
+claim "no grove peer · sync rc 0"                      test "$RC" -eq 0
+claim "no grove peer · sync says it did not check"     has "names no grove peer"
+claim "no grove peer · sync never says matched"        lacks "match the tailnet"
+
+# a reply jq cannot parse is no read: it refuses as no tailnet, and never as a clean forest
+STUB_TS_JSON='this is not json'
+drift
+claim "malformed reply · drift refuses, rc 2"          test "$RC" -eq 2
+grove list; snap "list · malformed reply"
+claim "malformed reply · list never says matched"      lacks "match the tailnet"
+grove sync; snap "sync · malformed reply"
+claim "malformed reply · sync refuses, rc 2"           test "$RC" -eq 2
+claim "malformed reply · sync never says matched"      lacks "match the tailnet"
+
+# a forest with a dead entry and no new peer: the list closes on a human's call, not a sync
+STUB_TS_JSON="$(peers_json grove-a grove-new)"
+grove list; snap "list · a dead entry only"
+claim "gone only · list names the dead entry"          has "git grove del grove-dead"
+claim "gone only · list closes on a human's call"      has "each ✗ above is a human's call"
+grove sync; snap "sync · plan, a dead entry only"
+claim "gone only · sync plan offers no apply, which would write none" lacks "to write"
+claim "gone only · sync plan closes on a human's call" has "is a human's call"
+
+# an entry whose name cannot be read fails the read, and no green stands over it
+printf 'not json' > "$reg/grove-torn.json"
+drift
+claim "unread entry · drift fails, rc 3"               test "$RC" -eq 3
+grove list; snap "list · an unread entry"
+claim "unread entry · list rc 1"                       test "$RC" -eq 1
+grove sync; snap "sync · an unread entry"
+claim "unread entry · sync rc 1"                       test "$RC" -eq 1
+rm -f "$reg/grove-torn.json"
 
 # the flag --ping: the round trip and its path, for a direct peer, a relayed peer, and one that never answers
 STUB_TS_JSON='{"Peer":{"a":{"DNSName":"grove-a.tailnet.example.","Online":true,"CurAddr":"192.0.2.7:41641"}}}'
@@ -167,7 +205,46 @@ skill network.tailnet.peers.get --ping; snap "network.tailnet.peers.get --ping �
 claim "peers.get --ping · a relayed path names its region" has "rtt 41ms via relay sfo"
 STUB_PING_OUT=""
 skill network.tailnet.peers.get --ping; snap "network.tailnet.peers.get --ping · no pong"
-claim "peers.get --ping · a peer that never answers says so" has "rtt no pong in 15s"
+claim "peers.get --ping · a peer that never answers says so" has "· no pong in 15s"
+
+# a peer with no DNSName: its empty name must not collapse under the tab split and shift the
+#   verdict into the name, and a dial never asks for it. the stub answers no pong, so a dial
+#   of the unnamed peer would show as `no pong in 15s` on its line
+STUB_TS_JSON='{"Peer":{"a":{"DNSName":"grove-a.tailnet.example.","Online":true,"CurAddr":"192.0.2.7:41641"},"b":{"Online":true,"CurAddr":"192.0.2.8:41641"}}}'
+rtt_flag='--pi'"ng"
+skill network.tailnet.peers.get "$rtt_flag"; snap "network.tailnet.peers.get · a peer with no name"
+claim "peers.get · an unnamed peer shows the placeholder"   has "(no name)  online ✔ · direct"
+claim "peers.get · an unnamed peer is not dialed"           lacks "(no name)  online ✔ · direct ·"
+claim "peers.get · a named peer is still measured"          has "grove-a  online ✔ · no pong in 15s"
+# the same tailnet, read by the drift: a peer with no name is no grove peer, and no fault of the read
+drift
+claim "unnamed peer · the drift still reads, rc 0"         test "$RC" -eq 0
+
+# a fresh box has no entry yet, and the drift is still read: the tailnet is where a grove is owed a name
+mv "$reg" "$home/reg.aside"
+STUB_TS_JSON="$(peers_json grove-a grove-new)"
+grove list; snap "list · an empty forest, the tailnet names peers"
+claim "empty forest · list rc 0"                       test "$RC" -eq 0
+claim "empty forest · list says none is registered"    has "no groves registered"
+claim "empty forest · list names each peer as new"     has "+ grove-new — a grove on the tailnet with no entry here"
+STUB_TS_JSON="$(peers_json laptop-1)"
+grove list; snap "list · an empty forest, the tailnet names no grove peer"
+claim "empty forest, no grove peer · list says it did not check" has "names no grove peer"
+STUB_TS_RC=1
+grove list; snap "list · an empty forest, no tailnet"
+claim "empty forest, no tailnet · list offers the set verb"  has "git grove set <name>"
+STUB_TS_RC=""
+mv "$home/reg.aside" "$reg"
+
+# a registry dir that cannot be read is a fault with its path, never "no groves registered" (root reads any dir: no arm)
+if [[ "$(id -u)" -ne 0 ]]; then
+  STUB_TS_JSON="$(peers_json grove-a grove-new)"
+  chmod 000 "$reg"
+  grove list; snap "list · a registry dir that cannot be read"
+  chmod 755 "$reg"
+  claim "unreadable registry · list rc 1"                      test "$RC" -eq 1
+  claim "unreadable registry · names the fault, not an empty forest" bash -c '[[ "$1" == *"could not be read"* && "$1" != *"no groves registered"* ]]' _ "$OUT"
+fi
 
 # no tailnet at all: the read refuses, and sync names the bundle that lays tailscale
 STUB_TS_RC=1

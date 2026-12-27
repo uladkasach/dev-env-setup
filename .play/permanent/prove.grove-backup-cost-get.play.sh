@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ######################################################################
-# .what = `rhx grove.backup.cost.get` names what each pass cost, and which dirs moved
+# .what = `rhx git.tree.backup.cost.get` names what each pass cost, and which dirs moved
 #
 # .why  a count read as health for weeks while each pass moved ~11 GB. the cost read is the
 #   audit a traveler runs to see bytes, not counts; a wrong read sends them to the wrong dir
@@ -16,7 +16,7 @@
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SKILL="$HERE/.agent/repo=.this/role=any/skills/grove.backup.cost.get.sh"
+SKILL="$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.cost.get.sh"
 
 fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
@@ -57,7 +57,7 @@ claim "no log · exits 0" test "$rc" -eq 0
 claim "no log · says none recorded" has "$fixture/none.out" "passes: 🌙 none recorded yet"
 read_cost "$fixture/why-none.out" --why; rc=$?
 claim "no log · --why has no moment to measure from, exits 2" test "$rc" -eq 2
-claim "no log · --why names the --since fix" has "$fixture/why-none.out" "rhx grove.backup.cost.get --why --since <iso time>"
+claim "no log · --why names the --since fix" has "$fixture/why-none.out" "rhx git.tree.backup.cost.get --why --since <iso time>"
 
 # three passes; the last heavy
 {
@@ -132,6 +132,14 @@ claim "--why · the chain dir is named, and marked as a chain" has "$fixture/why
 claim "--why · a dir with no changed file is absent" lacks "$fixture/why.out" "· docs"
 claim "--why · the walk ran at idle priority, and says so" has "$fixture/why.out" "walked at idle priority"
 
+# a moment past every file's change: the walk finds naught, and says so in its own branch
+future="$(date -u -d '+1 hour' +%FT%H:%MZ)"
+read_cost "$fixture/why-quiet.out" --why --since "$future"; rc=$?
+claim "--why quiet · exits 0" test "$rc" -eq 0
+claim "--why quiet · says naught moved" has "$fixture/why-quiet.out" "(naught moved)"
+claim "--why quiet · counts no subject moved" has "$fixture/why-quiet.out" "0 subjects moved"
+claim "--why quiet · the header names the moment it was asked from" has "$fixture/why-quiet.out" "git.tree.backup.cost.get --why --since $future"
+
 # with no --since, the last pass's start is the moment
 read_cost "$fixture/why-last.out" --why
 claim "--why · with no --since, it measures from the last pass's start" has "$fixture/why-last.out" "since: 2026-12-02T12:00Z"
@@ -139,9 +147,9 @@ claim "--why · with no --since, it measures from the last pass's start" has "$f
 # the work output a traveler meets first, snapped: the pass list, the last-1 list, and the
 #   by-dir walk. the run's stamp, its own seat name, and the walk's own time (0s or 1s, by the
 #   clock) are masked; every other byte is read
-mask() { sed -e "s/$stamp/<stamp>/g" -e "s/$ME/<seat>/g" -e "s#$fixture#<fixture>#g" -e 's/walked at idle priority in [0-9]*s/walked at idle priority in <secs>/' "$1"; }
+mask() { sed -e "s/$stamp/<stamp>/g" -e "s/$future/<future>/g" -e "s/$ME/<seat>/g" -e "s#$fixture#<fixture>#g" -e 's/walked at idle priority in [0-9]*s/walked at idle priority in <secs>/' "$1"; }
 transcript=""
-for name in off untagged bad-arg passes last1 why why-last none why-none nosizes quiet bad-last bad-since bad-why-since bad-last-high bad-last-word; do
+for name in off untagged bad-arg passes last1 why why-quiet why-last none why-none nosizes quiet bad-last bad-since bad-why-since bad-last-high bad-last-word; do
   transcript+="# $name"$'\n'"$(mask "$fixture/$name.out")"$'\n\n'
 done
 # shellcheck source=/dev/null

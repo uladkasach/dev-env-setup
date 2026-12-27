@@ -110,8 +110,17 @@ case "$VERB" in
       echo "   └─ lay it back first: rhx git.tree.aside get --tag $TAG" >&2
       exit 2
     }
+    # `git stash push -- <path>` takes tracked files only: a path git does not track (an untracked file,
+    # or a path that is absent) is the caller's to know, and refuses here, never as a malfunction
+    for p in "${PATHS[@]}"; do
+      git ls-files --error-unmatch -- "$p" >/dev/null 2>&1 && continue
+      if [[ -e "$p" ]]; then
+        refuse "'$p' is untracked, and this verb sets aside edits to tracked files only" "track it first (rhx git.stage.add $p), or move it by hand"
+      fi
+      refuse "'$p' names no file here that git tracks" "name a tracked path you changed: git status --short"
+    done
     # a path git sees no change in saves no entry: that is the caller's to know, never a fault
-    if [[ -z "$(git status --porcelain -- "${PATHS[@]}")" ]]; then
+    if [[ -z "$(git status --porcelain --untracked-files=no -- "${PATHS[@]}")" ]]; then
       echo "✋ ConstraintError: naught to set aside: no named path differs from HEAD" >&2
       echo "   └─ name a path you changed: git status --short" >&2
       exit 2

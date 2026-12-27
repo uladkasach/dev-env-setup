@@ -50,7 +50,7 @@ fi
 #   answer, so the probe read empty on a seat whose PATH was sound (measured on a hetzner grove)
 ishell() { timeout -k 2 20 setsid -w "$1" -ilc "$2" </dev/null 2>/dev/null | grep '^/' | tail -1; }
 bin="$(ishell zsh 'command -v starship')"
-[[ -n "$bin" ]] && held "starship on an interactive zsh PATH ($bin)" || miss "starship is absent from an interactive zsh PATH"
+[[ -n "$bin" ]] && held "starship on an interactive zsh PATH ($bin)" || miss "starship is absent from an interactive zsh PATH, or the probe timed out (it is bounded to 20s, and a timeout reads empty too)"
 bbin="$(ishell bash 'command -v starship')"
 if [[ -n "$bbin" ]]; then
   held "starship on an interactive bash PATH ($bbin)"
@@ -58,7 +58,7 @@ else
   # name the cause: bash -l reads the FIRST of these it finds, and only that one
   first="$(for f in ~/.bash_profile ~/.bash_login ~/.profile; do [[ -e "$f" ]] && { echo "$f"; break; }; done)"
   bpath="$(ishell bash 'echo "$PATH"')"
-  miss "starship is absent from an interactive bash PATH (login file: ${first:-none}; PATH: ${bpath:-no answer within 20s})"
+  miss "starship is absent from an interactive bash PATH, or the probe timed out (bounded to 20s; login file: ${first:-none}; PATH: ${bpath:-no answer within 20s})"
 fi
 
 # the hook, in each rc a shell reads

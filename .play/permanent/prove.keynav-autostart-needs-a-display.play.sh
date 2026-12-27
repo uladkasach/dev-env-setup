@@ -98,5 +98,5 @@ play_snap_verify dir="$HERE/.play/permanent/prove.keynav-autostart-needs-a-displ
   actual="${transcript//"$fixture"/<fixture>}" || failed=1
 
 echo
-if [[ "$failed" -ne 0 ]]; then echo "💥 prove.keynav-autostart-needs-a-display — a claim missed" >&2; exit 1; fi
+if [[ "$failed" -ne 0 ]]; then echo "💥 MalfunctionError: prove.keynav-autostart-needs-a-display — a claim missed" >&2; exit 1; fi
 echo "✨ prove.keynav-autostart-needs-a-display — every claim held"

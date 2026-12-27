@@ -5,15 +5,15 @@
 find what a grove backup pass costs, and which dirs make it cost that. two reads, cheap first.
 
 ```sh
-rhx grove.backup.cost.get                 # each recent pass: verdict · put · skipped · bytes · time
-rhx grove.backup.cost.get --why           # the dirs that moved since the last pass began
+rhx git.tree.backup.cost.get                 # each recent pass: verdict · put · skipped · bytes · time
+rhx git.tree.backup.cost.get --why           # the dirs that moved since the last pass began
 ```
 
 run both on the grove, from its checkout: `cd ~/git/more/dev-env-setup`.
 
 ## .why bytes, never counts
 
-a pass's verdict line names units, never bytes. `✓ · 170 put` read as health for weeks while
+a pass's unit counts carry no bytes (the status line now appends the bytes when it has them: read that figure, not the counts alone). `✓ · 170 put` read as health for weeks while
 each pass moved ~11 GB: a tree unit repacks WHOLE when any file under it moves, so a clone that
 appends one line to its transcript repacked its whole tree each pass.
 
@@ -21,7 +21,7 @@ appends one line to its transcript repacked its whole tree each pass.
 
 ## .read 1 — what each pass cost
 
-`rhx grove.backup.cost.get` reads the pass log the agent keeps (`passes.jsonl`, the last `GROVE_BACKUP_PASSES_KEPT`; `--help` prints the count). it
+`rhx git.tree.backup.cost.get` reads the pass log the agent keeps (`passes.jsonl`, the last `GROVE_BACKUP_PASSES_KEPT`; `--help` prints the count). it
 walks no tree, so it is safe at any hour.
 
 | the read shows | it means |
@@ -34,7 +34,7 @@ walks no tree, so it is safe at any hour.
 
 ## .read 2 — which dirs moved
 
-`rhx grove.backup.cost.get --why` walks each unit for the files changed since the last pass
+`rhx git.tree.backup.cost.get --why` walks each unit for the files changed since the last pass
 began, sums their bytes by top dir, and lists the heaviest 16. it runs at idle priority
 (`nice 19`, `ionice -c3`) and skips `node_modules` and `.git`, so it never slows a clone.
 

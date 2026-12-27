@@ -5,7 +5,7 @@
 # the restore onto a fresh seat
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  └─ + laid at <fixture>/fresh/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD feat

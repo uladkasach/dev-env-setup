@@ -3,27 +3,27 @@
 rc=2
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.feat-x
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.feat-x
    ├─ org=acme/repo=widget/tree=widget.feat-x · <date> · STANDARD
    │  └─ ✋ ConstraintError: <fixture>/fresh/<seat>/git/acme/_worktrees/widget.feat-x is present; a restore never lays over it
-   │     └─ lay it aside instead: rhx grove.backup.restore --from grove-1 --of acme/widget --tree widget.feat-x --into <dir>
+   │     └─ lay it aside instead: rhx git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.feat-x --into <dir>
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## absent grove · never an empty success
 rc=2
 ✋ ConstraintError: no backups under grove=grove-9
-   └─ list the groves the bucket has: rhx grove.backup.get --list
+   └─ list the groves the bucket has: rhx git.tree.backup.get --list
 
 ## help
 rc=0
-grove.backup.restore — restore a dead grove's work onto this box
+git.tree.backup.restore — restore a dead grove's work onto this box
 
 usage:
-  rhx grove.backup.restore --from <grove> --of <org/repo> --tree <dir> [--into <dir>]
-  rhx grove.backup.restore --from <grove> --home <.claude|.rhachet>   [--into <dir>]
-  rhx grove.backup.restore --from <grove> --orphan <org>/<dir>        [--into <dir>]
-  rhx grove.backup.restore --from <grove> --of <org/repo> --setaside <name> [--into <dir>]
-  rhx grove.backup.restore --from <grove> --all
+  rhx git.tree.backup.restore --from <grove> --of <org/repo> --tree <dir> [--into <dir>]
+  rhx git.tree.backup.restore --from <grove> --home <.claude|.rhachet>   [--into <dir>]
+  rhx git.tree.backup.restore --from <grove> --orphan <org>/<dir>        [--into <dir>]
+  rhx git.tree.backup.restore --from <grove> --of <org/repo> --setaside <name> [--into <dir>]
+  rhx git.tree.backup.restore --from <grove> --all
 
 options:
   --from <grove>     the grove whose backup to read (required)
@@ -33,31 +33,32 @@ options:
   --home <dir>       one home dir
   --all              every subject of this seat; a tree already here is kept
   --into <dir>       lay the subject at <dir> as a clone of its own, rather than in ~/git
+  --day <YYYY-MM-DD> lay that day's snapshot of ONE subject in place of its newest (a files subject; not with --all)
 
 it never overwrites: a present clone grafts, a home dir keeps each present file.
-see what a grove left first:  rhx grove.backup.get --from <grove> --list
+see what a grove left first:  rhx git.tree.backup.get --from <grove> --list
 on a grove, run it as the seat that owns the work, from this repo's checkout:
-  cd ~/git/more/dev-env-setup && rhx grove.backup.restore --from <grove> --all
+  cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from <grove> --all
 
 ## no --from
 rc=2
 ✋ ConstraintError: --from <grove> is required
-   └─ see what each grove left: rhx grove.backup.get --list
+   └─ see what each grove left: rhx git.tree.backup.get --list
 
 ## a --from that is no grove slug
 rc=2
 ✋ ConstraintError: 'grove 1' is not a grove slug
-   └─ list the groves: rhx grove.backup.get --list
+   └─ list the groves: rhx git.tree.backup.get --list
 
 ## no unit named
 rc=2
 ✋ ConstraintError: name exactly one of: --all · --of <org/repo> --tree <dir> · --of <org/repo> --setaside <name> · --orphan <org>/<dir> · --home <dir>
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
 ## two units named
 rc=2
 ✋ ConstraintError: name exactly one of: --all · --of <org/repo> --tree <dir> · --of <org/repo> --setaside <name> · --orphan <org>/<dir> · --home <dir>
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
 ## --of with no org/repo pair
 rc=2
@@ -77,7 +78,7 @@ rc=2
 ## an unknown argument
 rc=2
 ✋ ConstraintError: unknown argument '--bogus'
-   └─ see: rhx grove.backup.restore --help
+   └─ see: rhx git.tree.backup.restore --help
 
 ## --orphan with no org/dir pair
 rc=2
@@ -88,7 +89,7 @@ rc=2
 rc=2
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget --into <fixture>/aside/solo
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget --into <fixture>/aside/solo
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  └─ ✋ ConstraintError: <fixture>/aside/solo is present; --into lays a subject only where naught is
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
@@ -98,11 +99,26 @@ rc=2
 ✋ ConstraintError: cannot reach the backup bucket · access denied: s3:ListBucket
    └─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
 
+## the bucket list gives no answer
+rc=1
+💥 MalfunctionError: cannot reach the backup bucket · the list failed
+   └─ the endpoint timed out
+
+## a path where a clone belongs is no clone
+rc=2
+🐢 lets carry grove-1's work home...
+
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
+   ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
+   │  └─ ✋ ConstraintError: <fixture>/noclone/<seat>/git/acme/widget is present and is no clone; it is left as it stands
+   │     └─ lay the subject aside instead: --into <dir>
+   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
+
 ## one unit's object denied
 rc=2
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/denied
+🗄️ git.tree.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/denied
    ├─ org=acme/orphan=widget.dropped · <date> · STANDARD
    │  └─ ✋ ConstraintError: access denied: s3:GetObject
    │     └─ fix: the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
@@ -112,12 +128,12 @@ rc=2
 rc=2
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/locked
+🗄️ git.tree.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/locked
    ├─ org=acme/orphan=widget.dropped · <date> · DEEP_ARCHIVE
    │  └─ ✋ ConstraintError: sits in DEEP_ARCHIVE, past this box's 90-day reach
    │     ├─ why: the grant locks a grove out of an archived object; the admin tier alone thaws it
    │     └─ fix: at the admin tier, thaw it; then this same command lays it, once it reads
-   │        └─ aws s3api restore-object --bucket fixture-bucket --key 'grove=grove-1/bound=inside/user=<seat>/org=acme/orphan=widget.dropped/date=<date>.tar.gz' --restore-request '{"Days":7,"GlacierJobParameters":{"Tier":"Standard"}}'
+   │        └─ rhx git.grove.backup.thaw --grove grove-1 --key 'grove=grove-1/bound=inside/user=<seat>/org=acme/orphan=widget.dropped/date=<date>.tar.gz'
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## no bucket declared
@@ -157,7 +173,7 @@ rc=2
 rc=2
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget --into <fixture>/aside/nofit
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget --into <fixture>/aside/nofit
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  └─ ✋ ConstraintError: no room to lay this subject: <n> MiB free; this needs <n> MiB and keeps <n> MiB free
    │     └─ free space on the disk that holds <fixture>/fresh/<seat>, then rerun the same command

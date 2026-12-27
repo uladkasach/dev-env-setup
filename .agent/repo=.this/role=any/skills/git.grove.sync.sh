@@ -22,7 +22,8 @@ fi
 
 # 🛑 the installed copy runs, never this checkout's: say so when they differ
 #   ⚠️ on STDOUT: rhx relays a skill's stderr only on a non-zero exit
-_aliases_src="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)/src/grove.provision/2.shell/2.7.aliases/bash_aliases.sh"
+#   the root is four dirs above this skill, never `git rev-parse`: a grove's checkout is pushed with no .git
+_aliases_src="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." 2>/dev/null && pwd -P)/src/grove.provision/2.shell/2.7.aliases/bash_aliases.sh"
 if [[ -f "$_aliases_src" ]] && ! cmp -s "$_aliases_src" ~/.bash_aliases; then
   echo "⚠️ ~/.bash_aliases differs from this checkout, so an older git grove runs here"
   echo "   └─ fix: rhx grove.provision --what 2.7.aliases --mode apply"

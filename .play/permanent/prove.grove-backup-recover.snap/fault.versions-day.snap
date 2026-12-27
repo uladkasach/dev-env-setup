@@ -1,0 +1,2 @@
+💥 MalfunctionError: could not read the versions of grove=grove-1/bound=inside/user=<seat>/org=acme/repo=widget/tree=widget/date=2026-11-20.tar.gz
+   └─ the endpoint timed out

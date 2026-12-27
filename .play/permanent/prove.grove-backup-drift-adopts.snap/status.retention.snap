@@ -1,0 +1,41 @@
+## no decline · rules on
+{
+  "last_ok": "x",
+  "result": "ok",
+  "retention": {
+    "adopted": 1,
+    "corrected": 2,
+    "declined_since": null,
+    "labeled": 3,
+    "retired": 4,
+    "rules_on": true
+  }
+}
+
+## declined since a day · rules off
+{
+  "last_ok": "x",
+  "result": "ok",
+  "retention": {
+    "adopted": 1,
+    "corrected": 2,
+    "declined_since": "2026-12-03",
+    "labeled": 3,
+    "retired": 4,
+    "rules_on": false
+  }
+}
+
+## rules never read
+{
+  "last_ok": "x",
+  "result": "ok",
+  "retention": {
+    "adopted": 1,
+    "corrected": 2,
+    "declined_since": null,
+    "labeled": 3,
+    "retired": 4,
+    "rules_on": null
+  }
+}

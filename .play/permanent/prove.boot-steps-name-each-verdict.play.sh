@@ -228,6 +228,18 @@ check "duct · refused → relays the refusal" has "$out" "is absent — there i
 check "duct · refused → names the reboot, then the keys, then resumes PAST the seat" \
   bash -c '[[ "$1" == *"duct.reboot --on '"'"'duct://grove-demo/main/mechanic'"'"'"*"keys.set grove-demo --mode apply --org ahbode"*"--from 4 --trust keep"* && "$1" != *"--from 3"* ]]' _ "$out"
 check "duct · refused → rc 3" test "$rc" -eq 3
+# a --what boot places no keys and has no step past the camper: its halt names neither
+#   a keys line nor a `--from 4` the skill itself refuses
+out="$(WHAT=2.8.tmux BOOT_TRUST_HELD=1 run_step '' apply seat_reborn_camper 2>&1)"; rc=$?
+record "seat converged, camper, the duct refuses its reboot, under --what" "$out" "$rc"
+check "duct · refused under --what → names no keys line and no --from 4" \
+  bash -c '[[ "$1" != *"keys.set"* && "$1" != *"--from 4"* && "$1" == *"duct.reboot --on"* ]]' _ "$out"
+check "duct · refused under --what → says no resume is owed, rc 3" \
+  bash -c '[[ "$1" == *"runs no step past the camper"* && "$2" -eq 3 ]]' _ "$out" "$rc"
+out="$(WHAT=2.8.tmux BOOT_TRUST_HELD=1 run_step '' apply seat_silent_camper 2>&1)"; rc=$?
+record "seat halt, camper, ten empty probes, under --what" "$out" "$rc"
+check "seat · silent camper under --what → names no keys line and no --from 4" \
+  bash -c '[[ "$1" != *"keys.set"* && "$1" != *"--from 4"* && "$1" == *"runs no step past the camper"* ]]' _ "$out"
 rm -f "$fixture/state/reboot-fail"
 # the call site: drive_seat reborns the duct on the converged branch, and only there
 boot_src="$(cat "$SKILLS/git.grove.provision.boot.sh")"

@@ -1,0 +1,3 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-20 --mode apply
+   └─ ✋ ConstraintError: this grant may not copy the version back
+      └─ ask ahbode/infrastructure to grant s3:GetObjectVersion on this grove's bound

@@ -12,6 +12,8 @@
 #   2. a multi-segment grove slug — passes
 #   3. an instance id             — flagged as machine
 #   4. the bite                   — a scanner copy with the instance pattern cut misses case 3
+#   5. a slug as an exid value    — flagged as exid (the carve-out's trigger)
+#   6. a slug beside an ip        — the ip is flagged (the carve-out's cover)
 #
 # .what it does to the box
 #   - every write lands under one `mktemp -d`, removed on exit. no network
@@ -88,11 +90,29 @@ repo_with "# measured on $INST, camper seat"
 out="$(scan_with "$FIX/scan.cut.sh")"; rc=$?
 claim "4. without the instance pattern, the id passes clean (exit 0)" [ "$rc" -eq 0 ]
 
-# the renders a human reads: the clean verdict (one and multi-segment slug) and the machine hit
+# case 5 — the carve-out's trigger: a slug as the value of an exid tag finds a real instance
+repo_with "git grove set grove-1 --exid $ONE --env prod"
+out="$(scan_with "$SKILL")"; rc=$?
+claim "5a. a slug as an exid value fails the scan (exit 1)" [ "$rc" -eq 1 ]
+claim "5b. it is named as an exid hit" has "$out" "exid  $ONE"
+repo_with "exid: $TWO"
+out="$(scan_with "$SKILL")"; rc=$?
+claim "5c. a slug as a yaml exid value fails the scan too" [ "$rc" -eq 1 ]
+
+# case 6 — the carve-out's cover: a slug beside an address still hits as the address
+# (the address is built at run time, so no tracked line carries an ip for the scanner to hit)
+ADDR="198.18.$(printf '%s.%s' 7 9)"
+repo_with "# $ONE answers at $ADDR"
+out="$(scan_with "$SKILL")"; rc=$?
+claim "6a. a slug beside an ip fails the scan (exit 1)" [ "$rc" -eq 1 ]
+claim "6b. the ip is the hit, and the slug is not" bash -c '[[ "$1" == *"ipv4  $2"* && "$1" != *"$3  ("* ]]' _ "$out" "$ADDR" "$ONE"
+
+# the renders a human reads: the clean verdict (one and multi-segment slug), the machine hit, and the exid hit
 repo_with "# measured on $ONE, camper seat"; out1="$(scan_with "$SKILL")"
 repo_with "# measured on $TWO, camper seat"; out2="$(scan_with "$SKILL")"
 repo_with "# measured on $INST, camper seat"; out3="$(scan_with "$SKILL")"
-transcript="# one-segment slug"$'\n'"$out1"$'\n\n'"# multi-segment slug"$'\n'"$out2"$'\n\n'"# instance id"$'\n'"$out3"$'\n'
+repo_with "git grove set grove-1 --exid $ONE --env prod"; out4="$(scan_with "$SKILL")"
+transcript="# one-segment slug"$'\n'"$out1"$'\n\n'"# multi-segment slug"$'\n'"$out2"$'\n\n'"# instance id"$'\n'"$out3"$'\n\n'"# a slug as an exid value"$'\n'"$out4"$'\n'
 # shellcheck source=/dev/null
 source "$ROOT/.play/permanent/play.snap.operations.sh"
 play_snap_verify dir="$ROOT/.play/permanent/prove.dox-diff-passes-grove-slugs.snap" name=transcript actual="$(printf '%s' "${transcript//"$FIX"/<fixture>}" | sed "s/$INST/i-<instance>/g")" \

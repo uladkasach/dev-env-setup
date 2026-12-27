@@ -15,4 +15,5 @@
 | F11 | the intent-coverage lane grades other routes and later stones; disputed here | clean | open; the wisher rules on b2, b3 | 80% |
 | F12 | nitpicks left as they are, each with its reason in the lane taken | clean | open; the wisher rules | 75% |
 | F13 | the second counter of failed subjects, the five lane parses, and the experience demos' pre-ship words stay as they are in this round | dirty for the parse, clean for the rest | open; the wisher rules | 70% |
-| F14 | a seat that cannot list its old address ends the pass ✗, named, with no put | clean | open; the wisher rules | 65% || F15 | the 5.3 lanes read the whole branch: repair what a clone can close; dispute what only a human or infra can, each with its owner | clean | open; the wisher rules | 75% |
+| F14 | a seat that cannot list its old address ends the pass ✗, named, with no put | clean | open; the wisher rules | 65% |
+| F15 | the 5.3 lanes read the whole branch: repair what a clone can close; dispute what only a human or infra can, each with its owner | clean | open; the wisher rules | 75% |

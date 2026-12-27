@@ -95,11 +95,6 @@ rc=0
 
 ## --all --family · no play matches → refused
 rc=2
-🎭 play.run --all --family prove.zz --within 30
-   ├─ logs: .log/role=mechanic/skill=play.run/what=all/<stamp>
-   └─ verdicts
-      └─ 0 passed · 0 declined · 0 failed
-
 ✋ ConstraintError: no tracked play starts with 'prove.zz'
    └─ read what exists: rhx play.run --list
 

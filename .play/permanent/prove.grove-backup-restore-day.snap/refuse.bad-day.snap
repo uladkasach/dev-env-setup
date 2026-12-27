@@ -1,0 +1,2 @@
+✋ ConstraintError: --day takes a day as YYYY-MM-DD
+   └─ e.g.: --day 2026-12-10; see the days a subject has: rhx git.tree.backup.get --from grove-1 --list

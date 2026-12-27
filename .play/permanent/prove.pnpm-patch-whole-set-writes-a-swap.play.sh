@@ -50,12 +50,55 @@ claim "plan · writes no patch" test ! -e "$repo/patches/widget@1.0.0.patch"
 
 run "$fixture/apply.out" --package widget@1.0.0 --edit "$edit" --path dist/a.sh --mode apply; rc=$?
 claim "apply · exits 0" test "$rc" -eq 0
-claim "apply · names the next step" has "$fixture/apply.out" "written; next: pnpm install"
+claim "apply · names the next step: register, then install" has "$fixture/apply.out" "next: register it as above, then pnpm install"
 patch="$repo/patches/widget@1.0.0.patch"
 claim "apply · the patch deletes the pristine file" has "$patch" "-echo old"
 claim "apply · the patch creates the edited file" has "$patch" "+echo new"
 claim "apply · the patch names the package-relative path" has "$patch" "diff --git a/dist/a.sh b/dist/a.sh"
 claim "apply · the patch carries no index line" bash -c "! grep -q '^index ' '$patch'"
+
+claim "apply · an unregistered package is named loud, not left to a pnpm install that applies naught" \
+  has "$fixture/apply.out" "registered: NO — pnpm applies a patch only when package.json names it"
+claim "apply · it names the entry to add" has "$fixture/apply.out" "add \"widget@1.0.0\": \"patches/widget@1.0.0.patch\" under pnpm.patchedDependencies"
+
+# once package.json registers the patch, the same apply says pnpm applies it
+printf '{"pnpm":{"patchedDependencies":{"widget@1.0.0":"patches/widget@1.0.0.patch"}}}\n' >"$repo/package.json"
+run "$fixture/registered.out" --package widget@1.0.0 --edit "$edit" --path dist/a.sh --mode apply; rc=$?
+claim "registered · exits 0, and says pnpm applies it" bash -c "[[ $rc -eq 0 ]] && grep -qF 'registered: yes, pnpm applies it on install' '$fixture/registered.out'"
+rm -f "$repo/package.json"
+
+cp "$patch" "$fixture/a.patch"
+
+# the workspace file registers only under its patchedDependencies key: a mention of the package elsewhere is no entry
+printf 'catalog:\n  widget@1.0.0: ^1.0.0\n# widget@1.0.0: patches/widget@1.0.0.patch\n' >"$repo/pnpm-workspace.yaml"
+run "$fixture/wsmention.out" --package widget@1.0.0 --edit "$edit" --path dist/a.sh; rc=$?
+claim "workspace mention elsewhere · exits 0, and reads registered NO" bash -c "[[ $rc -eq 0 ]] && grep -qF 'registered: NO' '$fixture/wsmention.out'"
+printf 'patchedDependencies:\n  "widget@1.0.0": patches/widget@1.0.0.patch\ncatalog:\n  other@1.0.0: x\n' >"$repo/pnpm-workspace.yaml"
+run "$fixture/wskey.out" --package widget@1.0.0 --edit "$edit" --path dist/a.sh; rc=$?
+claim "workspace patchedDependencies key · reads registered yes" bash -c "[[ $rc -eq 0 ]] && grep -qF 'registered: yes, pnpm applies it on install' '$fixture/wskey.out'"
+printf 'catalog:\n  widget@1.0.0: patches/widget@1.0.0.patch\npatchedDependencies:\n  other@1.0.0: patches/other.patch\n' >"$repo/pnpm-workspace.yaml"
+run "$fixture/wsother.out" --package widget@1.0.0 --edit "$edit" --path dist/a.sh; rc=$?
+claim "workspace entry under another key · reads registered NO" bash -c "[[ $rc -eq 0 ]] && grep -qF 'registered: NO' '$fixture/wsother.out'"
+rm -f "$repo/pnpm-workspace.yaml"
+
+# a body line that reads like a header is content: it copies through, and the file path is never put over it
+printf 'keep\n-- a/old-note\n' >"$pristine/dist/c.sh"
+printf 'keep\n++ b/new-note\n' >"$edit/dist/c.sh"
+run "$fixture/body.out" --package widget@1.0.0 --edit "$edit" --path dist/c.sh --mode apply; rc=$?
+claim "body lines · exits 0" test "$rc" -eq 0
+claim "body lines · a removed line that reads like a header is copied whole" has "$patch" "--- a/old-note"
+claim "body lines · an added line that reads like a header is copied whole" has "$patch" "+++ b/new-note"
+claim "body lines · the file path lands on the two header lines alone" test "$(grep -cE '^(--- a|\+\+\+ b)/dist/c\.sh$' "$patch")" -eq 2
+cp "$patch" "$fixture/body.patch"
+cp "$fixture/a.patch" "$patch"
+
+# a scoped package: pnpm spells its dir `@scope+name`, and its patch file `@scope__name`
+scoped="$repo/node_modules/.pnpm/@acme+gadget@2.0.0_x/node_modules/@acme/gadget"
+mkdir -p "$scoped/dist" "$edit/dist"
+printf 'echo old\n' >"$scoped/dist/a.sh"
+run "$fixture/scoped.out" --package @acme/gadget@2.0.0 --edit "$edit" --path dist/a.sh --mode apply; rc=$?
+claim "scoped · finds its pristine dir and exits 0" test "$rc" -eq 0
+claim "scoped · writes the patch under the pnpm-style file name" test -f "$repo/patches/@acme__gadget@2.0.0.patch"
 
 run "$fixture/same.out" --package widget@1.0.0 --edit "$edit" --path dist/b.sh; rc=$?
 claim "an unchanged file · exits 2" test "$rc" -eq 2
@@ -75,10 +118,11 @@ claim "no --path · names the fix" has "$fixture/nopath.out" "name at least one 
 
 # every stdout a human reads, snapped; the patch body rides in after the apply
 transcript=""
-for name in plan apply same absent nopkg nopath; do
+for name in plan apply registered wsmention wskey wsother body scoped same absent nopkg nopath; do
   transcript+="# $name"$'\n'"$(cat "$fixture/$name.out")"$'\n\n'
 done
 transcript+="# patch"$'\n'"$(cat "$patch")"$'\n'
+transcript+=$'\n'"# patch of body lines"$'\n'"$(cat "$fixture/body.patch")"$'\n'
 # the temp dir differs per run: mask it
 transcript="${transcript//"$fixture"/<fixture>}"
 # shellcheck source=/dev/null

@@ -1,0 +1,4 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-23 --mode apply
+   └─ ✋ ConstraintError: no snapshot to recover at this key: never put, or past its 3-day window
+      ├─ list the days still recoverable: rhx git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget
+      └─ the newest snapshot still restores: rhx git.tree.backup.restore --from grove-1 --of <org/repo> --tree <dir>

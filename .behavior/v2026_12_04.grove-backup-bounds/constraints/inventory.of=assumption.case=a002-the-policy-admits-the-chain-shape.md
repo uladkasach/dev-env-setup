@@ -16,7 +16,7 @@ the pattern is infra's. the handoff names the dated subject shape alone; the cha
 
 | evidence | strength | source |
 |---|---|---|
-| none yet | belief | fulcrum F1; the ask goes to infra with this entry |
+| the hetzner grove's timed passes put `bound=inside/…/chain=<ts>/seg=<nnnn>.tar.gz` keys, and the bucket lists them | a test against the real dependency | 2026-12-24, `read.backup-bucket-usage` on that grove |
 
 ## .blast radius
 
@@ -35,4 +35,4 @@ every chain put refused: each conversation dir (`~/.claude`, `.agent/.actors`) g
 
 ## .review by
 
-before release: the release is blocked until infra confirms the shape
+2027-03-01

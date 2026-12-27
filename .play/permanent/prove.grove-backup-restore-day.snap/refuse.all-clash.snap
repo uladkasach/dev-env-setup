@@ -1,0 +1,2 @@
+✋ ConstraintError: --day names one subject's snapshot; it does not combine with --all
+   └─ name one subject in place of --all

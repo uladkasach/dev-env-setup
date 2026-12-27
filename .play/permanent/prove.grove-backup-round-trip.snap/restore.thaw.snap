@@ -2,7 +2,7 @@
 rc=0
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/thaw
+🗄️ git.tree.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/thaw
    ├─ org=acme/orphan=widget.dropped · <date> · DEEP_ARCHIVE
    │  └─ 🌙 sits in DEEP_ARCHIVE
    │     ├─ thaw requested
@@ -14,7 +14,7 @@ rc=0
 rc=0
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/thaw
+🗄️ git.tree.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/thaw
    ├─ org=acme/orphan=widget.dropped · <date> · DEEP_ARCHIVE
    │  └─ 🌙 sits in DEEP_ARCHIVE; its thaw is in progress
    │     ├─ asked <age> ago; eta 12–48h from the ask
@@ -25,7 +25,7 @@ rc=0
 rc=0
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/thaw
+🗄️ git.tree.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/thaw
    ├─ org=acme/orphan=widget.dropped · <date> · DEEP_ARCHIVE
    │  ├─ into <fixture>/aside/thaw
    │  ├─ + .agent/… (1 file)

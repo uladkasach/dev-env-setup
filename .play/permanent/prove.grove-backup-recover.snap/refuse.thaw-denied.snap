@@ -1,0 +1,3 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-24 --mode apply
+   └─ ✋ ConstraintError: this grant may not thaw an archived version
+      └─ the admin tier thaws it: rhx git.grove.backup.thaw --grove grove-1 --key grove=grove-1/bound=inside/user=<seat>/org=acme/repo=widget/tree=widget/date=2026-11-24.tar.gz --version-id v1

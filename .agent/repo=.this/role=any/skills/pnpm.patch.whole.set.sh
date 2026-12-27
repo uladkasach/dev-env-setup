@@ -21,7 +21,9 @@
 # guarantee:
 #   - reads the pristine file from node_modules/.pnpm/<name@version>_* (never a
 #     _patch_hash= dir); refuses if zero or two pristine dirs match
-#   - writes patches/<name@version>.patch, upserted whole; plan by default
+#   - writes patches/<name@version>.patch (a scoped name's `/` reads `__`), upserted whole; plan by default
+#   - reads whether pnpm.patchedDependencies names the package, and says so loud when it does not:
+#     pnpm applies a registered patch only, so an unregistered file written applies naught
 #   - refuses a --path that is absent from either side, or identical on both
 #   - never runs pnpm; the human's next step is `pnpm install`
 ######################################################################
@@ -68,10 +70,14 @@ done
 [[ "${#PATHS[@]}" -gt 0 ]] || fail "name at least one --path" "see: rhx pnpm.patch.whole.set --help"
 [[ "$MODE" == "plan" || "$MODE" == "apply" ]] || fail "--mode must be plan or apply, got '$MODE'" "drop --mode for a plan"
 
-# find the one pristine dir; a _patch_hash= dir holds a prior patch, never the source
+# find the one pristine dir; a _patch_hash= dir carries a prior patch, never the source
+# pnpm spells a scoped name `@scope+name@version` in node_modules/.pnpm, so its dir key swaps `/` for `+`;
+# its patch file swaps `/` for `__` (what `pnpm patch-commit` writes)
 NAME="${PKG%@*}"
+DIR_KEY="${PKG//\//+}"
+PATCH_REL="patches/${PKG//\//__}.patch"
 PRISTINE=()
-for d in "$ROOT"/node_modules/.pnpm/"$PKG"_* "$ROOT"/node_modules/.pnpm/"$PKG"; do
+for d in "$ROOT"/node_modules/.pnpm/"$DIR_KEY"_* "$ROOT"/node_modules/.pnpm/"$DIR_KEY"; do
   [[ -d "$d/node_modules/$NAME" && "$d" != *_patch_hash=* ]] && PRISTINE+=("$d/node_modules/$NAME")
 done
 [[ "${#PRISTINE[@]}" -eq 1 ]] || fail "found ${#PRISTINE[@]} pristine dirs for $PKG under node_modules/.pnpm" "run \`pnpm install\` so exactly one unpatched copy sits there"
@@ -86,13 +92,18 @@ diff_section() {
   local from="$1" to="$2" rel="$3" out="$4" line drc=0
   # git diff --no-index answers 0 (same) or 1 (differs); any other answer is a fault, never an empty patch
   git diff --no-index --output="$out.raw" -- "$from" "$to" || drc=$?
-  (( drc <= 1 )) || fail "git diff failed (rc $drc) for '$rel', so no patch section was cut" "check that $WORK is writable and has room, then rerun"
+  (( drc <= 1 )) || { echo "💥 MalfunctionError: git diff failed (rc $drc) for '$rel', so no patch section was cut" >&2; echo "   └─ check that $WORK is writable and has room, then rerun" >&2; exit 1; }
+  # only the lines before a file's first `@@` are header lines; a body line that reads `--- a/…` or `+++ b/…`
+  #   is content, and copies through as it stands. a new file section (`diff --git`) opens its header again
+  local in_header=1
   while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$in_header" -eq 0 ]]; then printf '%s\n' "$line"; continue; fi
     case "$line" in
       "diff --git "*) printf 'diff --git a/%s b/%s\n' "$rel" "$rel" ;;
       "index "*) ;;
       "--- a/"*) printf -- '--- a/%s\n' "$rel" ;;
       "+++ b/"*) printf '+++ b/%s\n' "$rel" ;;
+      "@@ "*) in_header=0; printf '%s\n' "$line" ;;
       *) printf '%s\n' "$line" ;;
     esac
   done <"$out.raw" >"$out"
@@ -108,14 +119,40 @@ for rel in "${PATHS[@]}"; do
   i=$((i + 1))
 done
 
-OUT="$ROOT/patches/$PKG.patch"
+OUT="$ROOT/$PATCH_REL"
 for ((j = 0; j < i; j++)); do cat "$WORK/$j.del" "$WORK/$j.new"; done >"$WORK/patch"
+
+# pnpm applies a patch only when the package is REGISTERED: `pnpm.patchedDependencies` in package.json
+#   (or `patchedDependencies` in pnpm-workspace.yaml) names it. a written file alone applies naught
+registered=0
+if [[ -f "$ROOT/package.json" ]] && jq -e --arg k "$PKG" --arg v "$PATCH_REL" '.pnpm.patchedDependencies[$k] == $v' "$ROOT/package.json" >/dev/null 2>&1; then
+  registered=1
+elif [[ -f "$ROOT/pnpm-workspace.yaml" ]] && awk -v k="$PKG" -v v="$PATCH_REL" '
+    # the entry `<pkg>: <patch>` (either side may be quoted) under the top-level `patchedDependencies:` key alone
+    function unq(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); gsub(/^["\047]|["\047]$/, "", s); return s }
+    /^patchedDependencies:[ \t]*$/ { inblock = 1; next }
+    /^[^ \t#]/ { inblock = 0 }
+    inblock && /^[ \t]+[^ \t#]/ {
+      line = $0; sub(/^[ \t]+/, "", line)
+      # the key ends at the last colon followed by a space: a quoted key carries no such colon
+      pos = match(line, /:[ \t]+[^ \t]/)
+      if (pos > 0 && unq(substr(line, 1, pos - 1)) == k && unq(substr(line, pos + 1)) == v) found = 1
+    }
+    END { exit !found }' "$ROOT/pnpm-workspace.yaml"; then
+  registered=1
+fi
 
 echo "🐢 righteous"
 echo ""
 echo "🐚 pnpm.patch.whole.set --package $PKG --mode $MODE"
 echo "   ├─ pristine: ${SRC#"$ROOT"/}"
-echo "   ├─ patch: patches/$PKG.patch ($(wc -l <"$WORK/patch") lines)"
+echo "   ├─ patch: $PATCH_REL ($(wc -l <"$WORK/patch") lines)"
+if [[ "$registered" -eq 1 ]]; then
+  echo "   ├─ registered: yes, pnpm applies it on install"
+else
+  echo "   ├─ registered: NO — pnpm applies a patch only when package.json names it"
+  echo "   │  └─ add \"$PKG\": \"$PATCH_REL\" under pnpm.patchedDependencies in package.json"
+fi
 echo "   ├─ swaps"
 for ((j = 0; j < i; j++)); do
   glyph='├─'; [[ $j -eq $((i - 1)) ]] && glyph='└─'
@@ -127,4 +164,8 @@ if [[ "$MODE" == "plan" ]]; then
 fi
 mkdir -p "$ROOT/patches" || { echo "💥 MalfunctionError: could not make $ROOT/patches" >&2; exit 1; }
 cp "$WORK/patch" "$OUT" || { echo "💥 MalfunctionError: could not write ${OUT#"$ROOT"/}" >&2; exit 1; }
-echo "   └─ written; next: pnpm install"
+if [[ "$registered" -eq 1 ]]; then
+  echo "   └─ written; next: pnpm install"
+else
+  echo "   └─ written, and NOT applied until it is registered; next: register it as above, then pnpm install"
+fi

@@ -36,7 +36,7 @@ echo "🌲 prove.grove-backup-packs-past-a-stray-file"
 # shellcheck source=/dev/null
 source "$BUNDLE/grove-backup"
 # shellcheck source=/dev/null
-source "$HERE/.agent/repo=.this/role=any/skills/grove.backup.restore.sh"
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.restore.sh"
 
 # the box facts and the s3 seam, pointed at a fixture
 BUCKET="$fixture/bucket"
@@ -155,7 +155,7 @@ transcript="# tree · a stray name"$'\n'"$(mask "$fixture/t1.err")"$'\n\n'
 transcript+="# home · a stray name"$'\n'"$(mask "$fixture/h1.err")"$'\n\n'
 transcript+="# tree · a file gone as it was read"$'\n'"$(mask "$fixture/t3.err")"$'\n\n'
 if [[ -n "${denied_why:-}" ]]; then
-  transcript+="# tree · a file tar cannot read"$'\n'"💥 MalfunctionError: $(printf '%s' "$denied_why" | sed -e "s#$fixture#<fixture>#g")"$'\n'"   fix: make the file readable by this seat, or move it out of the tree"$'\n'
+  transcript+="# tree · a file tar cannot read"$'\n'"💥 MalfunctionError: $(printf '%s' "$denied_why" | sed -e "s#$fixture#<fixture>#g")"$'\n'"   └─ fix: make the file readable by this seat, or move it out of the tree"$'\n'
 else
   transcript+="# tree · a file tar cannot read"$'\n'"(not asked: this seat is root)"$'\n'
 fi
@@ -165,5 +165,6 @@ play_snap_verify dir="$HERE/.play/permanent/prove.grove-backup-packs-past-a-stra
   || failed=1
 
 echo
-if [[ "$failed" -ne 0 ]]; then echo "💥 prove.grove-backup-packs-past-a-stray-file — a claim missed" >&2; exit 1; fi
-echo "✨ prove.grove-backup-packs-past-a-stray-file — every claim held"
+if [[ "$failed" -ne 0 ]]; then echo "💥 MalfunctionError: prove.grove-backup-packs-past-a-stray-file — a claim missed" >&2; exit 1; fi
+[[ -z "${denied_why:-}" ]] && echo "🌙 prove.grove-backup-packs-past-a-stray-file — every claim asked passed; the denied arm was not asked (this seat is root): run it as a non-root seat"
+[[ -n "${denied_why:-}" ]] && echo "✨ prove.grove-backup-packs-past-a-stray-file — every claim passed"

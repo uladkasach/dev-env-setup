@@ -1,0 +1,6 @@
+🐢 lets weigh the backup...
+
+🗄️ git.tree.backup.cost.get --bucket
+   ├─ current:                  110 B
+   ├─ noncurrent:               70 B
+   └─ noncurrent past 3 days:   70 B · above zero names an untagged version, or infra's rules not yet on

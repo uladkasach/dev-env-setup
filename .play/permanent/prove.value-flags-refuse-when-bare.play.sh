@@ -52,15 +52,15 @@ case_bare file.exec.set         --path
 case_bare brains.auth.reset.probe --node
 case_bare brains.auth.reset.probe --kind
 case_bare brains.auth.reset.probe --from
-case_bare grove.backup.get      --from
-case_bare grove.backup.get      --skill
-case_bare grove.backup.restore  --from
-case_bare grove.backup.restore  --from grove-1 --of
-case_bare grove.backup.restore  --from grove-1 --of a/b --tree
-case_bare grove.backup.restore  --from grove-1 --home
-case_bare grove.backup.restore  --from grove-1 --orphan
-case_bare grove.backup.restore  --from grove-1 --of a/b --setaside
-case_bare grove.backup.restore  --from grove-1 --home .claude --into
+case_bare git.tree.backup.get      --from
+case_bare git.tree.backup.get      --skill
+case_bare git.tree.backup.restore  --from
+case_bare git.tree.backup.restore  --from grove-1 --of
+case_bare git.tree.backup.restore  --from grove-1 --of a/b --tree
+case_bare git.tree.backup.restore  --from grove-1 --home
+case_bare git.tree.backup.restore  --from grove-1 --orphan
+case_bare git.tree.backup.restore  --from grove-1 --of a/b --setaside
+case_bare git.tree.backup.restore  --from grove-1 --home .claude --into
 case_bare git.grove.play.stop   grove-1 --play
 case_bare git.grove.play.stop   grove-1 --play x --scratch
 case_bare git.grove.sync        --mode

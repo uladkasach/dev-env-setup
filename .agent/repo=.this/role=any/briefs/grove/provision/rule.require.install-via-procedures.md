@@ -6,8 +6,11 @@ when a human needs something installed or configured, hand them **the repo's ent
 never a one-off command, and never a `source <file> && <function>` pair.
 
 ```bash
-rhx grove.provision --what <slug> --mode apply   # or bare `grove.provision`, from a shell
+sudo -v && rhx grove.provision --what <slug> --mode apply   # or bare `grove.provision`, from a shell
 ```
+
+the `sudo -v &&` is for a laptop: `rhx` pipes stdin, so a box-wide step needs the password cached
+first (`gotcha.rhx-runs-a-skill-with-no-tty`). a shell that already has sudo, and a grove seat, drop it.
 
 ## .why
 
@@ -22,7 +25,7 @@ rhx grove.provision --what <slug> --mode apply   # or bare `grove.provision`, fr
 ### 👍 good
 
 ```bash
-rhx grove.provision --what 5.2.rust --mode apply
+sudo -v && rhx grove.provision --what 5.2.rust --mode apply
 ```
 
 ### 👎 bad — a raw one-off

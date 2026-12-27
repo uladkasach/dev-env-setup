@@ -226,12 +226,17 @@ grove_provision_2_8_tmux_verify_pane_shell() {
     return 0
   fi
   if [[ "${#wrong[@]}" -eq 0 ]]; then
-    echo "   • a new pane in every live server execs the login shell ($login_shell) ✔"
-    [[ "$mute" -eq 0 ]] || echo "   🌙 $mute socket(s) did not answer, so no new pane of theirs was asked"
+    if [[ "$mute" -gt 0 ]]; then
+      echo "   • a new pane in each of the $asked servers that answered execs the login shell ($login_shell) ✔"
+      noun="sockets did"; [[ "$mute" -eq 1 ]] && noun="socket did"
+      echo "   🌙 $mute $noun not answer, so no new pane of theirs was asked"
+    else
+      echo "   • a new pane in every live server execs the login shell ($login_shell) ✔"
+    fi
     return 0
   fi
   noun="live tmux servers open"; [[ "${#wrong[@]}" -eq 1 ]] && noun="live tmux server opens"
-  echo "   ✋ ConstraintError: ${#wrong[@]} $noun a new pane in a shell other than $login_shell: ${wrong[*]}" >&2
+  echo "   ✋ ${#wrong[@]} $noun a new pane in a shell other than $login_shell: ${wrong[*]}" >&2
   echo "      ⇒ each pane skips the login shell's rc, so it shows a bare prompt: no starship" >&2
   echo "      fix: rhx grove.provision --what 2.8.tmux --mode apply" >&2
   return 1

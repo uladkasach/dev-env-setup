@@ -4,7 +4,7 @@
 🐚 git.branch.set --name feat-c --from @this --mode plan
    ├─ from:   feat-b @ <sha>
    ├─ onto:   HEAD @ <sha>
-   └─ carry:  1 staged file(s)
+   └─ carry:  1 staged file
 
 🥥 run with --mode apply to move the branch
 
@@ -14,9 +14,9 @@
 🐚 git.branch.set --name feat-c --from @this --mode apply
    ├─ from:   feat-b @ <sha>
    ├─ onto:   HEAD @ <sha>
-   └─ carry:  1 staged file(s)
+   └─ carry:  1 staged file
 
-🐢 righteous! on feat-c @ <sha>, 1 staged file(s) carried
+🐢 righteous! on feat-c @ <sha>, 1 staged file carried
 
 # ref
 🐢 heres the wave...
@@ -24,9 +24,9 @@
 🐚 git.branch.set --name feat-d --from feat-a --mode apply
    ├─ from:   feat-c @ <sha>
    ├─ onto:   feat-a @ <sha>
-   └─ carry:  1 staged file(s)
+   └─ carry:  1 staged file
 
-🐢 righteous! on feat-d @ <sha>, 1 staged file(s) carried
+🐢 righteous! on feat-d @ <sha>, 1 staged file carried
 
 # main
 🐢 heres the wave...
@@ -34,12 +34,13 @@
 🐚 git.branch.set --name feat-e --from @main --mode apply
    ├─ from:   feat-d @ <sha>
    ├─ onto:   origin/main @ <sha>
-   └─ carry:  1 staged file(s)
+   └─ carry:  1 staged file
 
-🐢 righteous! on feat-e @ <sha>, 1 staged file(s) carried
+🐢 righteous! on feat-e @ <sha>, 1 staged file carried
 
 # badref
 ✋ ConstraintError: --from 'no-such-ref' is not @main, @this, or a ref
+   └─ fix: name a base: --from @main (default) | @this | a branch, tag, or sha that exists here
 
 # badname
 ✋ ConstraintError: 'bad name' is not a valid branch name

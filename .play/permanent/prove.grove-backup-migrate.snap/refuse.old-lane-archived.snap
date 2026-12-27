@@ -1,0 +1,10 @@
+🗄️ git.grove.backup.migrate --mode apply
+   ├─ grove: g
+   ├─ keepers: 3 (each subject's newest, tagged keep)
+   ├─ legacy snapshots to let go: 5 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   ├─ 🌙 keepers still in the old lane: 1 (a pass moves it into the bound)
+   ├─ 🌙 of them in DEEP_ARCHIVE: 1 (a pass cannot move one until the admin thaws it)
+   └─ ✋ ConstraintError: a keeper in DEEP_ARCHIVE sits outside the bound, and a pass cannot move it until it thaws
+      ├─ 1 archived keeper; thaw it, as the admin: rhx git.grove.backup.thaw --grove g --key 'grove=g/user=u/clone=z/date=2026-11-02.tar.gz'
+      └─ once it thaws, wake the grove and run a pass, then rerun: rhx git.grove.backup.migrate --mode apply

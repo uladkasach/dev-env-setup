@@ -1,0 +1,5 @@
+🐢 lets carry grove-1's work home...
+
+🗄️ git.tree.backup.restore --from grove-1 --home .claude --day <older>
+   └─ ✋ ConstraintError: --day reads a files subject; this subject rides as a chain, whose days are not yet addressable
+      └─ lay its newest chain: drop --day

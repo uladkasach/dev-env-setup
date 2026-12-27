@@ -2,75 +2,75 @@
 ## every id outside the shapes, under --all
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --all
+🗄️ git.tree.backup.restore --from grove-1 --all
    ├─ org=acme/repo=../tree=.. · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (its id is outside every shape a backup writes); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    ├─ home=.ssh · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (its id is outside every shape a backup writes); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 2 subjects · 0 restored · 0 already here · 0 await a thaw · 2 refused · 0 failed
 
 ## a named subject with a .. field
 ✋ ConstraintError: that names no subject a backup writes: each name is plain, never . or .., never _worktrees or _setaside
-   └─ see what grove-1 holds: rhx grove.backup.get --from grove-1 --list
+   └─ see what grove-1 holds: rhx git.tree.backup.get --from grove-1 --list
 
 ## a file it lays reaches .git
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.githook
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.githook
    ├─ org=acme/repo=widget/tree=widget.githook · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (a file it lays reaches .git, or its name holds a newline); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a delete leaves the tree
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.escape
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.escape
    ├─ org=acme/repo=widget/tree=widget.escape · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (a delete leaves the tree or reaches .git); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a head_sha that is no commit id
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.badsha
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.badsha
    ├─ org=acme/repo=widget/tree=widget.badsha · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (head_sha is no commit id); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a head_ref that is no branch
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.badref
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.badref
    ├─ org=acme/repo=widget/tree=widget.badref · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (head_ref is no branch ref); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## an origin that reads as a flag
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.badorigin
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.badorigin
    ├─ org=acme/repo=widget/tree=widget.badorigin · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (origin is no plain git url); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a file through a link HEAD laid
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.throughlink
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.throughlink
    ├─ org=acme/repo=widget/tree=widget.throughlink · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ + its clone <fixture>/t5.widget.throughlink/<seat>/git/acme/widget, from origin
@@ -82,17 +82,17 @@
 ## a planted orphan
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --orphan acme/widget.planted
+🗄️ git.tree.backup.restore --from grove-1 --orphan acme/widget.planted
    ├─ org=acme/orphan=widget.planted · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (a file it lays reaches .git, or its name holds a newline); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a dead origin, its mark cleared with its dir
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: origin could not be cloned: /nonexistent/none.git
@@ -102,7 +102,7 @@
 ## an origin that asks for auth
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: origin could not be cloned: https://example.com/acme/widget.git
@@ -112,7 +112,7 @@
 ## a stale mark
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ ⚠️ a cut restore's mark sat beside <fixture>/t8/<seat>/git/acme/widget, which that restore did not lay; the mark is cleared, and <fixture>/t8/<seat>/git/acme/widget is kept as it stands
@@ -122,42 +122,42 @@
 ## a sha that reads as an option
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.refopt
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.refopt
    ├─ org=acme/repo=widget/tree=widget.refopt · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (a line of refs.txt is no '<sha> <ref>' pair); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a ref with a control byte
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.refesc
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.refesc
    ├─ org=acme/repo=widget/tree=widget.refesc · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (refs.txt names a ref no pass writes (a '-' or '.' at a part's head, '..', or a control byte)); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a ref part that opens with a dash
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.refdash
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.refdash
    ├─ org=acme/repo=widget/tree=widget.refdash · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (refs.txt names a ref no pass writes (a '-' or '.' at a part's head, '..', or a control byte)); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a mid-rebase exec and a nested git dir
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read each, then arm it: chmod +x <hook>
-   │  ├─ 🌙 2 exec lines of a rebase held as a comment, since --continue runs each: read the todo, then restore each you trust: git rebase --edit-todo
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
+   │  ├─ 🌙 2 exec lines of a rebase left as a comment, since --continue runs each: read the todo, then restore what you trust: git rebase --edit-todo
    │  └─ + laid at <fixture>/t9/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD detached at <sha>
    │     └─ 3 files laid · 0 deletes applied
@@ -166,7 +166,7 @@
 ## a nested repo under a home unit
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
@@ -178,41 +178,41 @@
 ## a hooks dir planted as a link
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.hooklink
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.hooklink
    ├─ org=acme/repo=widget/tree=widget.hooklink · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (its .grove-backup/repo/hooks is a link or a special file, and a restore would follow it); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## an exclude planted as a link
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.excludelink
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.excludelink
    ├─ org=acme/repo=widget/tree=widget.excludelink · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (its .grove-backup/repo/exclude is a link or a special file, and a restore would follow it); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a head_ref that reads as an option
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.headdash
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.headdash
    ├─ org=acme/repo=widget/tree=widget.headdash · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (head_ref is no branch ref); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a hook in the pack
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ 🌙 hook pre-push laid, NOT executable: read it, then arm it: chmod +x <fixture>/t11/<seat>/git/acme/widget/.git/hooks/pre-push
-   │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive each here
+   │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive it here
    │  │  └─ .grove-backup/repo/hooks/pre-commit
    │  └─ + laid at <fixture>/t11/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD main · 0 commits not on its upstream
@@ -222,11 +222,11 @@
 ## a nested HEAD that is a link
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read each, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
    │  └─ + laid at <fixture>/t12/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD detached at <sha>
    │     └─ 3 files laid · 0 deletes applied
@@ -235,11 +235,11 @@
 ## a committed nested repo
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read each, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
    │  └─ + laid at <fixture>/t13/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD detached at <sha>
    │     └─ 1 file laid · 0 deletes applied
@@ -248,11 +248,11 @@
 ## a nested HEAD link under a home unit
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read each, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
    │  ├─ into <fixture>/t14/<seat>/.claude
    │  ├─ + plugins/… (3 files)
    │  └─ 🌙 the brain login never left grove-1; log in here: rhx brains.auth.set
@@ -261,12 +261,12 @@
 ## a commondir in and out of the tree
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  ├─ 🌙 1 commondir pointer dropped: each named a dir outside the tree, where git would read config and hooks
+   │  ├─ 🌙 1 commondir pointer dropped: it named a dir outside the tree, where git would read config and hooks
    │  ├─ 🌙 3 nested git dirs laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read each, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
    │  └─ + laid at <fixture>/t16/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD detached at <sha>
    │     └─ 6 files laid · 0 deletes applied
@@ -275,11 +275,11 @@
 ## a commondir under a home unit
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ 🌙 2 nested git dirs laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read each, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
    │  ├─ into <fixture>/t17/<seat>/.claude
    │  ├─ + plugins/… (5 files)
    │  └─ 🌙 the brain login never left grove-1; log in here: rhx brains.auth.set
@@ -288,7 +288,7 @@
 ## a lay through a link, first
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --all
+🗄️ git.tree.backup.restore --from grove-1 --all
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ + laid at <fixture>/t18/<seat>/git/acme/widget, from origin and its own snapshot
@@ -309,7 +309,7 @@
 ## a lay through a link, again
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --all
+🗄️ git.tree.backup.restore --from grove-1 --all
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ⇄ graft into <fixture>/t18/<seat>/git/acme/widget (each file it changed is kept)
@@ -324,7 +324,7 @@
 ## a husky hooks path
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.hk
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.hk
    ├─ org=acme/repo=widget/tree=widget.hk · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ hk                           + new branch · 0 commits this clone lacked
@@ -336,7 +336,7 @@
 ## a credential under a home unit
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ into <fixture>/t20/<seat>/.claude
@@ -348,17 +348,17 @@
 ## an unreadable checkout HEAD
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.unreadhead
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.unreadhead
    ├─ org=acme/repo=widget/tree=widget.unreadhead · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject names what no backup writes (its checkout HEAD cannot be read); naught of it is laid
-   │     └─ no pass writes such a subject; read who did: rhx grove.backup.get --from grove-1 --list
+   │     └─ no pass writes such a subject; read who did: rhx git.tree.backup.get --from grove-1 --list
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## an unreadable index
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget.unreadindex
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.unreadindex
    ├─ org=acme/repo=widget/tree=widget.unreadindex · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ + its clone <fixture>/t13.widget.unreadindex/<seat>/git/acme/widget, from origin
@@ -370,7 +370,7 @@
 ## a files unit of an unread version
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ ✋ ConstraintError: this subject's manifest is version '99'; this restore reads version 2 or 3
@@ -380,53 +380,53 @@
 ## a chain tail that leaves its dir
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail or a delete it names leaves its dir); naught of it laid
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## a chain delete that leaves its dir
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail or a delete it names leaves its dir); naught of it laid
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## a chain member outside whole/ and tail/
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (it holds a member outside whole/ and tail/); naught of it laid
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## a chain tail that is a link
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail is a link); naught of it laid
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## a chain segment of another kind
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --home .claude
+🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (its manifest is no chain's); naught of it laid
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · each named above
+💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## the repo config and hook rows of a planted unit
-⚠️ 8 config keys dropped, since no backup writes it so: alias.pwn core.sshCommand core.fsmonitor remote.origin.uploadpack remote.origin.url remote.origin.push branch.feat.remote remote.upstream.url
+⚠️ 8 config keys dropped, since no backup keeps it: alias.pwn core.sshCommand core.fsmonitor remote.origin.uploadpack remote.origin.url remote.origin.push branch.feat.remote remote.upstream.url
 🌙 hook pre-commit laid, NOT executable: read it, then arm it: chmod +x <fixture>/r/.git/hooks/pre-commit

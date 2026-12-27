@@ -11,7 +11,7 @@ a superseded snapshot that has no retention class yet is kept, for as long as it
 | baseline | a snapshot superseded, and classed in the same pass: falls under i002 |
 | boundary | a pass crashes after the new snapshot lands, before the prior one is classed: the prior one is kept |
 | boundary | the next pass classes it: from then it falls under i002, aged from its own date |
-| boundary | a snapshot from before retention existed: kept, until a pass classes it |
+| boundary | a snapshot from before retention existed: kept, until the migrate classes it (a pass never classes a legacy snapshot) |
 
 ## .why
 

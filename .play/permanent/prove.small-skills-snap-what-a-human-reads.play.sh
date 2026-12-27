@@ -68,6 +68,10 @@ claim "tree.aside · each refusal names the help" test "$(grep -c 'see: rhx git.
 case_run "tree.aside · bare get, none held"              0 git.tree.aside get
 case_run "tree.aside · set on an unedited path refuses"  2 git.tree.aside set --tag clean --path a.txt
 claim "tree.aside · it names the caller's fix, never a malfunction" has "naught to set aside"
+printf 'u\n' >"$repo/untracked.txt"
+case_run "tree.aside · set on an untracked path refuses" 2 git.tree.aside set --tag untracked --path untracked.txt
+claim "tree.aside · it is the caller's constraint, never a malfunction" test "$(grep -c 'MalfunctionError' <<<"$OUT")" -eq 0
+rm -f "$repo/untracked.txt"
 printf 'a1\n' >"$repo/a.txt"
 case_run "tree.aside · set feat.old (a.txt)"             0 git.tree.aside set --tag feat.old --path a.txt
 printf 'b1\n' >"$repo/b.txt"
@@ -155,6 +159,11 @@ claim "reset.probe · fable reads the grant that leaves the week" has "reader: �
 claim "reset.probe · jq said naught on the grants" has "jq stderr: (none)"
 case_run "reset.probe · an unknown arg refuses"          2 brains.auth.reset.probe --bogus
 case_run "reset.probe · no installed reader refuses"     2 brains.auth.reset.probe
+# a selector outside its declared set refuses, and names the set; it never falls to a reader the caller did not name
+case_run "reset.probe · a typo'd --from refuses"         2 brains.auth.reset.probe --from chekout
+claim "reset.probe · --from names its set" has "--from takes installed or checkout, got 'chekout'"
+case_run "reset.probe · a typo'd --kind refuses"         2 brains.auth.reset.probe --from checkout --kind banana
+claim "reset.probe · --kind names its set" has "--kind takes full or fable, got 'banana'"
 # a reader that fails to parse never reaches its definition: the probe names the parse error, never only the absent function
 printf 'if then fi (\n' >"$home/.bash_aliases.brains.auth.sh"
 case_run "reset.probe · a reader that fails to parse refuses" 2 brains.auth.reset.probe
@@ -191,18 +200,18 @@ claim "reach.set · it names the sso command that declares it" has "aws configur
 reach_profile="$(grep -oE 'aws configure sso --profile [^ ]+' <<<"$OUT" | awk '{ print $NF }')"
 mkdir -p "$home/.aws"; printf '[profile %s]\nregion = us-east-1\n' "$reach_profile" >"$home/.aws/config"
 case_run "reach.set · a laptop profile already declared needs no work" 0 aws.reach.set --org ahbode --env test --gitroot "$repo"
-claim "reach.set · it names the sts read that proves it" has "aws sts get-caller-identity --profile $reach_profile"
+claim "reach.set · it names the skill that proves it, never a raw aws call" has "prove it: rhx aws.reach.get"
 rm -rf "$home/.aws"
 unset GROVE_ENV_SERVER
 
 ######################################################################
-# grove.backup.tree.fingerprint · git.commit.switch.await · grove.backup.cost.get ·
+# git.tree.backup.fingerprint · git.commit.switch.await · git.tree.backup.cost.get ·
 # pnpm.patch.whole.set — each help, each refusal, and the cost read's off-camp decline
 ######################################################################
-case_run "fingerprint · --help"                          0 grove.backup.tree.fingerprint --help
-case_run "fingerprint · no --path refuses"               2 grove.backup.tree.fingerprint
-case_run "fingerprint · an unknown arg refuses"          2 grove.backup.tree.fingerprint --bogus
-case_run "fingerprint · a dir with no git tree refuses"  2 grove.backup.tree.fingerprint --path "$home"
+case_run "fingerprint · --help"                          0 git.tree.backup.fingerprint --help
+case_run "fingerprint · no --path refuses"               2 git.tree.backup.fingerprint
+case_run "fingerprint · an unknown arg refuses"          2 git.tree.backup.fingerprint --bogus
+case_run "fingerprint · a dir with no git tree refuses"  2 git.tree.backup.fingerprint --path "$home"
 
 case_run "switch.await · --help"                         0 git.commit.switch.await --help
 case_run "switch.await · an unknown flag refuses"        2 git.commit.switch.await --bogus
@@ -211,7 +220,7 @@ case_run "switch.await · a --within that is no count refuses" 2 git.commit.swit
 case_run "switch.await · an --every of 0 refuses"        2 git.commit.switch.await --every 0
 
 # the work output: a clean tree (every sha masked by case_run), and the switch read through a stub rhx
-case_run "fingerprint · a clean tree"                    0 grove.backup.tree.fingerprint --path "$repo"
+case_run "fingerprint · a clean tree"                    0 git.tree.backup.fingerprint --path "$repo"
 mkdir -p "$home/stub"
 printf '#!/usr/bin/env bash\necho "   global: not blocked"\n' >"$home/stub/rhx"; chmod +x "$home/stub/rhx"
 SAVED_PATH="$PATH"; export PATH="$home/stub:$PATH"
@@ -229,16 +238,44 @@ case_run "pnpm.patch · a bare --package refuses"         2 pnpm.patch.whole.set
 
 # the cost read decides off the box's own record; a temp HOME has none, and the tag says laptop
 export GROVE_ENV_SERVER=local@unix
-case_run "cost.get · --help"                             0 grove.backup.cost.get --help
-case_run "cost.get · a laptop declines, names where it runs" 0 grove.backup.cost.get
-case_run "cost.get · --last 0 refuses"                   2 grove.backup.cost.get --last 0
-case_run "cost.get · --since with no --why refuses"      2 grove.backup.cost.get --since 2026-12-02T09:00Z
-case_run "cost.get · an unknown arg refuses"             2 grove.backup.cost.get --bogus
+case_run "cost.get · --help"                             0 git.tree.backup.cost.get --help
+case_run "cost.get · a laptop declines, names where it runs" 0 git.tree.backup.cost.get
+case_run "cost.get · --last 0 refuses"                   2 git.tree.backup.cost.get --last 0
+case_run "cost.get · --since with no --why refuses"      2 git.tree.backup.cost.get --since 2026-12-02T09:00Z
+case_run "cost.get · an unknown arg refuses"             2 git.tree.backup.cost.get --bogus
 unset GROVE_ENV_SERVER
 
 # the help of three commands this branch changed: what a human reads, snapped so a header
 # that grows can never cut a line of it unseen
 case_run "branch.set · --help"                           0 git.branch.set --help
+case_run "branch.set · a bare --from refuses"            2 git.branch.set --name x --from
+case_run "backup.recover · --help"                       0 git.tree.backup.recover --help
+case_run "backup.migrate · --help"                       0 git.grove.backup.migrate --help
+case_run "backup.backfill · --help"                      0 git.grove.backup.backfill --help
+case_run "backup.migration.verify · --help"              0 git.grove.backup.migration.verify --help
+case_run "forest.migration.get · --help"                 0 git.forest.backup.migration.get --help
+case_run "forest.migrate · --help"                       0 git.forest.backup.migrate --help
+
+# the request-shape refusals of the six: each is a ✋ exit 2 before any read of the bucket, and its fix
+# line names its own skill's help
+case_run "backup.recover · no --from refuses"            2 git.tree.backup.recover
+case_run "backup.recover · a bare --from refuses"        2 git.tree.backup.recover --from
+case_run "backup.recover · no --subject refuses"         2 git.tree.backup.recover --from grove-1
+case_run "backup.recover · a --mode outside plan|apply refuses" 2 git.tree.backup.recover --from grove-1 --subject s --mode drop
+case_run "backup.recover · a --day of no shape refuses"  2 git.tree.backup.recover --from grove-1 --subject s --day soon
+case_run "backup.recover · an apply with no --day refuses" 2 git.tree.backup.recover --from grove-1 --subject s --mode apply
+case_run "backup.recover · an unknown arg refuses"       2 git.tree.backup.recover --bogus
+case_run "backup.migrate · a --mode outside plan|apply refuses" 2 git.grove.backup.migrate --mode drop
+case_run "backup.migrate · a bare --mode refuses"        2 git.grove.backup.migrate --mode
+case_run "backup.migrate · an unknown arg refuses"       2 git.grove.backup.migrate --bogus
+case_run "backup.backfill · a bare --mode refuses"       2 git.grove.backup.backfill --mode
+case_run "backup.migration.verify · a bare --grove refuses" 2 git.grove.backup.migration.verify --grove
+case_run "backup.migration.verify · an unknown arg refuses" 2 git.grove.backup.migration.verify --bogus
+case_run "forest.migration.get · an unknown arg refuses" 2 git.forest.backup.migration.get --bogus
+case_run "forest.migrate · no --grove refuses"           2 git.forest.backup.migrate
+case_run "forest.migrate · a --mode outside plan|apply refuses" 2 git.forest.backup.migrate --grove grove-9 --mode drop
+case_run "forest.migrate · a bare --mode refuses"        2 git.forest.backup.migrate --grove grove-9 --mode
+case_run "forest.migrate · an unknown arg refuses"       2 git.forest.backup.migrate --bogus
 case_run "tailnet.peers · --help"                        0 network.tailnet.peers.get --help
 case_run "tailnet.peers · an unknown arg refuses"        2 network.tailnet.peers.get --bogus
 

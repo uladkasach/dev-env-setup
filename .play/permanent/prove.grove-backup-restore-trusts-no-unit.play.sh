@@ -52,7 +52,7 @@ echo "🌲 prove.grove-backup-restore-trusts-no-unit"
 # shellcheck source=/dev/null
 source "$BUNDLE/grove-backup"
 # shellcheck source=/dev/null
-source "$HERE/.agent/repo=.this/role=any/skills/grove.backup.restore.sh"
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.restore.sh"
 
 # the box facts and the s3 seam, pointed at a fixture
 BUCKET="$fixture/bucket"
@@ -98,8 +98,8 @@ claim "named · a .. field is refused before any read, exit 2" \
   test "$rc" -eq 2 -a "$(grep -c "names no subject a backup writes" "$fixture/out.named")" -eq 1
 plant_unit "user=$ME/org=acme/repo=x"$'\e'"[31m/tree=y"
 s3def="$(declare -f grove_backup_s3_list grove_backup_s3_whoami)"
-( source "$HERE/.agent/repo=.this/role=any/skills/grove.backup.get.sh"; eval "$s3def"
-  GET_TMP="$fixture/get"; mkdir -p "$GET_TMP"; print_units grove-1 ) >"$fixture/out.get" 2>&1
+( source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.get.sh"; eval "$s3def"
+  GET_TMP="$fixture/get"; GET_SUBJECT=""; mkdir -p "$GET_TMP"; print_units grove-1 ) >"$fixture/out.get" 2>&1
 claim "get · each id outside the shapes is listed as refused" \
   test "$(grep -c 'refused: no shape a pass writes' "$fixture/out.get")" -eq 3
 claim "get · no raw control byte from a key reaches the terminal" bash -c "! grep -q \$'\\e' '$fixture/out.get'"
@@ -109,7 +109,7 @@ source "$HERE/.play/permanent/play.snap.operations.sh"
 play_snap_verify dir="$HERE/.play/permanent/prove.grove-backup-restore-trusts-no-unit.snap" name=get.refused \
   actual="$(sed -e "s#$fixture#<fixture>#g" -e "s#user=$ME/#user=<seat>/#g" "$fixture/out.get")" || failed=1
 claim "valid · each of the four shapes a pass writes reads valid" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   grove_backup_unit_is_valid "user=camper/home=.claude" &&
   grove_backup_unit_is_valid "user=camper/org=acme/orphan=widget.feat-y" &&
   grove_backup_unit_is_valid "user=camper/org=acme/repo=widget/setaside=widget.0a1b2c3d" &&
@@ -254,7 +254,7 @@ printf 'gitdir: %s/git/acme/widget/.git/worktrees/widget.lost\n' "$wseat" >"$wse
 claim "walk · a link of the right shape whose clone is gone rides as an orphan" \
   grep -qP "^orphan\t.*\tuser=$ME/org=acme/orphan=widget.lost\$" "$fixture/walk.lost"
 claim "walk · a clone of its own keeps every branch, not HEAD's alone" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   grove_backup_tree_refs "'"$wseat"'/git/acme/_worktrees/widget.copy" clone | grep -q refs/heads/side'
 
 ######################################################################
@@ -313,7 +313,7 @@ claim "refs · a ref with a control byte is refused, named" tree_refused widget.
 claim "refs · no raw control byte reaches the terminal" bash -c "! grep -q \$'\\e' '$fixture/out.widget.refesc'"
 claim "refs · a ref part that opens with '-' is refused, named" tree_refused widget.refdash "names a ref no pass writes"
 claim "refs · each ref a pass writes reads valid" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   for r in HEAD refs/stash refs/heads/main refs/heads/feat/x-1 refs/tags/v1.2.3 refs/heads/ünï; do
     grove_backup_unit_ref_is_valid "$r" || exit 1
   done
@@ -323,7 +323,7 @@ claim "refs · each ref a pass writes reads valid" bash -c '
   exit 0'
 
 claim "url · a credential leaves each url, and an ssh login stays" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   while IFS="|" read -r given want; do
     [[ "$(grove_backup_url_clean "$given")" == "$want" ]] || { echo "      │ $given → $(grove_backup_url_clean "$given")" >&2; exit 1; }
   done <<TABLE
@@ -386,13 +386,13 @@ rlaid="$rseat/git/acme/widget"
 claim "rebase · the dead tree's mid-rebase state lands" test -d "$rlaid/.git/rebase-merge"
 ( cd "$rlaid" && GIT_EDITOR=true gx rebase --continue ) >/dev/null 2>&1
 claim "rebase · --continue runs no exec line the unit carried" test ! -e "$execmark"
-claim "rebase · the held line is named, with the act that restores it" grep -q "2 exec lines of a rebase held as a comment.*git rebase --edit-todo" "$fixture/out.defuse"
+claim "rebase · the held line is named, with the act that restores it" grep -q "2 exec lines of a rebase left as a comment, since --continue runs each.*git rebase --edit-todo" "$fixture/out.defuse"
 ( cd "$rlaid/sub" && gx status ) >/dev/null 2>&1
 ( cd "$rlaid/sub" && gx checkout -q -b probe ) >/dev/null 2>&1
 claim "nested · its config runs no command on a git act" test ! -e "$nestmark"
 claim "nested · its hook lands NOT executable, and never runs" test ! -x "$rlaid/sub/.git/hooks/post-checkout" -a ! -e "$hookmark"
 claim "nested · its own origin is kept" test "$(gx -C "$rlaid/sub" config --get remote.origin.url)" == https://example.com/acme/sub.git
-claim "nested · it is named, with the act that arms a hook" bash -c "grep -q '1 nested git dir laid inert: 1 config key cut' '$fixture/out.defuse' && grep -q '1 hook of a nested git dir laid NOT executable: read each, then arm it' '$fixture/out.defuse'"
+claim "nested · it is named, with the act that arms a hook" bash -c "grep -q '1 nested git dir laid inert: 1 config key cut' '$fixture/out.defuse' && grep -q '1 hook of a nested git dir laid NOT executable: read it, then arm it' '$fixture/out.defuse'"
 # a home unit opens through the same defuse: a plugin's clone under ~/.claude
 hsrc="$fixture/home.plant"; mkdir -p "$hsrc/plugins/x/.git/refs" "$hsrc/plugins/x/.git/objects"
 printf 'ref: refs/heads/main\n' >"$hsrc/plugins/x/.git/HEAD"
@@ -462,17 +462,17 @@ claim "sink · its glyphs survive" grep -q '🌙 a real warn' "$fixture/out.sink
 
 # the digest reads the library's file, so the agent that sources it hashes alike
 claim "digest · the agent and the library alone hash alike" bash -c '
-  [[ "$(bash -c "source \"'"$BUNDLE"'/grove.backup.operations.sh\"; grove_backup_pack_rules_digest")" == \
+  [[ "$(bash -c "source \"'"$BUNDLE"'/grove.backup.sh\"; grove_backup_pack_rules_digest")" == \
      "$(bash -c "source \"'"$BUNDLE"'/grove-backup\"; grove_backup_pack_rules_digest")" ]]'
 claim "digest · a rule list a caller widens at run time is a new rule" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   before="$(grove_backup_pack_rules_digest)"
   GROVE_BACKUP_UNIT_GIT_STATE+=(planted)
   [[ "$(grove_backup_pack_rules_digest)" != "$before" ]] || { echo "      │ the git-state list did not move the digest" >&2; exit 1; }'
 
 # latest is the object the bucket received last, never the key text a writer chose
 claim "latest · a key dated ahead loses to the newer put" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   u="grove=grove-1/user=camper/org=acme/repo=widget/tree=widget"
   got="$(printf "%s\t%s\t%s\n" "$u/date=2099-01-01.tar.gz" 2026-11-01T00:00:00+00:00 STANDARD \
                                 "$u/date=2026-11-21.tar.gz" 2026-11-21T00:00:00+00:00 STANDARD \
@@ -581,7 +581,7 @@ claid="$cseat/git/acme/widget"
 claim "commondir · the dir it names lands inert: no command on a git act" test -d "$claid/sub/common" -a ! -e "$cdmark"
 claim "commondir · that dir's hook lands NOT executable, and never runs" test ! -x "$claid/sub/common/hooks/post-checkout" -a ! -e "$cdhook"
 claim "commondir · one that leaves the tree is dropped, named" \
-  bash -c "test ! -e '$claid/esc/gd/commondir' && grep -q '1 commondir pointer dropped: each named a dir outside the tree' '$fixture/out.commondir'"
+  bash -c "test ! -e '$claid/esc/gd/commondir' && grep -q '1 commondir pointer dropped: it named a dir outside the tree' '$fixture/out.commondir'"
 # the same, under ~/.claude
 hcsrc="$fixture/homecommondir.plant"; mkdir -p "$hcsrc/plugins/z"
 plant_commondir_repo "$hcsrc/plugins/z" "$hcdmark" "$hcdmark"
@@ -637,7 +637,7 @@ claim "scope · it is named" grep -q '.credentials.json not laid: a backup never
 
 # the list seam: a key's tab cannot forge its last-modified, and no raw prefix reaches a row
 claim "list · a key with tab-forged columns is dropped, and never wins latest" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   u="grove=grove-1/user=camper/org=acme/repo=widget/tree=widget"
   printf "%s" "[[\"$u/date=2026-11-21.tar.gz\",\"2026-11-21T00:00:00+00:00\",\"STANDARD\"],
                 [\"$u/date=2026-11-20.tar.gz\\t2099-01-01T00:00:00+00:00\\tSTANDARD\",\"2026-11-01T00:00:00+00:00\",\"STANDARD\"],
@@ -648,12 +648,12 @@ claim "list · a key with tab-forged columns is dropped, and never wins latest" 
   [[ "$got" == "$u/date=2026-11-21.tar.gz" ]] || { echo "      │ latest read $got" >&2; exit 1; }
   grep -q "2 listed rows dropped" "$1/list.err" && ! grep -qP "[\x00-\x08\x0b-\x1f]" "$1/list.err"' _ "$fixture"
 claim "list · a prefix no --from accepts names no grove" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   [[ "$(printf "grove=ok-1/\ngrove=x\033[31m/\ngrove=Up/\n" | grove_backup_groves_of_prefixes | paste -sd,)" == ok-1 ]]'
 
 # a unit with a dir that denies its owner write leaves no scratch that poisons the next
 claim "scratch · an admit over a 0555 dir clears its scratch, and the next admit at that path runs" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   mkdir -p "$1/ro.src/locked" && printf "x\n" >"$1/ro.src/locked/f" && chmod 0555 "$1/ro.src/locked"
   tar -cf "$1/ro.tar" -C "$1/ro.src" . && chmod 0755 "$1/ro.src/locked"
   grove_backup_pack_admit "$1/ro.tar" "$1/ro.scratch" files || { echo "      │ first: $GROVE_BACKUP_PACK_WHY" >&2; exit 1; }
@@ -700,25 +700,25 @@ claim "state · the tree keeps the index its checkout made" test -f "$(git -C "$
 
 # the writer: each stage step reports a copy it could not make, and the pack asks
 claim "pack · an index the stage cannot copy fails the step, named" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   g="$1/pk"; git init -q "$g" && printf "x\n" >"$g/f" && git -C "$g" add f && chmod 0 "$g/.git/index"
   mkdir -p "$1/pk.gb/checkout"
   grove_backup_stage_checkout "$g/.git" "$g/.git" "$1/pk.gb" clone ""; rc=$?
   chmod 0644 "$g/.git/index"
   [[ "$rc" -eq 2 && "$GROVE_BACKUP_PACK_WHY" == *index* ]] || { echo "      │ rc=$rc why=${GROVE_BACKUP_PACK_WHY:-}" >&2; exit 1; }' _ "$fixture"
 claim "pack · a repo config the stage cannot write fails the step, named" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   g="$1/pk"; mkdir -p "$1/pc.gb/repo" && chmod 0555 "$1/pc.gb/repo"
   grove_backup_stage_repo_config "$g" "$g/.git" "$1/pc.gb" ""; rc=$?
   chmod 0755 "$1/pc.gb/repo"
   [[ "$rc" -eq 2 && "$GROVE_BACKUP_PACK_WHY" == *config* ]] || { echo "      │ rc=$rc why=${GROVE_BACKUP_PACK_WHY:-}" >&2; exit 1; }' _ "$fixture"
 claim "pack · a repo with no remote or upstream key stages its config, under the agent's pipefail" bash -c '
   set -o pipefail
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   g="$1/pk"; mkdir -p "$1/pn.gb/repo"
   grove_backup_stage_repo_config "$g" "$g/.git" "$1/pn.gb" "" || { echo "      │ why=${GROVE_BACKUP_PACK_WHY:-}" >&2; exit 1; }' _ "$fixture"
 claim "pack · a staged copy the stage cannot write fails the step, named" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   g="$1/pk"; mkdir -p "$1/ps.gb/staged" && chmod 0555 "$1/ps.gb/staged"
   grove_backup_stage_staged "$g" "$1/ps.gb" ""; rc=$?
   chmod 0755 "$1/ps.gb/staged"
@@ -740,14 +740,14 @@ claim "version · naught of it is laid" test ! -e "$vsseat/.claude/projects/s.js
 
 # a commit inside a nested repo moves the unit, though no file outside its .git changed
 claim "change · a commit in a nested repo reads as a move" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   t="$1/nest"; git init -q "$t" && git init -q "$t/sub" && printf "x\n" >"$t/sub/x"
   git -C "$t/sub" -c user.name=t -c user.email=t@example.com add x && git -C "$t/sub" -c user.name=t -c user.email=t@example.com commit -qm a
   touch "$1/nest.stamp"
   git -C "$t/sub" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m b
   grove_backup_unit_moved_since "$t" "$1/nest.stamp"' _ "$fixture"
 claim "change · the top .git alone still reads as no move" bash -c '
-  source "'"$BUNDLE"'/grove.backup.operations.sh"
+  source "'"$BUNDLE"'/grove.backup.sh"
   t="$1/nest"; touch "$1/nest.stamp2"
   git -C "$t" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m top
   ! grove_backup_unit_moved_since "$t" "$1/nest.stamp2"' _ "$fixture"

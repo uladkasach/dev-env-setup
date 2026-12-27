@@ -1,0 +1,2 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget
+   └─ no day of this subject is recoverable: none was let go inside its 3 days

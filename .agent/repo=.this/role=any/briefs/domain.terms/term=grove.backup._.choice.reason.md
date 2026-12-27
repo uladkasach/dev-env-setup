@@ -12,8 +12,8 @@ bars the word from every concept, and both stand unchanged.
 chosen over:
 - `grove.vault` / `grove.keep` — fresh words for a concept the commander, infra, and #169 already
   call backup. a coinage here adds a synonym; it removes none
-- `archive` — implies a cold, final copy. a grove backup is hot: the agent puts a fresh subject snapshot each
-  hour that subject changes
+- `archive` — implies a cold, final copy. a grove backup is hot: the agent's pass runs every 3 hours and puts a
+  fresh snapshot of each subject that changed (a quiet subject is skipped until its refresh age)
 - `sync` / `mirror` — imply two live sides kept equal. the bucket never writes back to the grove;
   only a deliberate `grove.restore` moves bytes the other way
 

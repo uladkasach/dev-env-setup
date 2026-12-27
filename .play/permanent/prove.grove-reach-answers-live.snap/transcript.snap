@@ -1,0 +1,10 @@
+## the round trip, a real peer (rc 0)
+🛰️ network.tailnet.peers.get --match <grove> --ping
+   └─ <grove> online ✔ · rtt <reading>
+
+## a stop, for a play no process owns (rc 0)
+🛑 git.grove.play.stop <grove> --play prove.no-process-holds-this-play
+   ├─ stopped: none
+   └─ disk after: <n>% <n>G
+
+

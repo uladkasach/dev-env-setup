@@ -1,0 +1,19 @@
+{
+  "key": "991117b8b8b93ea1",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-ehmpathy"
+  },
+  "exid": null,
+  "title": "fix(git.pull.watch): token read hard-codes the ehmpathy org slug, so ahbode-org roots stall every watch",
+  "description": "## .what\n\n`git.pull.watch` reads its token by a hard-coded slug, `ehmpathy.prep.EHMPATHY_SEATURTLE_GITHUB_TOKEN` (`git.pull.watch.token.sh:48`), with cwd at a watched repo root. a repo whose `.agent/keyrack.yml` says `org: ahbode` refuses that slug (`ConstraintError: slug org 'ehmpathy' is not on this manifest's org allowlist`), and keeps the token at `ahbode.prep.EHMPATHY_SEATURTLE_GITHUB_TOKEN`. so every token read that runs from an ahbode-org root faults, and the daemon pauses its watches (`tokenfault`). seen for 82 min, with a watch on a third repo stalled too.\n\n## .why it matters\n\none root with a non-ehmpathy manifest org stalls every watch on that daemon, even watches on repos whose own manifest would answer.\n\n## .the shape of the fix\n\n- read the bare key (`keyrack get --key EHMPATHY_SEATURTLE_GITHUB_TOKEN --owner ehmpath --env prep`) at the root, so the root's own manifest org builds the slug (the alert's unlock fix-text already names the bare key); or derive `<org>` from the root's `keyrack.yml` and build `<org>.prep.…`\n- read each watch's token at that watch's own root, so one root's refusal never stalls a peer watch\n- a root with no manifest keeps the full-slug read and the `@all` ambient fallback\n- clamp: a daemon with two watches, one root `org: ahbode`, one `org: ehmpathy` → both read a token; red on today's code\n- the alert's `check:` line names the slug the read actually used\n\n---\n\ndispatched by human + 🐢",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": "findsert",
+  "heldSeq": 24,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "1860"
+}

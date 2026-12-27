@@ -89,6 +89,14 @@ case_run "a bare --play, its value absent"             2 -- grove-1 --play
 case_run "a --play that is no play name"              2 -- grove-1 --play 'a/b'
 case_run "a --scratch outside .local/state"            2 -- grove-1 --play x --scratch 'git/*'
 case_run "a --scratch that climbs"                     2 -- grove-1 --play x --scratch '.local/state/../x'
+case_run "a --scratch of the bare base"                2 -- grove-1 --play x --scratch '.local/state/'
+case_run "a --scratch of the base and one star"        2 -- grove-1 --play x --scratch '.local/state/*'
+case_run "a --scratch of the base and a dot star"      2 -- grove-1 --play x --scratch '.local/state/.*'
+# a flag's value is never the next flag: `--play --scratch` names no play
+case_run "a --play whose value is the next flag"       2 -- grove-1 --play --scratch 'x'
+# the grove is named by --grove as well, as git.grove.play.await takes it
+case_run "--grove names the grove, as await takes it"  0 STUB_PGREP_RC=1 -- --grove grove-1 --play x
+case_run "--grove and a positional grove clash"        2 -- grove-1 --grove grove-2 --play x
 
 # three answers from pgrep, never two
 case_run "pgrep finds none → none ran, rc 0"           0 STUB_PGREP_RC=1 -- grove-1 --play x
@@ -107,6 +115,10 @@ kill -0 "$sleeper" 2>/dev/null && fail "the found play still runs after the stop
 [[ -e "$home/.local/state/proof.abc123" ]] && fail "the named scratch dir is still there"
 [[ -e "$home/.local/state/other.keep" ]] || fail "a scratch dir the glob did not name was removed"
 sleeper=""
+
+# the fix a human is handed must run where the supervisor role links its own wake: the scope tail rides along
+[[ "$transcript" == *"fix: rhx git.grove.wake grove-1 --repo .this --role any --mode apply, then rerun"* ]] \
+  || fail "the unreachable fix names a bare wake, which a box with the supervisor role refuses as ambiguous"
 
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"

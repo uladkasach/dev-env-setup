@@ -55,6 +55,17 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# each selector takes its declared set alone: a typo'd --from would else measure the installed reader
+#   the caller never named, and a typo'd --kind would read a kind that is none
+case "$from" in installed|checkout) ;; *)
+  echo "✋ ConstraintError: --from takes installed or checkout, got '$from'" >&2
+  echo "   └─ fix: --from installed (the reader in ~/), or --from checkout (this checkout's copy)" >&2; exit 2 ;;
+esac
+case "$kind" in full|fable) ;; *)
+  echo "✋ ConstraintError: --kind takes full or fable, got '$kind'" >&2
+  echo "   └─ fix: --kind full (the default), or --kind fable" >&2; exit 2 ;;
+esac
+
 file="$HOME/.bash_aliases.brains.auth.sh"
 # the checkout's root is four dirs above this skill, never `git rev-parse`: a grove's pushed
 #   checkout holds no `.git`, so a rev-parse there answers naught and the path loses its root
@@ -76,11 +87,15 @@ fi
 # lift the jq program out of the function body, so it runs with stderr kept
 prog="$(declare -f _brains_auth_reset_line | awk '/jq -r --arg kind/{f=1;sub(/.*jq -r --arg kind "\$kind" \x27/,"");print;next} f&&/^ *\x27 <<</{exit} f{print}')"
 
+# an empty program would run as the identity filter and read clean: a drift in the function's text fails loud
+[[ -n "$prog" ]] || { echo "✋ ConstraintError: could not lift the jq program out of _brains_auth_reset_line in $file" >&2; echo "   └─ fix: the awk lift in this probe names the jq line's shape; update it to the reader's present text" >&2; exit 2; }
+
 echo "🔬 brains.auth.reset.probe --kind $kind --from $from"
 echo "   ├─ jq: $(command -v jq) · $(jq --version 2>&1)"
 echo "   ├─ reader: $(_brains_auth_reset_line "$node" "$kind")"
-err="$(jq -r --arg kind "$kind" "$prog" <<< "$node" 2>&1 >/dev/null)"
-[[ -z "$err" ]] && { echo "   └─ jq stderr: (none) ✔"; exit 0; }
+err="$(jq -r --arg kind "$kind" "$prog" <<< "$node" 2>&1 >/dev/null)"; jq_rc=$?
+[[ -z "$err" && "$jq_rc" -eq 0 ]] && { echo "   └─ jq stderr: (none) ✔"; exit 0; }
+[[ -z "$err" ]] && { echo "   └─ jq exited $jq_rc and said no word: the probe reads that as a fault, never as clean"; exit 1; }
 echo "   └─ jq stderr"
 # each line jq said, a child branch under its label, the last one closed
 as_branches <<< "$err"

@@ -76,6 +76,20 @@ rm -f "$home/.bashrc"
 phase upsert "upsert, a seat with no ~/.bashrc"
 claim "upsert · a seat with no ~/.bashrc gets one, with the block once" test "$RC" -eq 0 -a "$(markers)" -eq 1
 
+# a ~/.bashrc that cannot be made: the path is a dir, so the upsert refuses and names the path
+rm -f "$home/.bashrc"; mkdir "$home/.bashrc"
+phase upsert "upsert, a ~/.bashrc that cannot be made"
+claim "upsert · a ~/.bashrc that cannot be made refuses, rc 1, and names it" \
+  bash -c '[[ "$1" -eq 1 && "$2" == *"could not make <home>/.bashrc"* ]]' _ "$RC" "${OUT//$home/<home>}"
+rmdir "$home/.bashrc"
+
+# a ~/.bashrc that cannot be appended to: a read-only file with no block
+printf '# ~/.bashrc, read only\n' >"$home/.bashrc"; chmod 444 "$home/.bashrc"
+phase upsert "upsert, a ~/.bashrc that cannot be appended to"
+claim "upsert · a ~/.bashrc that cannot be appended to refuses, rc 1, and names it" \
+  bash -c '[[ "$1" -eq 1 && "$2" == *"could not append the starship init to <home>/.bashrc"* ]]' _ "$RC" "${OUT//$home/<home>}"
+chmod 644 "$home/.bashrc"
+
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"
 play_snap_verify dir="$HERE/.play/permanent/prove.starship-bashrc-converges.snap" name=transcript actual="$transcript" \

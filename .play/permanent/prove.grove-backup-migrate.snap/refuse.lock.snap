@@ -1,0 +1,7 @@
+🗄️ git.grove.backup.migrate --mode apply
+   ├─ grove: g
+   ├─ keepers: 3 (each subject's newest, tagged keep)
+   ├─ legacy snapshots to let go: 5 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   └─ ✋ ConstraintError: a pass has kept the lock for ten minutes
+      └─ rerun once it ends

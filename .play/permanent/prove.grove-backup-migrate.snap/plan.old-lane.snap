@@ -1,0 +1,7 @@
+🗄️ git.grove.backup.migrate --mode plan
+   ├─ grove: g
+   ├─ keepers: 3 (each subject's newest, tagged keep)
+   ├─ legacy snapshots to let go: 5 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   ├─ 🌙 keepers still in the old lane: 1 (a pass moves it into the bound)
+   └─ plan: 9 tag calls owed; acts on naught

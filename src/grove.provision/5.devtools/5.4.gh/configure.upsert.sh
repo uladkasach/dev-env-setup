@@ -114,7 +114,9 @@ grove_provision_5_4_gh_configure_upsert() {
       if printf '%s' "$token" | gh auth login --with-token; then
         unset token
         echo "   • gh authed from the rack (${GH_KEYRACK_ORG}.${GH_KEYRACK_ENV}.${GH_KEYRACK_KEY})"
-        return 0
+        # every authed outcome wires git too: a first apply converges, never a second one
+        grove_provision_5_4_gh_wire_git
+        return
       fi
 
       unset token

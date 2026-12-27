@@ -1,0 +1,8 @@
+🗄️ git.grove.backup.migrate --mode apply
+   ├─ grove: g
+   ├─ keepers: 3 (each subject's newest, tagged keep)
+   ├─ legacy snapshots to let go: 5 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   │  … tagged 0 of 9
+   └─ 💥 MalfunctionError: a tag call faulted: no answer from aws in 60s
+      └─ 0 tags landed; rerun, which tags only what is left

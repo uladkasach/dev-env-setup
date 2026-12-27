@@ -3083,8 +3083,16 @@ _git_grove_set() {
 
 # .what: list registered groves
 _git_grove_list() {
-  local dir empty=1; dir="$(_git_grove_dir)"
-  [[ -d "$dir" && -n "$(ls -A "$dir" 2>/dev/null)" ]] && empty=0
+  local dir empty=1 listed; dir="$(_git_grove_dir)"
+  # an absent dir is an empty forest; a dir that cannot be read is a fault, named with its path
+  if [[ -d "$dir" ]]; then
+    listed="$(ls -A "$dir" 2>&1)" || {
+      echo "🌲 forest"
+      echo "   └─ 💥 MalfunctionError: the registry $dir could not be read: $listed"
+      return 1
+    }
+    [[ -n "$listed" ]] && empty=0
+  fi
   [[ "$empty" -eq 0 ]] && echo "🌲 forest"
   # an empty forest still reads the drift: a fresh box is where a tailnet grove is most owed a name
   if [[ "$empty" -eq 1 ]]; then
@@ -3102,6 +3110,8 @@ _git_grove_list() {
   while IFS= read -r f; do
     [[ -f "$f" ]] || continue
     local n a u h p
+    # an entry jq cannot parse is named, and the drift below fails the read on it
+    jq -e . "$f" >/dev/null 2>&1 || { echo "   ├─ ✗ unreadable entry: $f"; continue; }
     n="$(jq -r '.name' "$f")"
     a="$(jq -r '.sshAlias // .name' "$f")"
     u="$(jq -r '.user' "$f")"
@@ -3118,13 +3128,14 @@ _git_grove_list() {
   local drift kind drift_rc
   drift="$(_git_grove_drift)"; drift_rc=$?
   [[ "$drift_rc" -eq 3 ]] && {
-    echo "   └─ 💥 MalfunctionError: a registry entry is unreadable, so the forest is not proven to match the tailnet"
-    echo "      fix: repair or remove the entry named above, under $(_git_grove_dir)"
+    echo "   ├─ 💥 MalfunctionError: a registry entry is unreadable, so the forest is not proven to match the tailnet"
+    echo "   └─ fix: repair or remove the entry named above, under $(_git_grove_dir)"
     return 1
   }
+  [[ "$drift_rc" -eq 4 ]] && { echo "   └─ 🌙 this tailnet names no grove peer (another tailnet?), so the forest is not checked against it"; return 0; }
   [[ "$drift_rc" -eq 0 ]] || { echo "   └─ 🌙 no tailnet answers here, so the forest is not checked against it"; return 0; }
   if [[ -z "$drift" ]]; then
-    echo "   └─ the forest matches the tailnet ✔"
+    echo "   └─ the forest's tailnet-reached entries match the tailnet ✔"
     return 0
   fi
   # each kind names its OWN fix: sync registers a new grove, and never deletes a dead one
@@ -3148,16 +3159,18 @@ _git_grove_list() {
 #   so a replaced box (a new name) or a dead one shows here first
 #   📜 2026-11-20: a replaced hetzner box left one dead row and no live one, and
 #   `git grove list` printed the dead row as a 🌳 while every reach dialed it
-# exit: 0 = read · 2 = no tailnet answers here (tailscale absent or mute)
+# exit: 0 = read · 2 = no tailnet answers here (tailscale absent or mute, or a reply jq cannot parse)
 _git_grove_tailnet_groves() {
   command -v tailscale >/dev/null 2>&1 || return 2
-  local js
+  local js peer_lines
   js="$(timeout -k 2 10 tailscale status --json </dev/null 2>/dev/null)" || return 2
-  printf '%s' "$js" | jq -r '
+  # a reply jq cannot parse is no read: it must never pass as a tailnet with no grove peer
+  peer_lines="$(printf '%s' "$js" | jq -r '
     .Peer // {} | to_entries[] | .value
-    | ((.DNSName // "") | split(".")[0]) as $n
+    | ((.DNSName // "") | split(".")[0] // "") as $n
     | select($n | startswith("grove-"))
-    | "\($n)\t\(if .Online then "online" else "offline" end)"' | sort
+    | "\($n)\t\(if .Online then "online" else "offline" end)"' 2>/dev/null)" || return 2
+  [[ -z "$peer_lines" ]] || printf '%s\n' "$peer_lines" | sort
 }
 
 # .what: is this registry entry reached over the tailnet, so the tailnet can judge it?
@@ -3165,9 +3178,10 @@ _git_grove_tailnet_groves() {
 #   exid; the tailnet says naught of its instance (`git grove del --orphaned` asks aws)
 _git_grove_entry_is_tailnet() {
   local f="$1" h x p
-  h="$(jq -r '.host // empty' "$f")"
-  x="$(jq -r '.exid // empty' "$f")"
-  p="$(jq -r '.platform // empty' "$f")"
+  # an entry jq cannot read answers empty here; the drift names it as unreadable, once, on its own line
+  h="$(jq -r '.host // empty' "$f" 2>/dev/null)"
+  x="$(jq -r '.exid // empty' "$f" 2>/dev/null)"
+  p="$(jq -r '.platform // empty' "$f" 2>/dev/null)"
   [[ "$p" == hetzner.hetzbot ]] && return 0
   [[ -n "$h" && "$h" != localhost && "$h" != "::1" && "$h" != 127.* ]] && return 0
   [[ -z "$x" ]]
@@ -3180,22 +3194,24 @@ _git_grove_box_of_seat() { printf '%s' "${1%.ground}"; }
 #   gone <entry>  a tailnet-reached entry whose grove is no tailnet peer
 #   new  <peer>   a grove peer with no entry
 # exit: 0 = read · 2 = no tailnet answers here · 3 = an entry was unreadable: the lines printed
-#   are partial, and the forest is not proven to match
+#   are partial, and the forest is not proven to match · 4 = the tailnet holds no grove peer:
+#   no entry was compared, and no green may stand over it
 _git_grove_drift() {
   local dir peers names f n unread=0
   dir="$(_git_grove_dir)"
   peers="$(_git_grove_tailnet_groves)" || return 2
   names="$(cut -f1 <<<"$peers")"
   # a tailnet with NO grove peer cannot judge an entry dead: it is likely another
-  # tailnet, so no entry is called gone on its silence
+  # tailnet, so no entry is called gone on its silence, and the read says it compared none
+  [[ -n "$names" ]] || return 4
   while IFS= read -r f; do
-    [[ -n "$names" ]] || break
     [[ -f "$f" ]] || continue
     _git_grove_entry_is_tailnet "$f" || continue
-    # an entry with no readable name is named on stderr, left out of the drift, and fails the read:
-    # a read error is no drift, and no green may stand over it
+    # an entry with no readable name is named as an `unread` line, left out of the drift, and fails
+    # the read: a read error is no drift, and no green may stand over it. the caller draws the line,
+    # so the drift never prints into the caller's tree
     n="$(jq -r '.name // empty' "$f" 2>/dev/null)"
-    [[ -n "$n" ]] || { echo "   💥 MalfunctionError: could not read a name from the registry entry: $f" >&2; unread=1; continue; }
+    [[ -n "$n" ]] || { printf 'unread\t%s\n' "$f"; unread=1; continue; }
     grep -qxF "$(_git_grove_box_of_seat "$n")" <<<"$names" || printf 'gone\t%s\n' "$n"
   done < <(find "$dir" -maxdepth 1 -type f -name '*.json' 2>/dev/null | sort)
   while IFS= read -r n; do
@@ -3232,7 +3248,7 @@ _git_grove_sync() {
   local mode=plan
   while [[ $# -gt 0 ]]; do
     # a value flag with no value refuses: `shift 2` past the last arg shifts naught
-    [[ "$1" == --mode && $# -lt 2 ]] && { echo "✋ ConstraintError: --mode needs plan or apply" >&2; return 2; }
+    [[ "$1" == --mode && $# -lt 2 ]] && { echo "✋ ConstraintError: --mode needs plan or apply" >&2; echo "   └─ fix: git grove sync --mode plan" >&2; return 2; }
     case "$1" in
       --mode) mode="${2:-}"; shift 2 ;;
       -h|--help)
@@ -3248,22 +3264,31 @@ _git_grove_sync() {
   drift="$(_git_grove_drift)"; drift_rc=$?
   if [[ "$drift_rc" -eq 3 ]]; then
     echo "💥 MalfunctionError: a registry entry is unreadable, so no drift is proven" >&2
-    echo "   fix: repair or remove the entry named above, under $(_git_grove_dir)" >&2
+    local kind n
+    while IFS=$'\t' read -r kind n; do
+      [[ "$kind" == unread ]] && echo "   ├─ ✗ unreadable entry: $n" >&2
+    done <<<"$drift"
+    echo "   └─ fix: repair or remove the entry named above, under $(_git_grove_dir)" >&2
     return 1
+  fi
+  if [[ "$drift_rc" -eq 4 ]]; then
+    echo "🌲 git grove sync --mode $mode"
+    echo "   └─ 🌙 this tailnet names no grove peer (another tailnet?), so the forest is not checked against it"
+    return 0
   fi
   if [[ "$drift_rc" -ne 0 ]]; then
     echo "✋ ConstraintError: no tailnet answers on this box, so no drift can be read" >&2
-    echo "   fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply" >&2
+    echo "   └─ fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply" >&2
     return 2
   fi
 
   echo "🌲 git grove sync --mode $mode"
   if [[ -z "$drift" ]]; then
-    echo "   └─ the forest matches the tailnet ✔"
+    echo "   └─ the forest's tailnet-reached entries match the tailnet ✔"
     return 0
   fi
 
-  local kind n plat unproven=0
+  local kind n plat unproven=0 would_write=0
   while IFS=$'\t' read -r kind n; do
     if [[ "$kind" == gone ]]; then
       echo "   ├─ ✗ $n — its grove is no tailnet peer: a dead or replaced box"
@@ -3288,6 +3313,7 @@ _git_grove_sync() {
 
     if [[ "$mode" == plan ]]; then
       echo "   ├─ + $n — declares hetzner.hetzbot; would register $n and $n.ground"
+      would_write=1
       continue
     fi
     _git_grove_set "$n" --at "camper@$n:22" --platform hetzner.hetzbot >/dev/null \
@@ -3299,9 +3325,10 @@ _git_grove_sync() {
     unproven=1
   done <<<"$drift"
 
-  [[ "$mode" == plan ]] && { echo "   └─ to write: git grove sync --mode apply"; return 0; }
+  # apply is offered only where it has a grove to register: it never deletes, and it never guesses an ec2 tag
+  [[ "$mode" == plan && "$would_write" -eq 1 ]] && { echo "   └─ to write: git grove sync --mode apply"; return 0; }
   [[ "$unproven" -eq 1 ]] && { echo "   └─ each row above with a fix is a human's call"; return 0; }
-  echo "   └─ the forest matches the tailnet ✔"
+  echo "   └─ the forest's tailnet-reached entries match the tailnet ✔"
 }
 
 # .what: the ssh alias to reach a grove by name — refused when ssh would dial another seat

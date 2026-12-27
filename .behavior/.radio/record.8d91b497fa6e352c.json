@@ -1,0 +1,19 @@
+{
+  "key": "8d91b497fa6e352c",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-ehmpathy"
+  },
+  "exid": null,
+  "title": "fix(git.pull.watch): token read from the boot checkout, not the watched tree",
+  "description": "## the defect\n\ngit.pull.watch reads its github token (`ehmpathy.prep.EHMPATHY_SEATURTLE_GITHUB_TOKEN`) from the checkout the daemon booted in, never from the tree of the pr it watches.\n\na daemon that boots in an ahbode worktree then faults on every read:\n\n```\nConstraintError: slug org 'ehmpathy' is not on this manifest's org allowlist\n```\n\nseen 2026-12-15: faulted for 471 min. a fresh push from a third repo (uladkasach/dev-env-setup #227) handed its watch to that daemon, which shows a tokenfault and `watches: none`. the watch is lost, and the pusher gets no signal.\n\n## the outcome wanted\n\na watch reads its token from a checkout whose manifest admits the slug: the watched pr's own root, or a declared home. a daemon in a tokenfault never adopts a new watch silently; the push that set it reports the fault.\n\n---\n\ndispatched by human + beaver 🦫",
+  "status": null,
+  "via": "gh.issues",
+  "auth": null,
+  "idem": null,
+  "heldSeq": 21,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "1842"
+}

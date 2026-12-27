@@ -1,0 +1,5 @@
+🐢 lets weigh the backup...
+
+🗄️ git.tree.backup.cost.get --bucket
+   └─ ✋ ConstraintError: bucket name undeclared
+      └─ owed by ahbode/infrastructure: the bucket name, declared on the box at /etc/grove/backup.bucket (owed item 1)

@@ -11,7 +11,7 @@
 #           2. reach    — the box wakes; the account assertion passes
 #           3. duct     — a command sent down the duct comes back
 #           4. tree   — every bundle verify passes (--mode plan)
-#           5. creds    — the rack answers for github and for aws
+#           5. creds    — the rack answers for github and for aws, and the backup's tags land (a 🌙 here: tags denied)
 #
 #         ⚠️ rung 1 reads the ENTRY and puts no question to aws. LIVENESS is
 #            rung 2's, through `git.grove.wake` → `_find_by_exid`. so this line
@@ -101,7 +101,7 @@ if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; t
   echo "  2. reach    — the box wakes; the account assertion passes"
   echo "  3. duct     — a command sent down the duct comes back"
   echo "  4. tree   — every bundle verify passes (--mode plan)"
-  echo "  5. creds    — the rack answers for github and for aws"
+  echo "  5. creds    — the rack answers for github and for aws, and the backup's tags land (a 🌙 here: tags denied)"
   echo ""
   echo "the subject is the BOX. for a question about a repo ON it, reach for"
   echo "  rhx git.grove.provision test <name>"
@@ -950,10 +950,14 @@ fi
 ######################################################################
 if _in_range 5; then
   echo "      ├─ 5. creds"
+  # `_shell_at` exits 3 with its whole diagnosis on stderr, and every `_ask` below is redirected into a
+  # log, so a `--from 5` climb (rung 4 skipped, no memo yet) would die with no `why:` and no `fix:`.
+  # rung 4 hoists it the same way
+  _shell_at "$GROVE" >/dev/null || exit 3
   if ! _ask 'gh auth status' >"$LOGDIR/gh.log" 2>&1; then
     halt 5 creds \
       "gh holds no auth — its login is taken once at apply time, so a rack rotation does not reach it on its own" \
-      "rhx git.grove.send $GROVE \\" \
+      "rhx git.grove.send $GROVE --repo .this --role any \\" \
       "  --what 'rhx grove.provision --what 5.4.gh --mode apply'" \
       "" \
       "  if the rack itself is empty, place the token first —" \
@@ -964,13 +968,63 @@ if _in_range 5; then
   if ! _ask 'aws sts get-caller-identity' >"$LOGDIR/aws.log" 2>&1; then
     halt 5 creds \
       "the box cannot name its own aws identity — an ambient role is absent, or the aws cli is not configured" \
-      "rhx git.grove.send $GROVE \\" \
+      "rhx git.grove.send $GROVE --repo .this --role any \\" \
       "  --what 'rhx grove.provision --what 5.6.aws --mode apply'" \
       "" \
       "  read what it said —" \
       "tail -20 $LOGDIR/aws.log"
   fi
-  echo "      │  └─ ✔ aws identity answers"
+  echo "      │  ├─ ✔ aws identity answers"
+
+  # the tag grant is a credential too: the backup's retention labels land only once infra's grant is on.
+  # three cases, read from the box's own record: no backup here, no label has landed, a label landed.
+  # each ask is ONE step (the send refuses a chained one); the box's record files name the case
+  # the record dir is tested FIRST: its exit 1 is "no agent here", and any other nonzero exit (the
+  # ask did not run the test, or the read of the dir failed) is "could not measure", never "none"
+  # `RETENTION_DIR` is the dir on the BOX, and the play drives it through the send seam (`GROVE_OPS_SEND`)
+  RETENTION_DIR="/var/lib/grove-backup"
+  retention=none
+  retention_rc=0
+  _ask "test -d $RETENTION_DIR" >"$LOGDIR/retention.log" 2>&1 || retention_rc=$?
+  if [[ "$retention_rc" -eq 0 ]]; then
+    _ask "ls -1 $RETENTION_DIR" >"$LOGDIR/retention.log" 2>&1 && retention=first || { retention_rc=$?; retention=unreadable; }
+  elif [[ "$retention_rc" -ne 1 ]]; then
+    retention=unreadable
+  fi
+  [[ "$retention" == first ]] && grep -qx 'status.json' "$LOGDIR/retention.log" && retention=fresh
+  [[ "$retention" == fresh ]] && grep -qx 'since.txt' "$LOGDIR/retention.log" && retention=landed
+  # a tag landed once when since.txt names it; a decline streak outranks the landed word, since both files stand together
+  landed_once=0
+  grep -qx 'since.txt' "$LOGDIR/retention.log" && landed_once=1
+  [[ "$retention" != none && "$retention" != unreadable ]] && grep -qx 'declined-since.txt' "$LOGDIR/retention.log" && retention=declined
+
+  declined_day=""
+  [[ "$retention" == declined ]] && _ask "cat $RETENTION_DIR/declined-since.txt" >"$LOGDIR/declined.log" 2>&1 \
+    && declined_day="$(grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' "$LOGDIR/declined.log" | tail -n 1)"
+  [[ "$retention" == declined && -z "$declined_day" ]] && retention=unread
+
+  declined_age=0
+  [[ -n "$declined_day" ]] && declined_age="$(( ( $(date -u +%s) - $(date -u -d "$declined_day" +%s 2>/dev/null || echo 0) ) / 86400 ))"
+  # none has landed: the red window stays open, as the pass's own verdict reads it
+  [[ "$retention" == declined && "$landed_once" -eq 0 ]] && retention=red
+  if [[ "$retention" == declined && "$declined_age" -gt 7 ]]; then
+    halt 5 creds \
+      "the backup's tags have been denied since $declined_day ($declined_age days): infra's tag grant is not on this grove, or a write met the migrate deny" \
+      "ask ahbode/infrastructure for s3:PutObjectTagging on this grove's bound, then —" \
+      "rhx git.grove.send ${GROUND:-$GROVE} --repo .this --role any \\" \
+      "  --what 'sudo systemctl start grove-backup.service'"
+  fi
+
+  case "$retention" in
+    landed) echo "      │  └─ ✔ retention tags landed" ;;
+    none) echo "      │  └─ 🌙 no backup agent on this box: none to label" ;;
+    unreadable) echo "      │  └─ 🌙 the backup record at $RETENTION_DIR could not be read (the ask answered $retention_rc): no label is judged; read $LOGDIR/retention.log" ;;
+    first) echo "      │  └─ 🌙 the first backup pass has not ended: the agent is enrolled, and no label can land before its first pass ends" ;;
+    red) echo "      │  └─ 🌙 tags denied since $declined_day ($declined_age days) and none has landed: the red window stays open until infra's grant is on" ;;
+    fresh) echo "      │  └─ 🌙 no tag has landed yet: infra's grant is not on, or no pass ran (no data is at risk; the bill grows until it lands)" ;;
+    declined) echo "      │  └─ 🌙 tags denied since $declined_day ($declined_age days, inside the 7-day decline window): infra's grant is awaited" ;;
+    *) echo "      │  └─ 🌙 the retention record did not answer: read $LOGDIR/retention.log, and $LOGDIR/declined.log where the tags were denied" ;;
+  esac
 fi
 
 echo ""

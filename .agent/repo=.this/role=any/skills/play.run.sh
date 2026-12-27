@@ -106,7 +106,7 @@ while [[ $# -gt 0 ]]; do
       WITHIN="$1"; shift ;;
     --family)
       shift
-      [[ $# -gt 0 && -n "$1" ]] || { refuse "--family needs a slug prefix" "e.g.: --family prove.grove-backup"; }
+      [[ $# -gt 0 && -n "$1" && "$1" != --* ]] || { refuse "--family needs a slug prefix" "e.g.: --family prove.grove-backup"; }
       FAMILY="$1"; shift ;;
     --list) LIST=1; shift ;;
     --all)  ALL=1; shift ;;
@@ -125,9 +125,7 @@ done
 [[ -z "$FAMILY" || "$ALL" -eq 1 ]] || refuse "--family narrows --all" "add --all, or name one play with --play"
 
 if [[ -z "$ROOT" || ! -d "$PLAYDIR" ]]; then
-  echo "   ✋ ConstraintError: no tracked play dir at ${PLAYDIR:-<no checkout>}" >&2
-  echo "      ⇒ an empty set would report as a pass, so this halts instead" >&2
-  exit 2
+  refuse "no tracked play dir at ${PLAYDIR:-<no checkout>}" "an empty set would report as a pass, so this halts instead"
 fi
 
 ######################################################################
@@ -182,6 +180,18 @@ fi
 ######################################################################
 if [[ "$ALL" -eq 1 ]]; then
   [[ -z "$PLAY" ]] || refuse "--all and --play name two subjects" "pick one: rhx play.run --all, or rhx play.run --play <name>"
+  # a family that matches no play ran no claim; zero of zero must never read as every play passed,
+  #   so the refusal comes BEFORE any header or log dir: a run that runs none leaves no trace
+  matched=0
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    slug="$(basename "$f" .play.sh)"
+    [[ -z "$FAMILY" || "$slug" == "$FAMILY"* ]] && matched=$(( matched + 1 ))
+  done < <(git -C "$ROOT" ls-files -- '.play/permanent/*.play.sh' 2>/dev/null)
+  if [[ "$matched" -eq 0 ]]; then
+    [[ -z "$FAMILY" ]] || refuse "no tracked play starts with '$FAMILY'" "read what exists: rhx play.run --list"
+    refuse "no play is tracked in this index" "read what exists: rhx play.run --list"
+  fi
   # the suite's logs land in the checkout's gitignored `.log/`, where a ship report reads the
   #   full-suite verdict — never a random /tmp dir no reader knows to look in
   logdir="$ROOT/.log/role=mechanic/skill=play.run/what=all/$(date -u +%Y-%m-%dT%H-%M-%SZ).pid$$"
@@ -212,20 +222,13 @@ if [[ "$ALL" -eq 1 ]]; then
   done < <(git -C "$ROOT" ls-files -- '.play/permanent/*.play.sh' 2>/dev/null)
   say "      └─ $passed passed · $declined declined · $failed failed"
   echo ""
-  # a family that matched no play ran no claim; zero of zero must never read as every play passed
-  if [[ $(( passed + declined + failed )) -eq 0 ]]; then
-    refuse "no tracked play starts with '$FAMILY'" "read what exists: rhx play.run --list"
-  fi
   [[ "$failed" -gt 0 ]] && { echo "   💥 MalfunctionError: $failed play(s) failed — read each log under ${logdir#"$ROOT"/}" >&2; exit 1; }
   [[ "$declined" -gt 0 ]] && { echo "   🌙 $declined play(s) declined or timed out, so proved no claim — read each log under ${logdir#"$ROOT"/}" >&2; exit 2; }
   echo "🌲 every play passed"
   exit 0
 fi
 
-[[ -n "$PLAY" ]] || {
-  echo "   ✋ ConstraintError: name a play: rhx play.run --play <slug>   (or --list, or --all)" >&2
-  exit 2
-}
+[[ -n "$PLAY" ]] || refuse "name a play" "rhx play.run --play <slug>   (or --list, or --all)"
 
 ######################################################################
 # 🛑 the slug may not escape the tracked play dir
@@ -284,13 +287,11 @@ fi
 #   silenced (`gotcha.a-check-that-cries-wolf-gets-silenced`, m.13)
 ######################################################################
 if ! git -C "$ROOT" ls-files --error-unmatch -- "$TARGET" >/dev/null 2>&1; then
-  echo "   ✋ ConstraintError: '$PLAY' is on disk and NOT in this repo's index" >&2
-  echo "      ⇒ this runner executes only what the repo PUBLISHES, because a" >&2
-  echo "        pulled tree can place a file here — .play/permanent is not in" >&2
-  echo "        GROVE_BOUNDARY_EXCLUDES, and .play/temporary is" >&2
-  echo "      ⇒ if you just wrote it, that is this check at work:" >&2
-  echo "           git add .play/permanent/$PLAY.play.sh" >&2
-  echo "      ⇒ if you did NOT write it, read it before you do aught else" >&2
+  echo "✋ ConstraintError: '$PLAY' is on disk and NOT in this repo's index" >&2
+  echo "   ├─ this runner executes only what the repo PUBLISHES, because a pulled tree can place a file here" >&2
+  echo "   │  (.play/permanent is not in GROVE_BOUNDARY_EXCLUDES, and .play/temporary is)" >&2
+  echo "   ├─ if you just wrote it, that is this check at work: git add .play/permanent/$PLAY.play.sh" >&2
+  echo "   └─ if you did NOT write it, read it before you do aught else" >&2
   exit 2
 fi
 
@@ -300,16 +301,14 @@ fi
 case "$PLAY" in
   prove.*|verify.*|diagnose.*|await.*|hibernate.*) : ;;
   repair.*)
-    echo "   ✋ ConstraintError: '$PLAY' is a repair play, and this repo has no such verb" >&2
-    echo "      ⇒ a play that moves a box FORWARD toward the declared state is" >&2
-    echo "        a BUNDLE (rule.forbid.repair-plays)" >&2
-    echo "      fix: rhx grove.provision --what <slug> --mode apply" >&2
+    echo "✋ ConstraintError: '$PLAY' is a repair play, and this repo has no such verb" >&2
+    echo "   ├─ a play that moves a box FORWARD toward the declared condition is a BUNDLE (rule.forbid.repair-plays)" >&2
+    echo "   └─ fix: rhx grove.provision --what <slug> --mode apply" >&2
     exit 2 ;;
   *)
-    echo "   ✋ ConstraintError: '$PLAY' does not name a verb this runner drives" >&2
-    echo "      ⇒ allowed: prove.* verify.* diagnose.* await.* hibernate.*" >&2
-    echo "      ⇒ the verb says what the play may do to the box, so an unnamed" >&2
-    echo "        one carries no such promise" >&2
+    echo "✋ ConstraintError: '$PLAY' does not name a verb this runner drives" >&2
+    echo "   ├─ allowed: prove.* verify.* diagnose.* await.* hibernate.*" >&2
+    echo "   └─ the verb says what the play may do to the box, so an unnamed one carries no such promise" >&2
     exit 2 ;;
 esac
 
@@ -335,13 +334,12 @@ echo ""
 if [[ "$rc" -eq 0 ]]; then
   echo "🌲 $PLAY ✔"
 elif [[ "$rc" -eq 124 || "$rc" -eq 137 ]]; then
-  echo "   ✋ ConstraintError: $PLAY did not finish within ${WITHIN}s, so it proved no claim" >&2
-  echo "      ⇒ a bound that elapses is not a verdict about the subject" >&2
-  echo "      read it wider: rhx play.run --play $PLAY --within 3600" >&2
+  echo "✋ ConstraintError: $PLAY did not finish within ${WITHIN}s, so it proved no claim" >&2
+  echo "   ├─ a bound that elapses is not a verdict about the subject" >&2
+  echo "   └─ read it wider: rhx play.run --play $PLAY --within 3600" >&2
   exit 2
 elif [[ "$rc" -eq 2 ]]; then
-  echo "   ✋ ConstraintError: $PLAY declined — its subject is absent, so it proved no claim" >&2
-  exit 2
+  refuse "$PLAY declined — its subject is absent, so it proved no claim" "a play declines when what it reads is absent; read its output above"
 else
   echo "   💥 MalfunctionError: $PLAY failed (exit $rc)" >&2
   exit 1

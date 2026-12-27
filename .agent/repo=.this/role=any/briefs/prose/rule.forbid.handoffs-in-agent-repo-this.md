@@ -3,7 +3,7 @@
 ## .what
 
 **a handoff never lives under `.agent/repo=.this/`.** it lives in the route that raised it:
-`.behavior/<route>/handoff.<owner>.<subject>.md`.
+`.behavior/<route>/handoff.to=<owner>.md`.
 
 ## .why
 

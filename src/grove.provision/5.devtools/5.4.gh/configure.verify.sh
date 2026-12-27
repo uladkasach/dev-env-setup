@@ -57,10 +57,13 @@ grove_provision_5_4_gh_configure_verify() {
 
     # off a camp grove, gh is ALSO git's https credential (see the upsert)
     if [[ "${GROVE_ENV_SERVER:-}" != cloud@* ]]; then
-      if git config --global --get-all credential."https://github.com".helper 2>/dev/null | grep -q 'gh auth git-credential'; then
+      # captured first, then matched: no `-q` at the tail of a pipeline under the driver's pipefail
+      local helpers_cfg
+      helpers_cfg="$(git config --global --get-all credential."https://github.com".helper 2>/dev/null || true)"
+      if [[ "$helpers_cfg" == *'gh auth git-credential'* ]]; then
         echo "   • git over https draws from gh ✔"
       else
-        echo "   ✋ ConstraintError: git over https has no credential on $GROVE_ENV_SERVER" >&2
+        echo "   ✋ ConstraintError: git over https has no credential on ${GROVE_ENV_SERVER:-<tier unset>}" >&2
         echo "      ⇒ gh has the login, but git never asks it, so every push asks for a username" >&2
         echo "      fix: rhx grove.provision --what 5.4.gh --mode apply" >&2
         return 1

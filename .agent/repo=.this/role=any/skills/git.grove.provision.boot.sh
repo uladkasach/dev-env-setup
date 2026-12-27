@@ -438,9 +438,9 @@ drive_seat() {
   if ! rhx_run git.grove.push "$seat" --from . --into "$INTO" --mode apply >/dev/null; then
     halt "$step" "$label" \
       "the push to $seat did not land" \
-      "$RHX git.grove.wake $seat --mode apply" \
+      "$RHX git.grove.wake $seat --mode apply$(rhx_scope)" \
       "$(boot_reach_road_line)" \
-      "$RHX git.grove.push $seat --from . --into '$INTO' --mode apply"
+      "$RHX git.grove.push $seat --from . --into '$INTO' --mode apply$(rhx_scope)"
   fi
   say "│  ├─ push ✔"
 
@@ -508,7 +508,7 @@ drive_seat() {
       "the run marker did not land, so no read here can be bounded to THIS run" \
       "⚠️ do NOT apply without it. an unbounded read reports a PRIOR run's" \
       "   verdict as this one's — a false ✔ as readily as a false ✋" \
-      "$RHX git.grove.send $seat --reply --what 'stat -c %y $log'"
+      "$RHX git.grove.send $seat --reply --what 'stat -c %y $log'$(rhx_scope)"
   fi
   say "│  ├─ run marked ✔"
 
@@ -604,7 +604,7 @@ drive_seat() {
         "the apply COMPLETED and left claims — each is named above, with its fix" \
         "a claim is a defect in a BUNDLE, fixed now and never filed" \
         "(rule.forbid.deferred-provision-defects). read THIS run's log —" \
-        "$RHX git.grove.send $seat --reply --what '$slice'"
+        "$RHX git.grove.send $seat --reply --what '$slice'$(rhx_scope)"
     fi
 
     [[ $(( waited % 120 )) -eq 0 ]] && say "│  │  · ${waited}s — at work"

@@ -1,0 +1,3 @@
+✋ ConstraintError: this box is grove-1, and grove-2's recover runs on grove-2's own box
+   ├─ rhx git.grove.wake grove-2
+   └─ rhx git.grove.send --repo .this --role any grove-2 --reply --what 'rhx git.tree.backup.recover --from grove-2 --subject user=<seat>/org=acme/repo=widget/tree=widget --day 2026-11-20 --mode apply'

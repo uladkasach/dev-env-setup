@@ -1,0 +1,3 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-20 --mode apply
+   └─ ✋ ConstraintError: the version is 6000000000 bytes, past the 5 GB a copy-object takes
+      └─ the admin tier copies it by multipart; no act was made

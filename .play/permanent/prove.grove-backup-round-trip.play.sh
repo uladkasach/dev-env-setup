@@ -59,9 +59,9 @@ echo "🌲 prove.grove-backup-round-trip"
 # shellcheck source=/dev/null
 source "$BUNDLE/grove-backup"
 # shellcheck source=/dev/null
-source "$HERE/.agent/repo=.this/role=any/skills/grove.backup.restore.sh"
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.restore.sh"
 # shellcheck source=/dev/null
-source "$HERE/.agent/repo=.this/role=any/skills/grove.backup.get.sh"
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.get.sh"
 
 BUCKET="$fixture/bucket"
 STATE="$fixture/state"
@@ -198,6 +198,11 @@ printf 'dep\n'     >"$clone/node_modules/dep/index.js"
 # a python env, which this clone alone ignores
 printf '.venv/\n' >>"$clone/.git/info/exclude"
 mkdir -p "$clone/.venv/lib" && printf 'env\n' >"$clone/.venv/lib/site.py"
+# scratch, which this clone ignores: `.temp` is a rebuilt dir, so it never rides
+printf '.temp/\n.log/\n' >>"$clone/.git/info/exclude"
+mkdir -p "$clone/.temp/scratch" && printf 'scratch\n' >"$clone/.temp/scratch/a.log"
+# a skill's run output: git ignores it, a run writes it, and no restore needs it
+mkdir -p "$clone/.log/skill=run" && printf 'run output\n' >"$clone/.log/skill=run/out.log"
 gx -C "$clone" branch feat-x
 wt="$seat/git/acme/_worktrees/widget.feat-x"
 gx -C "$clone" worktree add -q "$wt" feat-x
@@ -386,6 +391,8 @@ claim "tree · a changed file in a tracked build dir rides" holds tree=widget sr
 claim "tree · a git-ignored build dir is cut" lacks tree=widget pkg/build
 claim "tree · node_modules never rides" lacks tree=widget node_modules
 claim "tree · an ignored .venv never rides" lacks tree=widget .venv
+claim "tree · an ignored .temp never rides" lacks tree=widget .temp
+claim "tree · an ignored .log never rides" lacks tree=widget .log
 claim "tree · an untracked .env never rides" lacks tree=widget .env
 claim "tree · a key inside an untracked dir never rides" lacks tree=widget site.pem
 claim "tree · the rest of that dir rides" holds tree=widget certs/readme.txt
@@ -449,16 +456,16 @@ claim "pass 2 · naught changed, so naught is put" test "$(status '"\(.put) \(.s
 claim "pass 2 · and naught is packed" test "$(packs)" -eq 0
 claim "pass 2 · a quiet pass names no rules move" no_rules_banner
 
-# the refresh age: a quiet unit whose latest object nears the grant's 90-day archive is put
-#   again, so a live tree stays restorable by its own box (S8). on a copy, so the moved clock
+# the refresh age: a quiet unit whose latest object nears the rules' archive (30 days after its
+#   put) is put again at 21 days, so a live tree stays restorable by its own box (S8). on a copy, so the moved clock
 #   never dates an object later claims read
 cp -a "$BUCKET" "$fixture/bucket.refresh"; cp -a "$STATE" "$fixture/state.refresh"
 BUCKET="$fixture/bucket.refresh"; STATE="$fixture/state.refresh"
-grove_backup_now() { echo $(( $(date -u +%s) + 79 * 86400 )); }
+grove_backup_now() { echo $(( $(date -u +%s) + 20 * 86400 )); }
 packs_reset
 run
 claim "refresh · a quiet unit one day short of the refresh age is skipped" test "$(status '"\(.put) \(.skipped)"')" == "0 $units"
-grove_backup_now() { echo $(( $(date -u +%s) + 81 * 86400 )); }
+grove_backup_now() { echo $(( $(date -u +%s) + 22 * 86400 )); }
 refresh_day="$(grove_backup_today)"
 packs_reset
 run
@@ -512,6 +519,8 @@ claim "upgrade · the pass after it names the move no more" no_rules_banner
 packs_reset
 printf 'rebuilt again\n' >"$clone/pkg/build/out.js"
 printf 'env again\n' >"$clone/.venv/lib/site.py"
+printf 'scratch again\n' >"$clone/.temp/scratch/a.log"
+printf 'run output again\n' >"$clone/.log/skill=run/out.log"
 run
 claim "rebuild · a write in an ignored rebuilt dir packs naught" test "$(packs)" -eq 0
 
@@ -520,6 +529,18 @@ claim "rebuild · a write in an ignored rebuilt dir packs naught" test "$(packs)
 gx -C "$clone" config branch.main.description "the trunk"
 run
 claim "config · an edit to the repo config alone re-puts the clone" grep -qx "user=$ME/org=acme/repo=widget/tree=widget" "$fixture/puts"
+claim "journal · a put names its cause beside it" grep -q -e '↳ .*widget · put because: ' "$fixture/run.out"
+
+# the objects pack is made on one thread: a threaded delta search packs the same objects into
+#   different bytes each run, so a tree that packs again with no content change hashed anew and put again
+mkdir -p "$fixture/gitspy" && : >"$fixture/pack.argv"
+real_git="$(command -v git)"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>%q\nexec %q "$@"\n' "$fixture/pack.argv" "$real_git" >"$fixture/gitspy/git"
+chmod +x "$fixture/gitspy/git"
+gx -C "$clone" config branch.main.description "the trunk, again"
+( PATH="$fixture/gitspy:$PATH"; run )
+claim "pack · the objects pack is made on one thread, so the same objects hash the same" \
+  grep -q -e 'pack.threads=1.* pack-objects ' "$fixture/pack.argv"
 
 # an origin that does not answer (a lapsed credential reads the same): counted, named, every pass
 live_origin="$(gx -C "$clone" remote get-url origin)"
@@ -620,6 +641,15 @@ claim "tracked · its chain puts naught for it" bash -c '! grep -qx "$1" "$2"' _
 packs_reset
 run
 claim "chain · a quiet pass puts no segment" test "$(status .put)" -eq 0 -a ! -s "$fixture/puts"
+
+# a change to a transcript's ctime alone (same inode, same size, same bytes) puts no segment: its
+#   bytes are on the chain already, so a touch must never re-ship a whole transcript
+packs_reset
+transcript_mode="$(stat -c %a "$wt/$transcript_rel")"
+chmod 600 "$wt/$transcript_rel" && chmod "$transcript_mode" "$wt/$transcript_rel"
+run
+keep_run "a transcript's ctime moved, its bytes did not" "verdict $(status .verdict)"
+claim "chain · a ctime-only change to a transcript puts no segment" test "$(status .put)" -eq 0 -a ! -s "$fixture/puts"
 
 # work and a conversation move in one pass: the tree and a segment both put, and the pair
 #   counts once, as a unit and its chain always do (p4)
@@ -749,7 +779,7 @@ claim "rebuild · a box that never wrote its name's prefix writes naught to it" 
 claim "rebuild · it fails, named, never a ✓" \
   test "$(status .cause)" == "grove=grove-1 holds a backup this box never wrote"
 claim "rebuild · the fix names the seat, the restore, then the adopt" \
-  bash -c '[[ "$1" == *"as camper"*"rhx grove.backup.restore --from grove-1 --all"*"grove-backup --adopt" ]]' _ "$(status .fix)"
+  bash -c '[[ "$1" == *"as camper"*"rhx git.tree.backup.restore --from grove-1 --all"*"grove-backup --adopt" ]]' _ "$(status .fix)"
 keep_status rebuild
 run; rc=$?
 claim "rebuild · its own failed status never unlocks the next pass" \
@@ -1396,8 +1426,22 @@ STUB_LIST=3
 refusal "the bucket list denied"                               2 --from grove-1 --all
 claim "denied list · names the verb and the isolation line" \
   bash -c 'grep -q "access denied: s3:ListBucket" "$1" && grep -q "its declared predecessor alone" "$1"' _ "$fixture/out"
+# a list that gives no answer: a malfunction a retry may cure, the list named as the cause
+GROVE_BACKUP_AWS_ERR="the endpoint timed out"; STUB_LIST=5
+refusal "the bucket list gives no answer"                      1 --from grove-1 --all
+claim "list with no answer · a 💥 that names the list, never a ✋" \
+  bash -c 'grep -q "💥 MalfunctionError: cannot reach the backup bucket · the list failed" "$1" && ! grep -q "✋" "$1"' _ "$fixture/out"
+GROVE_BACKUP_AWS_ERR=""; STUB_LIST=0
+# a path where a clone belongs is a plain dir: the restore leaves it, and names the way aside
+noclone_seat="$fixture/noclone/$ME"
+mkdir -p "$noclone_seat/git/acme/widget"
+( HOME="$noclone_seat"; restore_main --from grove-1 --of acme/widget --tree widget ) >"$fixture/out" 2>&1; rc=$?
+snap_refusals+=$'\n'"## a path where a clone belongs is no clone"$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"$'\n'
+claim "no clone at the path · refuses" test "$rc" -ne 0
+claim "no clone at the path · names the path and the way aside" \
+  bash -c 'grep -q "is present and is no clone; it is left as it stands" "$1" && grep -q "lay the subject aside instead: --into <dir>" "$1"' _ "$fixture/out"
 STUB_LIST=0 STUB_GET=3
-refusal "one unit's object denied"                             2 --from grove-1 --orphan acme/widget.dropped --into "$fixture/aside/denied"
+refusal "one unit's object denied"                            2 --from grove-1 --orphan acme/widget.dropped --into "$fixture/aside/denied"
 claim "denied object · a ✋ with the grant's line, never a fixless malfunction" \
   bash -c 'grep -q "✋ ConstraintError: access denied: s3:GetObject" "$1" && grep -q "fix: the grant refused it" "$1" && ! grep -q "💥" "$1"' _ "$fixture/out"
 claim "denied object · naught is laid" test ! -e "$fixture/aside/denied"
@@ -1406,7 +1450,7 @@ STUB_GET=0
 STUB_CLASS=DEEP_ARCHIVE STUB_RESTORE=None STUB_THAW=3
 refusal "an archived unit past the 90-day reach"               2 --from grove-1 --orphan acme/widget.dropped --into "$fixture/aside/locked"
 claim "locked · a ✋ that names the reach and the admin thaw, never a camper retry" \
-  bash -c 'grep -q "past this box.s 90-day reach" "$1" && grep -q "aws s3api restore-object" "$1" && ! grep -q "thaw requested" "$1"' _ "$fixture/out"
+  bash -c 'grep -q "past this box.s 90-day reach" "$1" && grep -q "rhx git.grove.backup.thaw --grove grove-1 --key" "$1" && ! grep -q "aws s3api" "$1" && ! grep -q "thaw requested" "$1"' _ "$fixture/out"
 claim "locked · naught is laid" test ! -e "$fixture/aside/locked"
 STUB_CLASS=STANDARD STUB_THAW=0
 # no bucket declared on this box: the cause names the declaration, never an empty list
@@ -1462,7 +1506,7 @@ refusal "a restore is active on this seat"                     2 --from grove-1 
 exec 9>&-
 
 ######################################################################
-# grove.backup.get — the list surfaces a commander reads before a restore
+# git.tree.backup.get — the list surfaces a commander reads before a restore
 ######################################################################
 get() { ( get_main "$@" ) >"$fixture/out" 2>&1; }
 out_has() { grep -qF -- "$1" "$fixture/out"; }
@@ -1545,6 +1589,31 @@ STUB_CRED=5; get --list; rc=$?; snap_get_nocred+=$'\n\n'"## aws gave no answer (
 claim "get · no answer from aws · exit 1, a retry may cure it" test "$rc" -eq 1
 claim "get · no answer from aws · reads as a malfunction" out_has "💥 MalfunctionError: cannot reach the backup bucket"
 claim "get · no answer from aws · names the retry" out_has "or retry now: sudo systemctl start grove-backup.service"
+# the list itself refuses, on each read a human can ask: the fleet, and one grove's subjects. a refused
+#   grant is a constraint; any other answer is a malfunction that a retry may cure
+snap_get_nocred+=$'\n\n'"## the list is refused on the fleet read (rc 3)"
+STUB_LIST=3 STUB_PREFIXES=3; get --list; rc=$?; STUB_PREFIXES=0
+snap_get_nocred+=$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"
+claim "get --list · a refused list grant · exit 2" test "$rc" -eq 2
+claim "get --list · a refused list grant · the grant named" out_has "access denied: s3:ListBucket"
+snap_get_nocred+=$'\n\n'"## the list is refused on one grove's read (rc 3)"
+STUB_LIST=3; get --from grove-1 --list; rc=$?
+snap_get_nocred+=$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"
+claim "get --from · a refused list grant · exit 2" test "$rc" -eq 2
+claim "get --from · a refused list grant · the grant named" out_has "access denied: s3:ListBucket"
+snap_get_nocred+=$'\n\n'"## the list gives no answer on one grove's read (rc 5)"
+GROVE_BACKUP_AWS_ERR="the endpoint timed out"; STUB_LIST=5; get --from grove-1 --list; rc=$?; STUB_LIST=0; GROVE_BACKUP_AWS_ERR=""
+snap_get_nocred+=$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"
+claim "get --from · a list with no answer · exit 1" test "$rc" -eq 1
+claim "get --from · a list with no answer · the list named as the fault" out_has "💥 MalfunctionError: cannot reach the backup bucket · the list failed"
+# a box whose bucket name is undeclared reaches no list at all
+mv "$fixture/etc/bucket" "$fixture/etc/bucket.aside"
+snap_get_nocred+=$'\n\n'"## the bucket name is undeclared"
+get --from grove-1 --list; rc=$?
+snap_get_nocred+=$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"
+mv "$fixture/etc/bucket.aside" "$fixture/etc/bucket"
+claim "get --from · an undeclared bucket · exit 2" test "$rc" -eq 2
+claim "get --from · an undeclared bucket · the cause named" out_has "bucket name undeclared"
 
 # the bare status tree, its help, and its refusals: one snap. systemctl is a stub, so the
 #   enrolment a human reads is the fixture's, never this box's
@@ -1611,7 +1680,7 @@ surface_kept zero-units "zero units"
 claim "get · failed, zero units · names it" out_has "no subjects found under"
 surface_kept rebuild "a rebuilt box that kept a dead grove's name"
 claim "get · failed, a rebuild · names the restore, then the adopt" \
-  bash -c 'grep -q "grove.backup.restore --from grove-1 --all" "$1" && grep -q "grove-backup --adopt" "$1"' _ "$fixture/out"
+  bash -c 'grep -q "git.tree.backup.restore --from grove-1 --all" "$1" && grep -q "grove-backup --adopt" "$1"' _ "$fixture/out"
 surface_kept disk-unit "one unit with no room on the disk"
 claim "get · failed, one unit · draws its unit and why as a row" out_has "/tree=widget.feat-x: disk · "
 surface_kept gap "a tree whose commits ride in no unit"

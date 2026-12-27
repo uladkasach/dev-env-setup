@@ -4,7 +4,7 @@
 #
 # .who reads it
 #   - the agent, `grove-backup`, run as camper by `grove-backup.service`
-#   - `rhx grove.backup.get` and `rhx grove.backup.restore`, run by a seat
+#   - `rhx git.tree.backup.get` and `rhx git.tree.backup.restore`, run by a seat
 #   - the plays that prove the reach order and the round trip
 #
 # .why every box fact is a FUNCTION
@@ -46,7 +46,7 @@ GROVE_BACKUP_SCOPE_EXCLUDE=('~/.claude/.credentials.json' '~/.rhachet/keyrack/va
 #   uncommitted edits must ride along (inventory b17)
 # .why one list, read by ONE function (grove_backup_tree_rebuilt_dirs): the pack cuts
 #   these dirs and the change checks prune them, so a rebuild never repacks a tree
-GROVE_BACKUP_REBUILT_DIRS=(node_modules dist build out coverage .next .nuxt .turbo .parcel-cache .cache
+GROVE_BACKUP_REBUILT_DIRS=(node_modules dist build out coverage .next .nuxt .turbo .parcel-cache .cache .temp .log
                            .venv venv __pycache__ .pytest_cache .mypy_cache .tox target .gradle .terraform)
 
 # .what = the basename shapes of a plaintext credential, cut from EVERY unit at any depth
@@ -93,7 +93,7 @@ grove_backup_files_kb() {
 }
 
 # .what = the tree unit format: its version, and the git dir entries its checkout carries
-# .why declared ONCE, here: the pack writes them and grove.backup.restore reads them,
+# .why declared ONCE, here: the pack writes them and git.tree.backup.restore reads them,
 #   and both source this file — so the writer and the reader can never drift apart
 # .what v3 = a tree unit carries no untracked or ignored path under `.agent/.actors`: the clones'
 #   conversations ride in the tree's own chain (GROVE_BACKUP_CHAIN_DIR_REL), so an append never
@@ -487,12 +487,30 @@ GROVE_BACKUP_AWS_TIMEOUT_SECS=900
 # the box facts — each a function, so a play can point it at a fixture
 ######################################################################
 grove_backup_name_file()   { printf '/etc/grove/name'; }
-grove_backup_bucket_file() { printf '/etc/grove/backup.bucket'; }
+grove_backup_bucket_file() { printf '%s' "${GROVE_BACKUP_BUCKET_FILE:-/etc/grove/backup.bucket}"; }
 # the grove this one replaced, declared by infra beside the bucket name (S8); absent on a box
 #   that replaced none
 grove_backup_predecessor_file() { printf '/etc/grove/backup.predecessor'; }
 grove_backup_seat_home()   { printf '%s' "$HOME"; }
-grove_backup_state_dir()   { printf '/var/lib/grove-backup'; }
+grove_backup_state_dir()   { printf '%s' "${GROVE_BACKUP_AGENT_DIR:-/var/lib/grove-backup}"; }
+
+# .what = point the admin tier at the dirs a laptop really has, for the forms that run with no box
+#   (git.forest.backup.migrate, git.forest.backup.migration.get, git.grove.backup.migration.verify --grove)
+# .why the box's own paths (/var/lib/grove-backup, /etc/grove/backup.bucket) are the camp grove's: a
+#   non-root admin seat on a laptop can write the first and declares the second nowhere. the admin dir is
+#   ${GROVE_BACKUP_ADMIN_DIR:-${XDG_DATA_HOME:-~/.local/share}/grove-backup}:
+#   - the plan stamp lives there, never in the box agent's dir (an admin on a camp box leaves its own alone)
+#   - the bucket name is read from <admin dir>/backup.bucket (one line) when that file exists, or when the
+#     box declares none; a GROVE_BACKUP_BUCKET_FILE already set wins
+grove_backup_admin_seat_use() {
+  local dir="${GROVE_BACKUP_ADMIN_DIR:-${XDG_DATA_HOME:-${HOME:-}/.local/share}/grove-backup}"
+  GROVE_BACKUP_AGENT_DIR="${GROVE_BACKUP_AGENT_DIR:-$dir}"
+  if [[ -z "${GROVE_BACKUP_BUCKET_FILE:-}" ]]; then
+    if [[ -r "$dir/backup.bucket" || ! -r "$(grove_backup_bucket_file)" ]]; then
+      GROVE_BACKUP_BUCKET_FILE="$dir/backup.bucket"
+    fi
+  fi
+}
 grove_backup_status_file() { printf '%s/status.json' "$(grove_backup_state_dir)"; }
 grove_backup_now()         { date -u +%s; }
 # .why a stamp to the nanosecond: an edit in the same second as a pack start, but
@@ -628,7 +646,7 @@ grove_backup_s3_list_rows() {
   [[ "$n" -eq 0 ]] && return 0
   echo "⚠️ $(grove_backup_plural "$n" "listed row") dropped: no put writes a row of that shape" >&2
   jq -r "(. // [])[] | select(($GROVE_BACKUP_S3_ROW_ADMIT) | not) | @json" "$json" \
-    | LC_ALL=C tr -c '\040-\176\n' '?' | head -n 8 | sed 's/^/   · /' >&2
+    | LC_ALL=C tr -c '\040-\176\n' '?' | awk 'NR <= 8 { print "   · " $0 }' >&2
   return 0
 }
 
@@ -673,13 +691,15 @@ grove_backup_s3_put() {
 # .what = copy one object to another key, within the bucket: no download, its metadata (the
 #   sha256) kept [i011]
 # .why the move into the bound [a003]: it reads the old address and writes its twin under the
-#   grove's own seat; the copy source is url-encoded, as the api asks
+#   grove's own seat
+# ⚠️ the source goes in RAW: the api asks for a url-encoded source, and the cli encodes it itself.
+#   encoded here too, `grove=` leaves as `grove%253D`, and s3 answers NoSuchKey on every copy
+#   (clamp: prove.grove-backup-copy-source-on-the-wire)
 grove_backup_s3_copy() {
-  local src="$1" dst="$2" enc
+  local src="$1" dst="$2"
   grove_backup_assert_in_bound "$dst" || return
-  enc="$(jq -rn --arg s "$GROVE_BACKUP_BUCKET/$src" '$s | split("/") | map(@uri) | join("/")')" || return 5
   grove_backup_aws s3:CopyObject /dev/null s3api copy-object \
-    --bucket "$GROVE_BACKUP_BUCKET" --copy-source "$enc" --key "$dst" --metadata-directive COPY
+    --bucket "$GROVE_BACKUP_BUCKET" --copy-source "$GROVE_BACKUP_BUCKET/$src" --key "$dst" --metadata-directive COPY
 }
 
 grove_backup_s3_get() {
@@ -737,6 +757,8 @@ grove_backup_reach_check() {
   if [[ "$rc" -eq 1 ]]; then
     GROVE_BACKUP_CAUSE="bucket name undeclared"
     GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the bucket name, declared on the box at $file (owed item 1)"
+    # the admin tier's own copy (grove_backup_admin_seat_use): the human writes it, one line
+    [[ -n "${GROVE_BACKUP_BUCKET_FILE:-}" ]] && GROVE_BACKUP_FIX="write the bucket's name, one line, at $file: the admin tier declares it here, on a seat with no box"
     return 2
   fi
   if [[ "$rc" -ne 0 ]]; then
@@ -810,11 +832,8 @@ grove_backup_key_rel() {
   [[ "$key" == grove=?*/* ]] || return 1
   g="${key%%/*}"
   rest="${key#*/}"
-  if [[ "$rest" == "$GROVE_BACKUP_BOUND_INSIDE"/* ]]; then
-    rest="${rest#"$GROVE_BACKUP_BOUND_INSIDE"/}"
-  elif [[ "$rest" == bound=* ]]; then
-    return 1
-  fi
+  [[ "$rest" == bound=* && "$rest" != "$GROVE_BACKUP_BOUND_INSIDE"/* ]] && return 1
+  [[ "$rest" == "$GROVE_BACKUP_BOUND_INSIDE"/* ]] && rest="${rest#"$GROVE_BACKUP_BOUND_INSIDE"/}"
   printf '%s/%s' "$g" "$rest"
 }
 
@@ -848,13 +867,8 @@ grove_backup_s3_list_grove() {
   grove_backup_s3_list "grove=$g/$GROVE_BACKUP_BOUND_INSIDE/" "$out.inside" || { rc=$?; rm -f "$out.inside"; return "$rc"; }
   grove_backup_s3_list "grove=$g/user=" "$out.old"
   rc=$?
-  if [[ "$rc" -eq 3 ]]; then
-    GROVE_BACKUP_OLD_LANE_UNREAD=1
-    : >"$out.old"
-  elif [[ "$rc" -ne 0 ]]; then
-    rm -f "$out.inside" "$out.old"
-    return "$rc"
-  fi
+  [[ "$rc" -eq 3 ]] && { GROVE_BACKUP_OLD_LANE_UNREAD=1; : >"$out.old"; rc=0; }
+  [[ "$rc" -ne 0 ]] && { rm -f "$out.inside" "$out.old"; return "$rc"; }
   cat "$out.inside" "$out.old" >"$out.raw"
   rm -f "$out.inside" "$out.old"
   grove_backup_index_merge <"$out.raw" >"$out"
@@ -904,6 +918,12 @@ grove_backup_index_merge() {
 ######################################################################
 grove_backup_class_needs_thaw() { [[ "$1" == DEEP_ARCHIVE || "$1" == GLACIER ]]; }
 
+# .what = the cause a failed copy names, from the copy's rc: 3 is the denied grant
+grove_backup_move_fail_why_get() {
+  [[ "$1" -eq 3 ]] && { echo "access denied: s3:CopyObject"; return 0; }
+  echo "the copy failed: ${GROVE_BACKUP_AWS_ERR:-no stderr}"
+}
+
 grove_backup_move_into_bound() {
   local raw="$1" failures="$2" key class twin rc subj
   GROVE_BACKUP_MOVE_COPIED=0 GROVE_BACKUP_MOVE_LEFT=0 GROVE_BACKUP_MOVE_REFUSED=0 GROVE_BACKUP_MOVE_AWAIT=0
@@ -925,16 +945,13 @@ grove_backup_move_into_bound() {
       GROVE_BACKUP_MOVE_COPIED=$((GROVE_BACKUP_MOVE_COPIED + 1))
       continue
     fi
-    if [[ "$rc" -eq 3 ]]; then
-      GROVE_BACKUP_MOVE_REFUSED=$((GROVE_BACKUP_MOVE_REFUSED + 1))
-    else
-      GROVE_BACKUP_MOVE_LEFT=$((GROVE_BACKUP_MOVE_LEFT + 1))
-    fi
+    [[ "$rc" -eq 3 ]] && GROVE_BACKUP_MOVE_REFUSED=$((GROVE_BACKUP_MOVE_REFUSED + 1))
+    [[ "$rc" -ne 3 ]] && GROVE_BACKUP_MOVE_LEFT=$((GROVE_BACKUP_MOVE_LEFT + 1))
     # its subject, and the snapshot within it: `date=<day>.tar.gz`, or `chain=<ts>/seg=NNNN.tar.gz`
     subj="$(grove_backup_key_unit "$key")"
     subj="${subj%/chain=*}"
     jq -nc --arg unit "$subj" --arg key "$key" --arg leaf "${key##*"$subj"/}" \
-      --arg why "$([[ "$rc" -eq 3 ]] && echo "access denied: s3:CopyObject" || echo "the copy failed: ${GROVE_BACKUP_AWS_ERR:-no stderr}")" \
+      --arg why "$(grove_backup_move_fail_why_get "$rc")" \
       '{ unit: $unit, kind: "move", key: $key, leaf: $leaf, why: $why }' >>"$failures"
   done < <(grove_backup_move_todo "$raw")
   [[ $((GROVE_BACKUP_MOVE_REFUSED + GROVE_BACKUP_MOVE_LEFT)) -eq 0 ]]
@@ -994,7 +1011,7 @@ GROVE_BACKUP_MOVE_NAMED_MAX=8
 # .what = the move line a pass prints, empty when there was naught to move
 grove_backup_move_line() {
   local done_n="$GROVE_BACKUP_MOVE_COPIED" left=$((GROVE_BACKUP_MOVE_LEFT + GROVE_BACKUP_MOVE_REFUSED)) await="${GROVE_BACKUP_MOVE_AWAIT:-0}" note=""
-  [[ "$await" -gt 0 ]] && note=" · a thaw is owed for $(grove_backup_plural "$await" snapshot): an admin thaws each, then the next pass copies it"
+  [[ "$await" -gt 0 ]] && note=" · a thaw is owed for $(grove_backup_plural "$await" snapshot): an admin thaws $([[ "$await" -eq 1 ]] && echo it || echo each), then the next pass copies $([[ "$await" -eq 1 ]] && echo it || echo them)"
   [[ $((done_n + left + await)) -eq 0 ]] && return 0
   if [[ "$left" -eq 0 && "$await" -gt 0 && "$done_n" -eq 0 ]]; then
     echo "   ✗ the move into $GROVE_BACKUP_BOUND_INSIDE/: 0 copied${note}"
@@ -1031,11 +1048,12 @@ grove_backup_index_key_of() {
 
 ######################################################################
 # .what = is a key's date at or past the refresh age?
-# .why past 90 days the grant archives an object and locks camper out of it (S8; the
-#   archive is ahbode/infrastructure's). a live unit put again at 80 days keeps
-#   its latest object in reach, so the box restores it with no admin thaw
+# .why infra's archive rule moves a `keep` snapshot to `DEEP_ARCHIVE` 30 days after it was put,
+#   and an archived object locks camper out (S8; the archive is ahbode/infrastructure's). a live
+#   unit put again at 21 days keeps its latest object in reach, so the box restores it with no
+#   admin thaw
 ######################################################################
-GROVE_BACKUP_REFRESH_DAYS=80
+GROVE_BACKUP_REFRESH_DAYS=21
 grove_backup_key_is_stale() {
   local day="${1##*date=}" epoch
   day="${day%.tar.gz}"
@@ -1043,6 +1061,9 @@ grove_backup_key_is_stale() {
   epoch="$(date -u -d "$day" +%s 2>/dev/null)" || return 1
   (( $(grove_backup_now) - epoch >= GROVE_BACKUP_REFRESH_DAYS * 86400 ))
 }
+
+# .what = the first line of tar's own messages on stdin, without tar's `tar: ` lead (the caller says `tar failed:`)
+grove_backup_tar_line() { local l; l="$(head -n 1)"; printf '%s' "${l#tar: }"; }
 
 # .what = "1 commit", "3 commits" — a count with its noun, singular at one
 # usage: grove_backup_plural <n> <noun> [<plural noun>]   (the third for a noun that takes no bare -s: entry → entries)
@@ -1143,57 +1164,7 @@ grove_backup_unit_rank() {
   esac
 }
 
-# .what = each unit's LATEST object, from list lines on stdin
-#   in:  "key<TAB>lastmod<TAB>class" (as grove_backup_s3_list writes)
-#   out: "unit<TAB>key<TAB>class", one per unit; an absent class reads STANDARD
-# 🛑 .why latest is the object the bucket RECEIVED last (its lastmod, which s3 stamps), never
-#   the key text a writer chose: a key dated ahead (a wrong clock, another writer) would
-#   win forever by text, and a restore would read it over every newer put. the key breaks a tie
-# .why a chain segment is no unit: its key has no `/date=`, and read as one, each segment
-#   would list as a unit of its own (grove_backup_chain_segs reads chains)
-grove_backup_units_latest() {
-  local key lastmod class
-  while IFS=$'\t' read -r key lastmod class; do
-    grove_backup_key_is_chain "$key" && continue
-    # a key that names no snapshot (`/date=<day>.tar.gz`) is no subject: a probe or a stray key in the bound lists as naught [i009]
-    [[ "$key" == */date=*.tar.gz ]] || continue
-    printf '%s\t%s\t%s\t%s\n' "$(grove_backup_key_unit "$key")" "$lastmod" "$key" "${class:-STANDARD}"
-  done | LC_ALL=C sort -t$'\t' -k1,1 -k2,2 -k3,3 \
-    | awk -F'\t' '{ latest[$1] = $1 "\t" $3 "\t" $4 } END { for (u in latest) print latest[u] }' \
-    | sort -t$'\t' -k1,1
-}
-
-# .what = every unit a human may restore, from list lines on stdin: each unit's latest object
-#   (grove_backup_units_latest), plus each unit that rides as a chain alone (`~/.claude`), its
-#   key the last segment of its newest chain whose base landed
-#   out: "unit<TAB>key<TAB>class", sorted by unit
-# .why one list for `get` and the restore alike: a unit with no unit object still lists, and
-#   `--all` lays it in its rank; a tree's own chain never lists apart from its tree
-grove_backup_units_listed() {
-  local tmp cu last
-  tmp="$(mktemp)" || return 1
-  cat >"$tmp"
-  {
-    grove_backup_units_latest <"$tmp"
-    grove_backup_chain_units_of_keys "$tmp" \
-      | sort -u | while IFS= read -r cu; do
-          grove_backup_unit_rides_as_chain "$cu" || continue
-          last="$(grove_backup_chain_segs "$tmp" "$cu" | tail -n 1)"
-          [[ -n "$last" ]] || continue
-          printf '%s\t%s\t%s\n' "$cu" "$(cut -f3 <<<"$last")" \
-            "$(awk -F'\t' -v k="$(cut -f3 <<<"$last")" '$1 == k { print ($3 == "" ? "STANDARD" : $3); exit }' "$tmp")"
-        done
-  } | sort -t$'\t' -k1,1
-  rm -f "$tmp"
-}
-
-# .what = one field of one unit's row in a units_latest file: key or class
-# .why the column order lives here, beside grove_backup_units_latest, which writes it
-grove_backup_units_latest_field() {
-  local file="$1" unit="$2" col
-  case "$3" in key) col=2 ;; class) col=3 ;; *) return 2 ;; esac
-  awk -F'\t' -v u="$unit" -v c="$col" '$1 == u { print $c }' "$file"
-}
+# (the newest rules, `units_latest` · `units_listed` · `units_latest_field` · `chain_segs`, live in grove.backup.snapshots.sh)
 
 # .what = one seat's units from a units_latest file, in the order `--all` lays them
 #   (grove_backup_unit_rank): a worktree finds its clone laid first
@@ -1204,12 +1175,15 @@ grove_backup_units_in_lay_order() {
     | sort | cut -d' ' -f2-
 }
 
-# .what = the newest last-modified in a list file ("key<TAB>lastmod<TAB>class"), as
-#   `YYYY-MM-DDTHH:MMZ`; the raw stamp when it does not parse; empty for an empty list
+# .what = the newest last-modified of a SNAPSHOT in a list file ("key<TAB>lastmod<TAB>class"), as
+#   `YYYY-MM-DDTHH:MMZ`; the raw stamp when it does not parse; empty when no snapshot is listed
 # .why `date -d ""` answers today's midnight, so an empty list would read as a backup today
+# .why a dot prefix names a record beside the snapshots (the migration receipt, `.proof/`), put after
+#   the last backup: it is no backup, so it never sets the date (the rule is grove_backup_key_is_snapshot's,
+#   `*/.*`, written inline since `ops` calls no file above it)
 grove_backup_latest_object_time() {
   local lm
-  lm="$(cut -f2 "$1" | sort | tail -n 1)"
+  lm="$(awk -F'\t' '$1 !~ /\/\./ { print $2 }' "$1" | sort | tail -n 1)"
   [[ -n "$lm" ]] || return 0
   date -u -d "$lm" +%Y-%m-%dT%H:%MZ 2>/dev/null || printf '%s\n' "$lm"
 }
@@ -1615,6 +1589,17 @@ grove_backup_unit_moved_since() {
   [[ -n "$(find "$path" "${prune[@]}" -cnewer "$stamp" -print -quit 2>/dev/null)" ]]
 }
 
+# .what = the first path under <path> that moved since <stamp>, or empty where none did
+# usage: grove_backup_unit_moved_path <path> <stamp> [tree|files]
+# .why it names the cause of a put in the pass journal, so a tree that re-puts each pass is read, not guessed
+grove_backup_unit_moved_path() {
+  local path="$1" stamp="$2" class="${3:-}"
+  local -a prune
+  [[ -f "$stamp" ]] || return 0
+  mapfile -d '' -t prune < <(grove_backup_prune_args "$path" "$class")
+  find "$path" "${prune[@]}" -cnewer "$stamp" -print -quit 2>/dev/null
+}
+
 # .what = did a pack read a still tree? rc 0 = settled · 1 = a file moved under it
 # .why a `.jsonl` is skipped: a live conversation appends as a matter of course,
 #   and it lands as a whole prefix of itself
@@ -1624,6 +1609,50 @@ grove_backup_pack_settled() {
   local -a prune
   mapfile -d '' -t prune < <(grove_backup_prune_args "$path" tree)
   [[ -z "$(find "$path" "${prune[@]}" \( -type f -o -type l \) ! -name '*.jsonl' -cnewer "$stamp" -print -quit 2>/dev/null)" ]]
+}
+
+######################################################################
+# .what = one unit's fingerprint: the pack rules' digest, then its git facts for a tree,
+#         or its kind for a unit of plain files (a home dir, an orphan, a set-aside),
+#         whose change check is the ctime walk alone
+# .why the rules lead: a mark made under other cut rules never reads as quiet
+#   (grove_backup_pack_rules_digest)
+# .why it lives here: it decides what a pack carries, so the digest covers it
+######################################################################
+grove_backup_unit_fingerprint() {
+  local kind="$1" path="$2"
+  printf '%s:' "${GROVE_BACKUP_RULES_DIGEST:-$(grove_backup_pack_rules_digest)}"
+  grove_backup_unit_is_files "$kind" && { printf '%s' "$kind"; return 0; }
+  grove_backup_tree_fingerprint "$path"
+}
+
+# .what = does this kind ride as plain files, with no git facts? rc 0 = yes
+grove_backup_unit_is_files() { [[ "$(grove_backup_unit_class "$1")" == files ]]; }
+
+######################################################################
+# .what = pack one tree until it reads a still tree, at most three packs
+#
+# .why a tree is captured at ONE point in time: an edit that lands mid-pack would
+#   pair a file of one moment with git facts of another. so the pack re-runs
+#   while its git facts or any file moved under it; the third pack lands as is,
+#   marked `point_in_time: false`, so a tree in constant motion still lands
+#
+# sets UNIT_BEGAN + UNIT_FP to the start of the pack that landed; the sha lands in <out>.sha
+######################################################################
+grove_backup_pack_tree_settled() {
+  local kind="$1" path="$2" out="$3" tmp="$4" stamp="$tmp/pack.stamp" try pit fp_after
+  for try in 1 2 3; do
+    pit=true
+    [[ "$try" -eq 3 ]] && pit=false
+    UNIT_BEGAN="$(grove_backup_now_precise)"
+    touch -d "@$UNIT_BEGAN" "$stamp"
+    UNIT_FP="$(grove_backup_unit_fingerprint "$kind" "$path")"
+    grove_backup_pack_tree "$kind" "$path" "$out" "$tmp/pack" "$pit" || return $?
+    [[ "$try" -eq 3 ]] && return 0
+    fp_after="$(grove_backup_unit_fingerprint "$kind" "$path")"
+    [[ "$fp_after" == "$UNIT_FP" ]] && grove_backup_pack_settled "$path" "$stamp" && return 0
+    echo "   ↻ ${path##*/} · moved as it was packed · repack"
+  done
 }
 
 ######################################################################
@@ -1846,7 +1875,7 @@ grove_backup_tree_files() {
 grove_backup_tree_owes_chain() {
   local path="$1" first
   [[ -d "$path/$GROVE_BACKUP_CHAIN_DIR_REL" && ! -L "$path/$GROVE_BACKUP_CHAIN_DIR_REL" ]] || return 1
-  first="$(grove_backup_git "$path" ls-files -z --others -- "$GROVE_BACKUP_CHAIN_DIR_REL" 2>/dev/null | head -c 1)"
+  first="$(grove_backup_git "$path" ls-files -z --others -- "$GROVE_BACKUP_CHAIN_DIR_REL" 2>/dev/null | awk 'NR == 1 { print substr($0, 1, 1) }' | tr -d '\0')"
   [[ -n "$first" ]]
 }
 
@@ -1882,7 +1911,10 @@ grove_backup_stage_objects() {
     cut -d' ' -f1 "$gb/refs.txt"
     grove_backup_tree_reflog_shas "$path" "$kind"
     if [[ -s "$work/origin.shas" ]]; then echo --not; cat "$work/origin.shas"; fi
-  } | grove_backup_git "$path" pack-objects --revs --stdout -q >"$gb/objects.pack" 2>"$work/pack.err"
+  # 🛑 one thread: a threaded delta search packs the same objects into different bytes each run
+  #   (measured: three runs, three hashes; one thread, one hash). the tar hash covers this pack, so
+  #   a threaded pack made a tree whose content never moved hash anew and put again each pass
+  } | grove_backup_git "$path" -c pack.threads=1 pack-objects --revs --stdout -q >"$gb/objects.pack" 2>"$work/pack.err"
   rc=$?
   if [[ "$rc" -ne 0 ]]; then
     GROVE_BACKUP_PACK_WHY="git pack-objects failed: $(head -n 1 "$work/pack.err")"
@@ -2072,7 +2104,7 @@ grove_backup_pack_tree() {
 
   # the stage is written fresh each pack, so its mtimes are pack-time noise: pin them
   tar --no-wildcards -C "$stage" --sort=name --numeric-owner --mtime=@0 -cf "$work/unit.tar" .grove-backup 2>"$work/tar.err" \
-    || { GROVE_BACKUP_PACK_WHY="tar failed: $(head -n 1 "$work/tar.err")"; return 2; }
+    || { GROVE_BACKUP_PACK_WHY="tar failed: $(grove_backup_tar_line <"$work/tar.err")"; return 2; }
   if [[ -s "$work/files" ]]; then
     tar --no-wildcards "${excludes[@]}" -C "$path" --sort=name --numeric-owner \
       -rf "$work/unit.tar" --null -T "$work/files" 2>"$work/tar.err"
@@ -2080,7 +2112,7 @@ grove_backup_pack_tree() {
     # 1 = a file changed as tar read it: the settle check after the pack judges that.
     #   a file deleted since it was listed is no longer work, so no fault either
     if [[ "$rc" -ge 2 ]] && ! grove_backup_tar_err_is_vanish "$path" "$work/tar.err" "${path##*/}"; then
-      GROVE_BACKUP_PACK_WHY="tar failed: $(grep -v 'changed as we read it\|removed before we read it' "$work/tar.err" | head -n 1)"
+      GROVE_BACKUP_PACK_WHY="tar failed: $(grep -v 'changed as we read it\|removed before we read it' "$work/tar.err" | grove_backup_tar_line)"
       return 2
     fi
   fi
@@ -2103,9 +2135,11 @@ grove_backup_pack_tree() {
 #   dirs, every minute. to fail the unit on that would fail `.claude` on every
 #   run of every busy grove — a check that cries wolf (inventory b10)
 #
-# .the rule, `.claude` only
-#   - a `*.jsonl` file: an append; the unit lands with its last line maybe torn
-#   - a dir: an entry came or went; the new entry rides the next run
+# .the rule, `.claude` and `.rhachet` only
+#   - a `*.jsonl` file (`.claude` only): an append; the unit lands with its last line maybe torn
+#   - a dir: an entry came or went; the new entry rides the next run. `.rhachet` has
+#     skill outboxes that a timed skill fills and empties every few minutes. in `.rhachet`
+#     an entry that is gone by the time we ask is the same: an outbox emptied and removed
 #   - aught else (a settings file rewritten mid-read): b9's retry
 #
 # usage: grove_backup_pack_change_is_live <unit path> <changed path>…
@@ -2113,10 +2147,11 @@ grove_backup_pack_tree() {
 grove_backup_pack_change_is_live() {
   local path="$1" changed
   shift
-  [[ "$path" == */.claude ]] || return 1
+  [[ "$path" == */.claude || "$path" == */.rhachet ]] || return 1
   for changed in "$@"; do
-    [[ "$changed" == *.jsonl ]] && continue
+    [[ "$changed" == *.jsonl && "$path" == */.claude ]] && continue
     [[ -d "$path/$changed" ]] && continue
+    [[ "$path" == */.rhachet && ! -e "$path/$changed" ]] && continue
     return 1
   done
   return 0
@@ -2173,7 +2208,7 @@ grove_backup_pack_home() {
     grep -q 'changed as we read it\|removed before we read it' "$errf" && tar_rc=1
   fi
   if [[ "$tar_rc" -ge 2 ]]; then
-    GROVE_BACKUP_PACK_WHY="tar failed: $(grep -v 'changed as we read it\|removed before we read it' "$errf" | head -n 1)"
+    GROVE_BACKUP_PACK_WHY="tar failed: $(grep -v 'changed as we read it\|removed before we read it' "$errf" | grove_backup_tar_line)"
     return 2
   fi
   if [[ "$tar_rc" -eq 1 ]]; then
@@ -2244,36 +2279,19 @@ grove_backup_chain_id_is_taken() {
   awk -F'\t' -v p="/$2/chain=$3/" 'index($1, p) { f = 1 } END { exit !f }' "$1"
 }
 
-######################################################################
-# .what = the segments of a chain unit's newest chain whose base landed, from an index
-#   ("key<TAB>lastmod<TAB>class") → "<stamp><TAB><seg NNNN><TAB><key>", seg ascending
-#
-# .why the newest chain WHOSE BASE LANDED: a rotation whose base put failed leaves a stamp with
-#   no seg 0000; a restore must read the prior chain whole, never a chain with no base
-######################################################################
-grove_backup_chain_segs() {
-  local index="$1" cu="$2" newest
-  awk -F'\t' -v cu="$cu" -v bound="$GROVE_BACKUP_BOUND_INSIDE/" '
-    { k = $1; sub(/^grove=[^\/]*\//, "", k)
-      if (index(k, bound) == 1) k = substr(k, length(bound) + 1); else if (k ~ /^bound=/) next
-      p = cu "/chain="
-      if (index(k, p) != 1) next
-      r = substr(k, length(p) + 1)
-      if (split(r, a, "/") != 2) next
-      if (a[1] !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9][0-9][0-9]Z$/) next
-      if (a[2] !~ /^seg=[0-9][0-9][0-9][0-9]\.tar\.gz$/) next
-      print a[1] "\t" substr(a[2], 5, 4) "\t" $1 }' "$index" | LC_ALL=C sort -t$'\t' -k1,1 -k2,2 >"$index.chain.$$"
-  newest="$(awk -F'\t' '$2 == "0000" { print $1 }' "$index.chain.$$" | tail -n 1)"
-  [[ -n "$newest" ]] && awk -F'\t' -v s="$newest" '$1 == s' "$index.chain.$$"
-  rm -f "$index.chain.$$"
-  return 0
-}
-
 # .what = the mark files of one chain unit, sans suffix: <base>.json · <base>.files · <base>.stamp
 #   .json   { unit, chain, seg, key, bytes, base_bytes, base_at, rules }
 #   .files  "<inode><TAB><size><TAB><ctime><TAB><window sha><TAB><path>", one per file it vouches for
 #   .stamp  mtime = the moment the last segment listed its dir, for the ctime check
 grove_backup_chain_mark_base() { printf '%s/chains/%s' "$(grove_backup_state_dir)" "$(grove_backup_mark_id "$1")"; }
+
+# .what = <len> bytes of <file> from byte <offset>, on stdout; fewer where the file is shorter
+#   usage: grove_backup_file_slice <file> <offset> <len>      rc of the read
+# .why dd reads exactly the count and ends, so no producer sits ahead of a consumer that quits early: a
+#   `tail | head -c` pair takes a SIGPIPE under pipefail when the file grew past the count
+grove_backup_file_slice() {
+  dd if="$1" iflag=skip_bytes,count_bytes skip="$2" count="$3" bs=65536 2>/dev/null
+}
 
 # .what = a short hash of the <window> bytes before <size> in <file>; `-` for an empty file
 # .why the proof that a file only grew: if the bytes just before the last length are the ones
@@ -2282,7 +2300,7 @@ grove_backup_chain_window() {
   local file="$1" size="$2" start
   [[ "$size" -gt 0 ]] || { printf -- '-'; return 0; }
   start=$(( size > GROVE_BACKUP_CHAIN_WINDOW ? size - GROVE_BACKUP_CHAIN_WINDOW : 0 ))
-  tail -c +"$((start + 1))" -- "$file" 2>/dev/null | head -c "$((size - start))" | sha256sum | cut -c1-16
+  grove_backup_file_slice "$file" "$start" "$((size - start))" | sha256sum | cut -c1-16
 }
 
 # .what = is a file as the last segment listed it: the same inode, size and change time? rc 0 = yes
@@ -2480,6 +2498,13 @@ grove_backup_chain_once() {
     ship=whole
     [[ "$p" == *.jsonl && -n "$rec" ]] && grove_backup_chain_file_grew "$y" "$i" "$i0" "$s" "$s0" \
       && [[ "$(grove_backup_chain_window "$dir/$p" "$s0")" == "$w0" ]] && ship=tail
+    # a transcript with the same inode and size whose last bytes are unchanged moved only in its ctime
+    #   (a touch, a chmod, a link): its bytes are on the chain, so it rides nowhere and its record moves
+    if [[ "$ship" == whole && "$p" == *.jsonl && -n "$rec" && "$y" == f && "$i" == "$i0" && "$s" == "$s0" && "$s" -gt 0 \
+      && "$(grove_backup_chain_window "$dir/$p" "$s")" == "$w0" ]]; then
+      printf '%s\t%s\t%s\t%s\t%s\n' "$i" "$s" "$c" "$w0" "$p" >>"$st/records"
+      continue
+    fi
     [[ "$ship" == tail ]] && printf '%s\t%s\t%s\n' "$s0" "$s" "$p" >>"$st/tails"
     [[ "$ship" == whole ]] && printf '%s\0' "$p" >>"$st/whole"
     w="-"
@@ -2527,7 +2552,8 @@ grove_backup_chain_once() {
     GROVE_BACKUP_PACK_WHY="the put failed: $GROVE_BACKUP_AWS_ERR"
     return 2
   fi
-  if [[ "$seg" -eq 0 ]]; then base_bytes="$size"; else bytes=$(( bytes + size )); fi
+  [[ "$seg" -eq 0 ]] && base_bytes="$size"
+  [[ "$seg" -ne 0 ]] && bytes=$(( bytes + size ))
   jq -n --arg unit "$cu" --arg chain "$chain" --argjson seg "$seg" --arg key "$key" --argjson bytes "$bytes" \
      --argjson base_bytes "$base_bytes" --argjson base_at "$base_at" --arg rules "${GROVE_BACKUP_RULES_DIGEST:-}" \
      '{ unit: $unit, chain: $chain, seg: $seg, key: $key, bytes: $bytes, base_bytes: $base_bytes, base_at: $base_at, rules: $rules }' \
@@ -2550,15 +2576,19 @@ grove_backup_chain_once() {
 #   never scanned, as a files unit never scans one: a cut would drop a whole conversation
 ######################################################################
 grove_backup_chain_cut_by_content() {
-  local dir="$1" st="$2" p off s
+  local dir="$1" st="$2" p off s slice
   local -a hits=()
+  slice="$st/tail.slice"
   mapfile -d '' -t hits < <(cd "$dir" && tr '\0' '\n' <"$st/whole" | grep -v '\.jsonl$' | tr '\n' '\0' \
     | xargs -0 -r grep -lIZE -m 1 --no-messages -e "$GROVE_BACKUP_SECRET_CONTENT" --)
   while IFS=$'\t' read -r off s p; do
     [[ -n "$p" && "$p" != *.jsonl ]] || continue
-    tail -c +"$((off + 1))" -- "$dir/$p" 2>/dev/null | head -c "$((s - off))" \
-      | grep -qIE -m 1 -e "$GROVE_BACKUP_SECRET_CONTENT" && hits+=("$p")
+    # the slice lands in a file and the grep reads the file: a `grep -q` at the tail of a pipe under
+    #   pipefail takes the producer's SIGPIPE on a match, and a credential would read as clean
+    grove_backup_file_slice "$dir/$p" "$off" "$((s - off))" >"$slice"
+    grep -qIE -m 1 -e "$GROVE_BACKUP_SECRET_CONTENT" "$slice" && hits+=("$p")
   done <"$st/tails"
+  rm -f "$slice"
   [[ "${#hits[@]}" -gt 0 ]] || return 0
   for p in "${hits[@]}"; do
     printf '%s\0' "$p" >>"$st/cut"
@@ -2583,7 +2613,7 @@ grove_backup_chain_list_less() {
 # .what = write one segment's tar.gz at <st>/seg.tar.gz, its sha at <st>/seg.tar.gz.sha
 # rc 0 ok · 2 fault (GROVE_BACKUP_PACK_WHY)
 #
-# .why each tail is copied by exact length (`tail | head -c`): a transcript grows as the pass
+# .why each tail is copied by exact length (`grove_backup_file_slice`): a transcript grows as the pass
 #   reads it, and the bytes past the listed size belong to the next segment
 # .why a whole member is read by tar from the live dir: a base can be gigabytes, and a stage
 #   would hold a second copy on the disk the clones live on
@@ -2594,12 +2624,12 @@ grove_backup_chain_pack() {
   while IFS=$'\t' read -r off s p; do
     [[ -n "$p" ]] || continue
     mkdir -p "$stage/tail/$(dirname -- "$p")" \
-      && { tail -c +"$((off + 1))" -- "$dir/$p" 2>/dev/null | head -c "$((s - off))" >"$stage/tail/$p"; } \
+      && grove_backup_file_slice "$dir/$p" "$off" "$((s - off))" >"$stage/tail/$p" \
       || { GROVE_BACKUP_PACK_WHY="a tail could not be staged: $p"; return 2; }
   done <"$st/tails"
 
   LC_ALL=C tar --no-wildcards --sort=name --numeric-owner -C "$stage" -cf "$st/seg.tar" tail 2>"$st/tar.err" \
-    || { GROVE_BACKUP_PACK_WHY="tar failed: $(head -n 1 "$st/tar.err")"; return 2; }
+    || { GROVE_BACKUP_PACK_WHY="tar failed: $(grove_backup_tar_line <"$st/tar.err")"; return 2; }
   if [[ -s "$st/whole" ]]; then
     # LC_ALL=C: the misses below read tar's own words, which a locale would translate
     LC_ALL=C tar --no-wildcards --no-recursion --sort=name --numeric-owner --transform='flags=r;s|^|whole/|' \
@@ -2607,7 +2637,7 @@ grove_backup_chain_pack() {
     rc=$?
     # a file deleted since the list is no longer work: it is listed as a delete, below
     if [[ "$rc" -ge 2 ]] && ! grove_backup_tar_err_is_vanish "$dir" "$st/tar.err" "${dir##*/}"; then
-      GROVE_BACKUP_PACK_WHY="tar failed: $(grep -v 'changed as we read it\|removed before we read it\|File shrank' "$st/tar.err" | head -n 1)"
+      GROVE_BACKUP_PACK_WHY="tar failed: $(grep -v 'changed as we read it\|removed before we read it\|File shrank' "$st/tar.err" | grove_backup_tar_line)"
       return 2
     fi
     grove_backup_chain_tar_misses "$st"
@@ -2623,7 +2653,7 @@ grove_backup_chain_pack() {
     || { GROVE_BACKUP_PACK_WHY="the chain manifest could not be written"; return 2; }
   touch -d @0 "$stage/.grove-backup/meta.json" "$stage/.grove-backup"
   tar --no-wildcards --sort=name --numeric-owner -C "$stage" -rf "$st/seg.tar" .grove-backup 2>"$st/tar.err" \
-    || { GROVE_BACKUP_PACK_WHY="tar failed: $(head -n 1 "$st/tar.err")"; return 2; }
+    || { GROVE_BACKUP_PACK_WHY="tar failed: $(grove_backup_tar_line <"$st/tar.err")"; return 2; }
 
   # the reader's own admit, asked of exactly what will leave
   grove_backup_pack_admit "$st/seg.tar" "$st/admit" chain || return 2
@@ -2703,7 +2733,7 @@ grove_backup_status_write() {
 #   /var/lib/grove-backup/passes.jsonl
 #     { began, at, secs, verdict, put, skipped, bytes, failed, heaviest: [{unit, bytes}] }
 #
-# .why `rhx grove.backup.cost.get` reads it: what each pass cost, and which units cost it, with
+# .why `rhx git.tree.backup.cost.get` reads it: what each pass cost, and which units cost it, with
 #   no walk of the box. the by-dir read of WHY a unit moved walks every tree, so it runs only
 #   when a traveler asks, never inside a pass
 ######################################################################
@@ -2721,15 +2751,19 @@ grove_backup_box_runs_backup() {
   [[ "${GROVE_ENV_SERVER:-}" == cloud@* ]]
 }
 
+# .what = the eight heaviest puts of a pass as json `[{unit, bytes}]`, from its puts file ("bytes<TAB>unit")
+#   usage: grove_backup_heaviest_units_get <puts file>
+# .why awk reads to the end of its input, so the sort never takes a SIGPIPE under pipefail
+grove_backup_heaviest_units_get() {
+  [[ -s "$1" ]] || { echo "[]"; return 0; }
+  sort -t$'\t' -k1,1nr "$1" | awk 'NR <= 8' \
+    | jq -Rsc 'split("\n") | map(select(. != "") | split("\t") | { unit: (.[1:] | join("\t")), bytes: (.[0] | tonumber) })'
+}
+
 grove_backup_passes_append() {
   local began="$1" at="$2" verdict="$3" put="$4" skipped="$5" failures_file="$6" file tmp heavy
   file="$(grove_backup_passes_file)"
-  heavy="[]"
-  if [[ -s "${GROVE_BACKUP_PASS_PUTS:-}" ]]; then
-    heavy="$(sort -t$'\t' -k1,1nr "$GROVE_BACKUP_PASS_PUTS" | head -n 8 \
-      | jq -Rsc 'split("\n") | map(select(. != "") | split("\t") | { unit: (.[1:] | join("\t")), bytes: (.[0] | tonumber) })')" \
-      || heavy="[]"
-  fi
+  heavy="$(grove_backup_heaviest_units_get "${GROVE_BACKUP_PASS_PUTS:-}")" || return 1
   tmp="$file.tmp.$$"
   {
     [[ -f "$file" ]] && tail -n $((GROVE_BACKUP_PASSES_KEPT - 1)) "$file"
@@ -2758,7 +2792,7 @@ grove_backup_age_of() {
 }
 
 ######################################################################
-# .what = the ONE line every surface prints — verify, `rhx grove.backup.get`,
+# .what = the ONE line every surface prints — verify, `rhx git.tree.backup.get`,
 #         and infra's `git.grove.stats` (which reads the same file)
 #
 #   ✓ 20m ago · 3 put · 9 skipped · 4.2 MB

@@ -100,13 +100,9 @@
    ├─ identity: http://127.0.0.1:9911 (mirrored from [default])
    ├─ reach:   the grove's badge ⇒ arn:aws:iam::123456789012:role/grove-hop
    └─ ✋ ConstraintError: <fix>/h8b/.aws/config already declares [profile acme.test.ehmpath] OUTSIDE this skill's fence
-
-  where: <fix>/h8b/.aws/config, lines 9-10
-  why: a second block of one name is silent — the sdk reads the last one,
-       so this skill would either shadow that block or be shadowed by it
-  ⇒ the block was laid by hand (or by another writer), so it is not this
-    skill's to delete
-  fix: remove that unfenced [profile acme.test.ehmpath] block from <fix>/h8b/.aws/config, then re-run this
+      ├─ where: <fix>/h8b/.aws/config, lines 9-10
+      ├─ why: a second block of one name is silent — the sdk reads the last one, so this skill would either shadow that block or be shadowed by it; the block was laid by hand (or by another writer), so it is not this skill's to delete
+      └─ fix: remove that unfenced [profile acme.test.ehmpath] block from <fix>/h8b/.aws/config, then re-run this
 
 ## aws.reach.set · hetzner apply, the role refuses the session's tags (rc 1)
 🐢 heres the wave...
@@ -466,11 +462,8 @@
 🔭 aws.reach.set --org acme --env test --mode apply
    ├─ profile: acme.test.ehmpath
    └─ ✋ ConstraintError: a hetzner grove, and [default] in <home>/.aws/config names no ec2_metadata_service_endpoint
-
-  why: every grove body here names the endpoint that serves the box's identity,
-       and on hetzner that line is infra's to write. this skill mirrors it, and
-       will not invent a port
-  fix: run infra's grove identity skill with serve wired, then re-run this
+      ├─ why: every grove body here names the endpoint that serves the box's identity, and on hetzner that line is infra's to write; this skill mirrors it, and will not invent a port
+      └─ fix: run infra's grove identity skill with serve wired, then re-run this
 
 ## aws.reach.set · hetzner, a non-loopback endpoint (rc 2)
 🐢 heres the wave...
@@ -478,10 +471,8 @@
 🔭 aws.reach.set --org acme --env test --mode apply
    ├─ profile: acme.test.ehmpath
    └─ ✋ ConstraintError: [default] in <home>/.aws/config names a non-loopback ec2_metadata_service_endpoint ('http://203.0.113.9:9911')
-
-  why: that line would be copied into this profile, and the sdk would send
-       its identity requests to another host
-  fix: re-run infra's grove identity skill, then re-run this
+      ├─ why: that line would be copied into this profile, and the sdk would send its identity requests to another host
+      └─ fix: re-run infra's grove identity skill, then re-run this
 
 ## aws.reach.set · camp grove on an unmapped platform (rc 2)
 🐢 heres the wave...
@@ -489,10 +480,8 @@
 🔭 aws.reach.set --org acme --env test --mode apply
    ├─ profile: acme.test.ehmpath
    └─ ✋ ConstraintError: cloud@other.platform is a camp grove, and this repo knows no road to its aws identity
-
-  why: a grove body names the endpoint that serves the box's identity, and this
-       platform has none mapped; a laptop's sso body would not work here
-  fix: teach grove_aws_identity_endpoint (src/grove.aws.sh) this platform's road
+      ├─ why: a grove body names the endpoint that serves the box's identity, and this platform has none mapped; a laptop's sso body would not work here
+      └─ fix: teach grove_aws_identity_endpoint (src/grove.aws.sh) this platform's road
 
 ## aws.reach.set · laptop plan (rc 2)
 🐢 heres the wave...
@@ -501,7 +490,7 @@
    ├─ profile: acme.test.ehmpath
    ├─ box:     laptop (local@unix — no platform identity)
    └─ ✋ ConstraintError: a laptop, and 'acme.test.ehmpath' is NOT declared
-      ├─ why: on a laptop this profile is an sso login, whose sso_start_url this skill has no truthful source for
-      └─ fix: declare it with aws's own tool, then rerun this to set the rack half: aws configure sso --profile acme.test.ehmpath
+      ├─ why: on a laptop this profile is an sso login, whose sso_start_url this skill has no truthful source for; it will not invent one
+      └─ fix: declare it with aws's own tool, with the profile named exactly, then rerun this to set the rack half: aws configure sso --profile acme.test.ehmpath
 
 

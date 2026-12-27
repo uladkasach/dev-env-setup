@@ -88,6 +88,17 @@ case_run "--all --family · only the family runs → 0"   0 mixed    --all --fam
 case_run "--all --family · no play matches → refused"  2 mixed    --all --family prove.zz --within 30
 case_run "--family with no --all → refused"            2 mixed    --family prove.a
 
+# a run that ran no play is refused outright: no `0 passed · 0 declined · 0 failed` line is printed
+#   ahead of the refusal, since that line reads as the verdict of a run that proved no claim
+zero_block="${transcript#*"## --all --family · no play matches → refused"}"
+zero_block="${zero_block%%$'\n'## *}"
+if [[ "$zero_block" != *"0 passed"* && "$zero_block" == *"no tracked play starts with 'prove.zz'"* ]]; then
+  echo "   • a family that matches no play prints no verdict line, only its refusal ✔"
+else
+  cry "   💥 MalfunctionError: a family that matches no play printed a verdict line, or no refusal"
+  failed=1
+fi
+
 # a fold that dropped a play is the defect this clamp exists for: each verdict
 #   line must name its own play, in the mixed suite
 for want in "✔ prove.a-passes" "🌙 prove.b-declines" "💥 prove.c-fails" "1 passed · 1 declined · 1 failed"; do

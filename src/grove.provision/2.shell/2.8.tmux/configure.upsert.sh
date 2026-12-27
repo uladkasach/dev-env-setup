@@ -149,7 +149,18 @@ grove_provision_2_8_tmux_configure_upsert() {
   #    its line, and an un-sourced server still RUNS it (m7)
   # ⚠️ a FAILED socket is counted and named, never fatal — the verify grades it.
   #    an ABSENT server is a pass: the next one reads the file fresh
-  local live=() sourced=0 refused=()
+  grove_provision_2_8_tmux_tell_live
+
+  echo "     ⚠️ a live CLIENT still needs a reattach: terminal-features (RGB,"
+  echo "        extkeys, clipboard) are negotiated at attach, never at source"
+}
+
+# .what = load the conf into every live server, tell each the login shell, and say the verdict
+# .why  = one act, apart from the plugin install, so a play drives each verdict line a human
+#   reads (all told · some refused · none up) over stub servers, never a real tmux
+# usage: grove_provision_2_8_tmux_tell_live      (reads the live sockets and the login record)
+grove_provision_2_8_tmux_tell_live() {
+  local live=() sourced=0 refused=() line name
   while read -r line; do
     [[ -n "$line" ]] && live+=("$line")
   done < <(grove_provision_2_8_tmux_live_sockets)
@@ -164,16 +175,26 @@ grove_provision_2_8_tmux_configure_upsert() {
   #    is made with bash, and zsh lands later) opens every pane in bash, with no zshrc
   #    and no starship. 📜 2026-11-20, a hetzner grove: every camper
   #    pane read `camper@host:~$`. so each live server is told the login record's shell
-  local login_shell
+  local login_shell unshelled=() tell_rc told
   login_shell="$(grove_provision_2_8_tmux_login_shell)"
   for name in "${live[@]}"; do
-    if grove_provision_2_8_tmux_server_tell "$name" "$login_shell"; then
-      sourced=$(( sourced + 1 ))
-    else
-      refused+=("$name")
-    fi
+    grove_provision_2_8_tmux_server_tell "$name" "$login_shell"; tell_rc=$?
+    case "$tell_rc" in
+      0) sourced=$(( sourced + 1 )) ;;
+      # the conf loaded and the login shell was refused: each act names its own cause
+      2) sourced=$(( sourced + 1 )); unshelled+=("$name") ;;
+      *) refused+=("$name") ;;
+    esac
   done
-  [[ -n "$login_shell" && ${#live[@]} -gt 0 ]] && echo "   • a new pane execs the login shell ($login_shell)"
+  # the claim is scoped to the servers that took the tell: a server that refused either act was never told
+  told=$(( sourced - ${#unshelled[@]} ))
+  if [[ -n "$login_shell" && ${#live[@]} -gt 0 && "$told" -gt 0 ]]; then
+    if [[ "$told" -eq ${#live[@]} ]]; then
+      echo "   • a new pane execs the login shell ($login_shell)"
+    else
+      echo "   • a new pane in the $told of ${#live[@]} servers that took the tell execs the login shell ($login_shell)"
+    fi
+  fi
 
   if [[ ${#live[@]} -eq 0 ]]; then
     echo "   • no tmux server up — the next one reads the conf fresh"
@@ -190,18 +211,22 @@ grove_provision_2_8_tmux_configure_upsert() {
     echo "      read why: tmux -L ${refused[0]} source-file ~/.tmux.conf"
   fi
 
-  echo "     ⚠️ a live CLIENT still needs a reattach: terminal-features (RGB,"
-  echo "        extkeys, clipboard) are negotiated at attach, never at source"
+  if [[ ${#unshelled[@]} -gt 0 ]]; then
+    echo "   🌙 ${#unshelled[@]} live server(s) loaded the conf and refused the login shell: ${unshelled[*]}"
+    echo "      ⇒ each opens a new pane in the shell it was born with"
+    echo "      read why: tmux -L ${unshelled[0]} set-option -g default-shell $login_shell"
+  fi
 }
 
 # .what = load the conf into one live server, then tell it the login shell a new pane execs
 # .why one act per server, so the upsert's loop reads as a count and a play drives the act
 #   alone. a closed stdin keeps tmux off the caller's socket list, and fails a prompt at once
 # usage: grove_provision_2_8_tmux_server_tell <socket> <login shell, or empty>
-# exit: 0 = both landed (or no login shell to tell) · 1 = the server refused either
+# exit: 0 = both landed (or no login shell to tell) · 1 = the server refused the conf ·
+#       2 = the conf loaded and the server refused the login shell
 grove_provision_2_8_tmux_server_tell() {
   local name="$1" login_shell="$2"
   timeout -k 5 30 tmux -L "$name" source-file "$HOME/.tmux.conf" </dev/null 2>/dev/null || return 1
   [[ -z "$login_shell" ]] && return 0
-  timeout -k 5 30 tmux -L "$name" set-option -g default-shell "$login_shell" </dev/null 2>/dev/null
+  timeout -k 5 30 tmux -L "$name" set-option -g default-shell "$login_shell" </dev/null 2>/dev/null || return 2
 }

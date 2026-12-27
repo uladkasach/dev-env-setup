@@ -49,7 +49,7 @@ rc=0
 ## sync · the forest matches
 rc=0
 🌲 git grove sync --mode plan
-   └─ the forest matches the tailnet ✔
+   └─ the forest's tailnet-reached entries match the tailnet ✔
 
 ## list · the forest matches
 rc=0
@@ -60,7 +60,7 @@ rc=0
    ├─ 🌳 grove-ec2 → camper@localhost:36000 (ssh:grove-ec2)
    ├─ 🌳 grove-new.ground → ground@grove-new:22 (ssh:grove-new.ground)
    ├─ 🌳 grove-new → camper@grove-new:22 (ssh:grove-new)
-   └─ the forest matches the tailnet ✔
+   └─ the forest's tailnet-reached entries match the tailnet ✔
 
 ## git.grove.list · aliases match
 rc=0
@@ -96,8 +96,79 @@ rc=0
 ## network.tailnet.peers.get · tags
 rc=0
 🛰️ network.tailnet.peers.get
-   ├─ grove-a  online ✔ · direct  · tag:grove,tag:hetzner
+   ├─ grove-a  online ✔ · direct · tag:grove,tag:hetzner
    └─ laptop-1  offline · last seen 2026-01-02T03:04
+
+## list · no grove peer
+rc=0
+🌲 forest
+   ├─ 🌳 grove-a.ground → ground@grove-a:22 (ssh:grove-a.ground)
+   ├─ 🌳 grove-a → camper@grove-a:22 (ssh:grove-a)
+   ├─ 🌳 grove-dead → camper@grove-dead:22 (ssh:grove-dead)
+   ├─ 🌳 grove-ec2 → camper@localhost:36000 (ssh:grove-ec2)
+   ├─ 🌳 grove-new.ground → ground@grove-new:22 (ssh:grove-new.ground)
+   ├─ 🌳 grove-new → camper@grove-new:22 (ssh:grove-new)
+   └─ 🌙 this tailnet names no grove peer (another tailnet?), so the forest is not checked against it
+
+## sync · no grove peer
+rc=0
+🌲 git grove sync --mode plan
+   └─ 🌙 this tailnet names no grove peer (another tailnet?), so the forest is not checked against it
+
+## list · malformed reply
+rc=0
+🌲 forest
+   ├─ 🌳 grove-a.ground → ground@grove-a:22 (ssh:grove-a.ground)
+   ├─ 🌳 grove-a → camper@grove-a:22 (ssh:grove-a)
+   ├─ 🌳 grove-dead → camper@grove-dead:22 (ssh:grove-dead)
+   ├─ 🌳 grove-ec2 → camper@localhost:36000 (ssh:grove-ec2)
+   ├─ 🌳 grove-new.ground → ground@grove-new:22 (ssh:grove-new.ground)
+   ├─ 🌳 grove-new → camper@grove-new:22 (ssh:grove-new)
+   └─ 🌙 no tailnet answers here, so the forest is not checked against it
+
+## sync · malformed reply
+rc=2
+✋ ConstraintError: no tailnet answers on this box, so no drift can be read
+   └─ fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply
+
+## list · a dead entry only
+rc=0
+🌲 forest
+   ├─ 🌳 grove-a.ground → ground@grove-a:22 (ssh:grove-a.ground)
+   ├─ 🌳 grove-a → camper@grove-a:22 (ssh:grove-a)
+   ├─ 🌳 grove-dead → camper@grove-dead:22 (ssh:grove-dead)
+   ├─ 🌳 grove-ec2 → camper@localhost:36000 (ssh:grove-ec2)
+   ├─ 🌳 grove-new.ground → ground@grove-new:22 (ssh:grove-new.ground)
+   ├─ 🌳 grove-new → camper@grove-new:22 (ssh:grove-new)
+   ├─ ✗ grove-dead — its grove is no tailnet peer: a dead or replaced box
+   │  └─ fix, once you confirm it is dead: git grove del grove-dead
+   └─ each ✗ above is a human's call
+
+## sync · plan, a dead entry only
+rc=0
+🌲 git grove sync --mode plan
+   ├─ ✗ grove-dead — its grove is no tailnet peer: a dead or replaced box
+   │  └─ fix, once you confirm it is dead: git grove del grove-dead
+   └─ each row above with a fix is a human's call
+
+## list · an unread entry
+rc=1
+🌲 forest
+   ├─ 🌳 grove-a.ground → ground@grove-a:22 (ssh:grove-a.ground)
+   ├─ 🌳 grove-a → camper@grove-a:22 (ssh:grove-a)
+   ├─ 🌳 grove-dead → camper@grove-dead:22 (ssh:grove-dead)
+   ├─ 🌳 grove-ec2 → camper@localhost:36000 (ssh:grove-ec2)
+   ├─ 🌳 grove-new.ground → ground@grove-new:22 (ssh:grove-new.ground)
+   ├─ 🌳 grove-new → camper@grove-new:22 (ssh:grove-new)
+   ├─ ✗ unreadable entry: <home>/.git.forest/groves/grove-torn.json
+   ├─ 💥 MalfunctionError: a registry entry is unreadable, so the forest is not proven to match the tailnet
+   └─ fix: repair or remove the entry named above, under <home>/.git.forest/groves
+
+## sync · an unread entry
+rc=1
+💥 MalfunctionError: a registry entry is unreadable, so no drift is proven
+   ├─ ✗ unreadable entry: <home>/.git.forest/groves/grove-torn.json
+   └─ fix: repair or remove the entry named above, under <home>/.git.forest/groves
 
 ## network.tailnet.peers.get --ping · direct
 rc=0
@@ -112,10 +183,38 @@ rc=0
 ## network.tailnet.peers.get --ping · no pong
 rc=0
 🛰️ network.tailnet.peers.get --ping
-   └─ grove-a  online ✔ · rtt no pong in 15s
+   └─ grove-a  online ✔ · no pong in 15s
+
+## network.tailnet.peers.get · a peer with no name
+rc=0
+🛰️ network.tailnet.peers.get --ping
+   ├─ (no name)  online ✔ · direct
+   └─ grove-a  online ✔ · no pong in 15s
+
+## list · an empty forest, the tailnet names peers
+rc=0
+🌲 forest — no groves registered
+   ├─ + grove-a — a grove on the tailnet with no entry here
+   ├─ + grove-new — a grove on the tailnet with no entry here
+   └─ fix: git grove sync --mode apply
+
+## list · an empty forest, the tailnet names no grove peer
+rc=0
+🌲 forest — no groves registered
+   └─ 🌙 this tailnet names no grove peer (another tailnet?), so the forest is not checked against it
+
+## list · an empty forest, no tailnet
+rc=0
+🌲 forest — no groves registered
+   └─ register one: git grove set <name> --at <user@host:port>
+
+## list · a registry dir that cannot be read
+rc=1
+🌲 forest
+   └─ 💥 MalfunctionError: the registry <home>/.git.forest/groves could not be read: ls: cannot open directory '<home>/.git.forest/groves': Permission denied
 
 ## sync · no tailnet
 rc=2
 ✋ ConstraintError: no tailnet answers on this box, so no drift can be read
-   fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply
+   └─ fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply
 

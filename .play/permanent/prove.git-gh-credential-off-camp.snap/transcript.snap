@@ -1,0 +1,72 @@
+## 2.2.git upsert · off camp · a box that got the keyrack helper from a camp apply (exit 0)
+   • git defaults declared (pull.ff=only, init.defaultBranch=main)
+   • git aliases declared (lg, root, recommit, shove + 6 delegates)
+   • keyrack credential helper removed from git config (not a camp grove)
+   • keyrack credential helper removed from <home>/.local/bin/git-credential-keyrack (not a camp grove)
+   🌙 credential helper declined: local@unix is human-backed via gh auth login
+
+## 2.2.git upsert · off camp · a rerun (exit 0)
+   • git defaults declared (pull.ff=only, init.defaultBranch=main)
+   • git aliases declared (lg, root, recommit, shove + 6 delegates)
+   🌙 credential helper declined: local@unix is human-backed via gh auth login
+
+## 2.2.git verify · off camp · no keyrack helper (exit 0)
+   • pull.ff = only ✔
+   • init.defaultBranch = main ✔
+   • all 10 git aliases declared ✔
+   🌙 whether the 6 delegates are defined cannot be observed —
+      no ~/.bash_aliases to read. that absence is 2.7.aliases's ✋
+   • no keyrack credential helper off camp ✔ (gh auth login serves git)
+
+## 2.2.git verify · off camp · the keyrack helper named first of two (exit 1)
+   • pull.ff = only ✔
+   • init.defaultBranch = main ✔
+   • all 10 git aliases declared ✔
+   🌙 whether the 6 delegates are defined cannot be observed —
+      no ~/.bash_aliases to read. that absence is 2.7.aliases's ✋
+   ✋ the keyrack credential helper is on local@unix, a box that is not a camp grove
+      ⇒ it reads @all.camp.GITHUB_TOKEN from aws.params, which this box cannot read,
+        so every https push fails before gh's own credential is tried
+      fix: rhx grove.provision --what 2.2.git --mode apply
+
+## 2.2.git upsert · off camp · the keyrack helper first of two (exit 0)
+   • git defaults declared (pull.ff=only, init.defaultBranch=main)
+   • git aliases declared (lg, root, recommit, shove + 6 delegates)
+   • keyrack credential helper removed from git config (not a camp grove)
+   • keyrack credential helper removed from <home>/.local/bin/git-credential-keyrack (not a camp grove)
+   🌙 credential helper declined: local@unix is human-backed via gh auth login
+
+## 5.4.gh verify · off camp · git draws from gh, first of two (exit 0)
+   • gh authed via a stored login, and github accepts it ✔
+   • git over https draws from gh ✔
+
+## 5.4.gh verify · off camp · gh authed, git not wired (exit 1)
+   • gh authed via a stored login, and github accepts it ✔
+   ✋ ConstraintError: git over https has no credential on local@unix
+      ⇒ gh has the login, but git never asks it, so every push asks for a username
+      fix: rhx grove.provision --what 5.4.gh --mode apply
+
+## 5.4.gh upsert · off camp · gh already authed (exit 0)
+   • gh already authed — no work
+   • git over https draws from gh (gh auth setup-git)
+
+## 5.4.gh upsert · off camp · setup-git fails (exit 1)
+   • gh already authed — no work
+   ✋ ConstraintError: gh auth setup-git did not complete
+      ⇒ git over https has no credential on this box, so every push asks for a username
+      fix: rhx grove.provision --what 5.4.gh --mode apply
+
+## 5.4.gh upsert · off camp · gh authed from the rack (exit 0)
+   • gh authed from the rack (@all.camp.GITHUB_TOKEN)
+   • git over https draws from gh (gh auth setup-git)
+
+## 5.4.gh upsert · off camp · gh authed from the rack, setup-git fails (exit 1)
+   • gh authed from the rack (@all.camp.GITHUB_TOKEN)
+   ✋ ConstraintError: gh auth setup-git did not complete
+      ⇒ git over https has no credential on this box, so every push asks for a username
+      fix: rhx grove.provision --what 5.4.gh --mode apply
+
+## 5.4.gh upsert · a camp grove (exit 0)
+   • gh already authed — no work
+
+

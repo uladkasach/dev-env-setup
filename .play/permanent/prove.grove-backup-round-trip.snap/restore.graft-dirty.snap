@@ -1,6 +1,6 @@
 🐢 lets carry grove-1's work home...
 
-🗄️ grove.backup.restore --from grove-1 --of acme/widget --tree widget
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ ⇄ graft into <fixture>/dirty/<seat>/git/acme/widget (each file it changed is kept)
    │  ├─ feat-x                       + new branch · 3 commits this clone lacked
@@ -11,7 +11,7 @@
    │  ├─ + stash · 1 entry
    │  ├─ + 3 files of the dead checkout laid · 0 deletes applied
    │  │  ├─ 2 held: the dead checkout sat on another HEAD, so its edits and deletes have no base here
-   │  │  └─ to read the dead checkout whole, lay it aside: rhx grove.backup.restore --from grove-1 --of acme/widget --tree widget --into <dir>
+   │  │  └─ to read the dead checkout whole, lay it aside: rhx git.tree.backup.restore --from grove-1 --of acme/widget --tree widget --into <dir>
    │  ├─ 🌙 4 files cut as a credential never left grove-1; re-derive each here
    │  │  ├─ .env
    │  │  ├─ certs/site.pem

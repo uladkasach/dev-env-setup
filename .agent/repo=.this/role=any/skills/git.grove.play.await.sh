@@ -171,7 +171,11 @@ while [[ $# -gt 0 ]]; do
     --grove)  __await_value "$@"
               [[ -z "$GROVE_BARE" ]] || __await_refuse "two groves named: '$GROVE_BARE' and '$2'"
               GROVE_BARE="$2"; GROVE="$2"; shift 2 ;;
-    --play)   __await_value "$@"; PLAY="$2"; shift 2 ;;
+    --play)   __await_value "$@"
+              # the same clamp as git.grove.play.stop: the name builds a pgrep pattern, so a metacharacter
+              #   would name a different set of processes than the play
+              [[ "$2" =~ ^[A-Za-z0-9._-]+$ ]] || __await_refuse "--play takes a play name, got '$2'" "name the play alone: letters, digits, . _ - only"
+              PLAY="$2"; shift 2 ;;
     --every)  __await_value "$@"; EVERY="$2"; shift 2 ;;
     --within) __await_value "$@"; WITHIN="$2"; shift 2 ;;
     --lines)  __await_value "$@"; LINES="$2"; shift 2 ;;
