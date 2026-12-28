@@ -114,26 +114,26 @@ fully quit to re-read them (see gotchas). for an immediate reload, use
   genuinely reserved firefox shortcut (zoom reset) and is left unbound. use
   ctrl+9 for last tab (the standard firefox convention).
 
-## .ctrl+q closes a tab, ctrl+w deletes a word
+## .the close-tab keys are a per-box preference
 
-ctrl+w is delete-word in the terminal, so in firefox it must never close a tab.
-two files carry that, and they only work as a pair:
+`firefox.close-tab` (`src/grove.prefs.sh`; set with `rhx grove.prefs.set`).
+`key_quitApplication` is removed in both cases; quit stays in ☰ → Quit.
 
-| key | where | how |
-|-----|-------|-----|
-| ctrl+q | `firefox.cfg` | `key_quitApplication` is removed; `key_close` moves from W to Q. quit stays in ☰ → Quit |
-| ctrl+w | `firefox/gtk.css` → `~/.var/app/org.mozilla.firefox/config/gtk-3.0/gtk.css` | a gtk keybind set maps ctrl+w to `delete-from-cursor (word-ends, -1)` on `entry` + `textview` |
+| value | ctrl+w | ctrl+q | `gtk.css` |
+|---|---|---|---|
+| `ctrl-q-only` (default) | deletes a word in a text field | closes the tab | installed |
+| `ctrl-w-and-ctrl-q` | closes the tab, even in a text field | closes the tab | removed |
 
-- **the gtk keybind reaches a text field ONLY because `firefox.cfg` freed ctrl+w.**
-  firefox routes text-field edits through gtk's native keybinds, but a browser
-  shortcut claims its key first — which is why ctrl+w via gtk.css "never works"
-  in bug reports (bugzilla 1437379). drop the `key_close` move and the gtk
-  keybind goes dead with no error.
-- **`key_close` loses its `data-l10n-id`.** fluent owns the key letter; with the
-  id left on, a re-translate can restore "W".
-- **the gtk.css sits in the flatpak's OWN config dir**, so no other gtk app sees
-  the keybind. a host `~/.config/gtk-3.0/gtk.css` would change every gtk app.
-- measured 2026-10-31: ctrl+q closes a tab, ctrl+w deletes a word in a page field.
+- **`firefox.cfg` is rendered.** its `@GROVE_FIREFOX_CLOSE_TAB@` placeholder is
+  filled by `grove_provision_1_3_1_firefox_cfg_render`; the verify diffs the
+  installed copy against that same render, never against the raw asset.
+- **the gtk keybind reaches a text field ONLY when ctrl+w is free of close-tab.**
+  a browser shortcut claims its key first (bugzilla 1437379), so `gtk.css` ships
+  with `ctrl-q-only` alone.
+- **a Q key element drops `data-l10n-id`.** fluent owns the key letter; with the
+  id left on, a re-translate can turn "Q" back into "W".
+- measured 2026-10-31 for `ctrl-q-only`: ctrl+q closes a tab, ctrl+w deletes a
+  word in a page field.
 
 ## .to extend
 

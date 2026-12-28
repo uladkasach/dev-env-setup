@@ -942,7 +942,7 @@ _grove_provision_5_3_brains_keybindings_upsert() {
     return 1
   fi
   if [[ "$held" == same ]]; then
-    echo "   • claude keybindings already hold enter = queue, ctrl+enter = send now, ctrl+down = to the bottom → $file [KEEP]"
+    echo "   • claude keybindings already have enter = queue, ctrl+enter = send now, ctrl+down = to the bottom → $file [KEEP]"
     return 0
   fi
 

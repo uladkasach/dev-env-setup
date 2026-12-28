@@ -53,3 +53,5 @@ UserPromptSubmit*15repo=ehmpathy/role=mechanicshell.agent/repo=ehmpathy/rol
 Stop*30repo=bhuild/role=dispatcherforeignnode -e "import('rhachet-roles-bhuild/cli').then(m => m.cli.phoneNotifications())" -- get --when hook.onStop
 # Stop · * · 30s · repo=ehmpathy/role=mechanic · bash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/stop.git-package-patch.sh
 Stop*30repo=ehmpathy/role=mechanicshell.agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/stop.git-package-patch.shbash .agent/repo=ehmpathy/role=mechanic/inits/claude.hooks/stop.git-package-patch.sh
+# Stop · * · 5s · repo=bhrain/role=telepath · ./node_modules/.bin/rhx elucidate.summary --when hook.onStop
+Stop*5repo=bhrain/role=telepathrhx-skill.agent/repo=bhrain/role=telepath/skills/elucidate.summary.sh🪨 run solid skill repo=bhrain/role=telepath/skill=elucidate.summary--skillelucidate.summary--whenhook.onStop./node_modules/.bin/rhx elucidate.summary --when hook.onStop

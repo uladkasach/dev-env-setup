@@ -229,7 +229,7 @@ _grove_provision_5_3_brains_unjudged_hooks_verify() {
 
 ####################################################################
 # .what = the KEYBINDINGS claim — `ctrl+x ctrl+s` is UNBOUND in every Chat block that names it
-# .why  = the chord is untypeable here (kitty maps ctrl+x to ^C); enter only queues and
+# .why  = the chord is untypeable here (kitty sends ^C for ctrl+x); enter only queues and
 #         ctrl+enter sends now (`rule.require.ctrl-enter-sends-now`). an explicit `null` is the
 #         unbind; a key merely ABSENT leaves claude's default chord bound, so absent is a ✋
 #       - ctrl+down jumps to the bottom (`Scroll` block): the scroll patch (provision half)

@@ -40,6 +40,26 @@ grove_provision_1_3_1_firefox_onepassword_options() {
     --mode "$2"
 }
 
+# .what = firefox.cfg, with the box's `firefox.close-tab` preference filled in
+# .why  = ONE renderer, so the upsert WRITES and the verify DIFFS one text
+#   - the preference comes from `grove_pref_get` (src/grove.prefs.sh)
+#   - the value is from a closed set, so it carries no sed metacharacter
+grove_provision_1_3_1_firefox_cfg_render() {
+  local pref
+  pref="$(grove_pref_get firefox.close-tab)" || return 1
+  sed "s/@GROVE_FIREFOX_CLOSE_TAB@/$pref/" \
+    "$GROVE_SRC/grove.provision/1.system/1.3.browser/1.3.1.firefox/firefox/firefox.cfg"
+}
+
+# .what = does this box's close-tab preference want the ctrl+w delete-word gtk.css?
+# .why  = the bind reaches a text field only when ctrl+w is free of close-tab,
+#         so it ships with `ctrl-q-only` and is removed otherwise
+grove_provision_1_3_1_firefox_gtk_css_wanted() {
+  local pref
+  pref="$(grove_pref_get firefox.close-tab)" || return 2
+  [[ "$pref" == "ctrl-q-only" ]]
+}
+
 grove_provision_1_3_1_firefox() {
   bundle.upgrade 1.3.1.firefox.provision.upsert
   bundle.upgrade 1.3.1.firefox.provision.verify

@@ -54,7 +54,8 @@ grove_provision_2_8_tmux_configure_verify() {
   #   - EVERY socket is asked, bounded, and the first to answer settles it (m3)
   #   - an `A…Z` sentinel parts "no answer" from "too old to ask"; an old tmux
   #     falls back to a FILE test of the XDG path, and says it is weaker (m4)
-  local loaded="" shadow=() probe answer
+  # ⚠️ `answer=""`, never bare: with no socket the loop never runs, and `set -u` halts line 71
+  local loaded="" shadow=() probe="" answer=""
   while read -r probe; do
     [[ -n "$probe" ]] || continue
     answer="$(timeout -k 2 5 tmux -L "$probe" display-message -p 'A#{config_files}Z' 2>/dev/null)" \

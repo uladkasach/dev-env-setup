@@ -44,9 +44,15 @@ grove_provision_1_3_1_firefox_configure_upsert() {
     return 1
   fi
 
+  # the close-tab preference is read BEFORE any write, so an unusable marker
+  # leaves the prior firefox.cfg in place rather than a half-rendered one
+  local close_tab_pref ff_cfg_rendered
+  close_tab_pref="$(grove_pref_get firefox.close-tab)" || return 1
+  ff_cfg_rendered="$(grove_provision_1_3_1_firefox_cfg_render)" || return 1
+
   if cp "$ff_assets/autoconfig.js" "$ext_dir/defaults/pref/autoconfig.js" \
-     && cp "$ff_assets/firefox.cfg" "$ext_dir/firefox.cfg"; then
-    echo "   • firefox ctrl+N tab keys + ctrl+q close-tab declared (fully quit firefox to apply)"
+     && printf '%s\n' "$ff_cfg_rendered" > "$ext_dir/firefox.cfg"; then
+    echo "   • firefox ctrl+N tab keys + close-tab $close_tab_pref ($(grove_pref_source firefox.close-tab)) declared (fully quit firefox to apply)"
   else
     echo "   ✋ could not write the systemconfig channel into $ext_dir" >&2
     echo "      ⇒ without both files firefox keeps the linux default alt+N, so" >&2
@@ -79,16 +85,29 @@ grove_provision_1_3_1_firefox_configure_upsert() {
   fi
 
   ####################################################################
-  # 0b. ctrl+w deletes a word in text fields — a gtk keybind scoped to the
-  #     flatpak's OWN config dir, so only firefox reads it. it reaches a field
-  #     only because firefox.cfg above frees ctrl+w from close-tab
+  # 0b. ctrl+w delete-word in text fields — only where close-tab frees ctrl+w
+  #   - a gtk keybind scoped to the flatpak's OWN config dir, so only firefox
+  #     reads it; the file is this bundle's alone
+  #   - `ctrl-q-only` → install it: firefox.cfg frees ctrl+w, so it reaches a field
+  #   - `ctrl-w-and-ctrl-q` → remove it: close-tab claims ctrl+w first, so the
+  #     bind could never fire
   ####################################################################
-  local gtk_dir="$HOME/.var/app/org.mozilla.firefox/config/gtk-3.0"
-  if mkdir -p "$gtk_dir" && cp "$ff_assets/gtk.css" "$gtk_dir/gtk.css"; then
-    echo "   • firefox ctrl+w delete-word declared in its gtk.css (fully quit firefox to apply)"
+  local gtk_css="$HOME/.var/app/org.mozilla.firefox/config/gtk-3.0/gtk.css"
+  if grove_provision_1_3_1_firefox_gtk_css_wanted; then
+    if mkdir -p "$(dirname "$gtk_css")" && cp "$ff_assets/gtk.css" "$gtk_css"; then
+      echo "   • firefox ctrl+w delete-word declared in its gtk.css (fully quit firefox to apply)"
+    else
+      echo "   ✋ could not write firefox's gtk.css into $(dirname "$gtk_css")" >&2
+      echo "      ⇒ ctrl+w in a text field does naught, rather than delete a word" >&2
+      return 1
+    fi
+  elif [[ ! -e "$gtk_css" ]]; then
+    echo "   • no ctrl+w delete-word gtk.css — ctrl+w closes the tab ✔"
+  elif rm -f "$gtk_css"; then
+    echo "   • ctrl+w delete-word gtk.css removed — ctrl+w closes the tab (fully quit firefox to apply)"
   else
-    echo "   ✋ could not write firefox's gtk.css into $gtk_dir" >&2
-    echo "      ⇒ ctrl+w in a text field does naught, rather than delete a word" >&2
+    echo "   ✋ could not remove $gtk_css" >&2
+    echo "      ⇒ harmless while ctrl+w closes the tab, but it is stale config" >&2
     return 1
   fi
 

@@ -1,0 +1,19 @@
+{
+  "key": "74dfacf36c28bad2",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-bhrowser"
+  },
+  "exid": null,
+  "title": "fix(playwright): howto.browser-action-playbooks brief documents export default, but browser.action requires export const action",
+  "description": "## .what\n\nthe playwright role brief `briefs/skills/howto.browser-action-playbooks.md` documents the playbook shape as:\n\n```ts\nexport default async (page: Page, ctx: Context) => { ... }\n```\n\nbut `browser.action` rejects that shape:\n\n```\nBadRequestError: playbook must export an action function\n  context: {\"exports\":[\"default\"],\"hint\":\"export const action = async ({ page, browser }) => { ... }\"}\n```\n\n## .repro\n\n1. write a playbook exactly as the brief shows (`export default async (page) => ...`)\n2. `rhx browser.action --session <s> --play <file>`\n3. refused; the skill wants `export const action = async ({ page, browser }) => ...`\n\n## .why it matters\n\nevery reader who follows the brief fails on the first run. the brief is the documented contract, so the first playbook a clone writes is wrong by construction.\n\n## .fix\n\npick one contract and make the brief and the skill agree. either update every example in the brief (the signature shape, all `.patterns`, the `.invoke from code` section) to `export const action = async ({ page, browser })`, or have the skill also accept a default export.\n\nseen on rhachet-roles-bhrowser@0.3.0.",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": null,
+  "heldSeq": 19,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "59"
+}
