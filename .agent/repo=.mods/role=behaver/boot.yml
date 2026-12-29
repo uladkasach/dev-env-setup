@@ -1,0 +1,9 @@
+# .what = this repo's mod of the behaver: collapse the ask before design, and keep it from growth after
+# .why  = a contract told only to grow has no edge to refuse a job by; tried here before it goes upstream
+# .note = rule.require.experience-catalog-evolution is a shadow: same path, so the role's own `say` boots this one
+of: bhuild/behaver@0.26.0
+always:
+  briefs:
+    say:
+      - briefs/practices/behavior.vision/rule.require.requirement-collapse.md
+      - briefs/practices/behavior.vision/rule.forbid.requirement-expansion.md

@@ -1,0 +1,5 @@
+# rule.require.requirement-collapse
+
+before design, collapse the ask: one promise in one sentence, and the fewest requirements that keep it. per requirement, stop at the first rung: 1. **disown** — the promise stands without it? "not ours", with its owner · 2. **eliminate** — say the promise so the case never arises · 3. **merge** — two that ask one outcome · 4. **refuse** — require a clear refusal, not the support · 5. **require**, and name the words of the promise it serves
+never drop a word of the wish without the sponsor
+blocker: a vision with no one-sentence promise, or no "not ours" list with owners · a requirement that serves no words of the promise

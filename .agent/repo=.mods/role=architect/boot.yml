@@ -3,9 +3,12 @@
 of: ehmpathy/architect@1.44.1
 always:
   briefs:
+    say:
+      # say: both fire at each design choice, before a part is added
+      - briefs/practices/rule.require.complexity-collapse.md
+      - briefs/practices/rule.forbid.complexity-expansion.md
     ref:
-      # what to delete, and what not to own
-      - briefs/practices/rule.require.find-what-you-can-delete.md
+      # what not to own
       - briefs/practices/rule.prefer.platform-native-policy-over-a-maintenance-burden.md
 
       # when to decide a fact

@@ -41,5 +41,5 @@ a declared policy is code too: version it, review it, and test what it matches. 
 
 ## .see also
 
-- `rule.require.find-what-you-can-delete` — a process not built is the cheapest one
+- `rule.require.complexity-collapse` — a process not built is the cheapest one
 - `rule.forbid.identity-shaped-by-a-filter` — fit the policy to the platform without a bent identity

@@ -51,6 +51,8 @@ always:
       # read before you trust a check that just went red
       - briefs/evidence/gotcha.a-check-that-cries-wolf-gets-silenced.md
       - briefs/evidence/define.cry-wolf-measurements.md
+      # read before you build a check of a judgment call
+      - briefs/evidence/define.enforcement.reminder-vs-rationale.md
       # the grove family, in the order a traveler meets it
       - briefs/grove/reach/howto.add-a-new-grove.md
       - briefs/grove/reach/howto.grove-ready-test.md
