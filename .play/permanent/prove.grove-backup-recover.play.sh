@@ -225,9 +225,9 @@ snap refuse.no-day
 recover --from grove-1 --subject "$S" --day 'not-a-day'; rc=$?
 claim "bad day · refuses, exit 2" test "$rc" -eq 2
 snap refuse.bad-day
-recover --from grove-1 --subject "$S/actors" --day 2026-11-20; rc=$?
-claim "chain subject · refuses, exit 2" test "$rc" -eq 2
-snap refuse.chain-subject
+recover --from grove-1 --subject "$S/chain=2026-11-20T0800Z" --day 2026-11-20; rc=$?
+claim "a shape no pass writes · refuses, exit 2" test "$rc" -eq 2
+snap refuse.bad-subject
 claim "every refusal acted on naught" test "$(copies)" -eq 0
 
 [[ "$failed" -ne 0 ]] && { sed 's/^/      │ /' "$fixture/out" >&2; echo "💥 MalfunctionError: a claim failed" >&2; exit 1; }

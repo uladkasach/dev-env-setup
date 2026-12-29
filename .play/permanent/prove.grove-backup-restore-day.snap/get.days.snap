@@ -15,5 +15,5 @@
 
 🗓️ git.tree.backup.get --from grove-1 --list --days
    └─ org=acme/repo=widget/tree=widget
-      ├─ <older> · STANDARD · plans day
+      ├─ <older> · STANDARD · plans <class>
       └─ <today> · STANDARD · plans keep

@@ -52,18 +52,6 @@ grove_backup_tag_set() {
     --tagging "$(jq -cn --arg v "$ttl" '{TagSet: [{Key: "ttl", Value: $v}]}')"
 }
 
-# .what = set one `ttl` on each key a snapshot has, in the order given, and stop at the first fault
-#   usage: grove_backup_tags_set <ttl> <key>...        rc of the first failed call, else 0
-# .why a chain is tagged whole, base last (snapshot_keys_get's order): a crash between two calls
-#   leaves the base untagged, so the next pass reads the snapshot unlabeled and tags it again
-grove_backup_tags_set() {
-  local ttl="$1" key
-  shift
-  for key in "$@"; do
-    grove_backup_tag_set "$key" "$ttl" || return
-  done
-}
-
 ######################################################################
 # the class transformers — pure: dates and words in, one word out, no clock, no i/o
 ######################################################################
@@ -87,17 +75,6 @@ grove_backup_retention_class_get() {
   [[ "$(date -u -d "$put" +%Y-%m)" != "$(date -u -d "$successor" +%Y-%m)" ]] && { printf month; return 0; }
   [[ "$(date -u -d "$put" +%G-W%V)" != "$(date -u -d "$successor" +%G-W%V)" ]] && { printf week; return 0; }
   printf day
-}
-
-# .what = the value a class writes into the `ttl` tag, by what the subject is
-#   usage: grove_backup_retention_tag_value_get <class> <files|chain>
-# .why a chain's `day` and `week` carry their own values (`day.chain`, `week.chain`): its objects
-#   are put over up to 21 days and s3 counts an expiry from each put, so the chain's own tag
-#   carries the margin and the files windows stay exact (S20)
-grove_backup_retention_tag_value_get() {
-  local class="$1" kind="$2"
-  [[ "$kind" == chain && ( "$class" == day || "$class" == week ) ]] && { printf '%s.chain' "$class"; return 0; }
-  printf '%s' "$class"
 }
 
 # .what = is this snapshot legacy: put before the grant's first tag landed? rc 0 = yes
@@ -150,8 +127,8 @@ grove_backup_run_verdict_get() {
 #   behind shows as a day apart. the edge: a put within 10 minutes of a utc midnight may differ
 #   by a day with a true clock, so it is never named
 grove_backup_clock_skew_keys_get() {
-  local puts="$1" key lastmod class key_day mod_day secs
-  while IFS=$'\t' read -r key lastmod class; do
+  local puts="$1" key lastmod key_day mod_day secs
+  while IFS=$'\t' read -r key lastmod _; do
     grep -qxF -- "$key" "$puts" 2>/dev/null || continue
     key_day="$(grove_backup_key_day "$key")"
     mod_day="$(date -u -d "$lastmod" +%F 2>/dev/null)" || continue
@@ -265,30 +242,23 @@ grove_backup_retention_status_set() {
 }
 
 # .what = the snapshots of one subject, from list lines on stdin → "<when><TAB><put day><TAB><lastmod><TAB><class>"
-#   in the restore's own rank, the last line the restore's newest (i001). a files subject names its
-#   day and ranks as grove_backup_units_latest does: put day, then `lastmod`, then the key. a chain
-#   names its stamp and ranks by stamp, as grove_backup_chain_segs does, and counts only if its base
-#   (seg=0000) landed
+#   in the restore's own rank, the last line the restore's newest (i001), as grove_backup_units_latest
+#   ranks: put day, then `lastmod`, then the key
+# .why a list of a tree's prefix names its conversation's snapshots too: each is a subject of its own,
+#   so only the subject asked for is taken
 grove_backup_retention_snapshots_get() {
-  local subject="$1" key lastmod storage when put rank
-  while IFS=$'\t' read -r key lastmod storage; do
-    grove_backup_key_is_snapshot "$key" || continue
-    when=""; rank=""
-    [[ "$key" == */"$subject"/date=*.tar.gz ]] && { when="${key##*/date=}"; when="${when%.tar.gz}"; }
-    [[ "$key" == */"$subject"/chain=*/seg=0000.tar.gz ]] && { when="${key#*/"$subject"/chain=}"; when="${when%%/*}"; }
-    [[ -n "$when" ]] || continue
-    put="$(grove_backup_put_date_get "$key" "$lastmod")"
-    if [[ "$when" == *T* ]]; then rank="$when"; else rank="$put $lastmod $when"; fi
-    printf '%s\t%s\t%s\t%s\t%s\n' "$rank" "$when" "$put" "$lastmod" "${storage:-STANDARD}"
+  local subject="$1" kind unit when lastmod storage put
+  grove_backup_key_parse | while IFS=$'\t' read -r kind _ _ unit when _ lastmod storage _; do
+    [[ "$kind" == daily && "$unit" == "$subject" ]] || continue
+    put="$(grove_backup_put_date_get "$when" "$lastmod")"
+    printf '%s %s %s\t%s\t%s\t%s\t%s\n' "$put" "$lastmod" "$when" "$when" "$put" "$lastmod" "${storage:-STANDARD}"
   done | LC_ALL=C sort -t$'\t' -k1,1 | cut -f2-
 }
 
-# .what = the keys of <list> put today or yesterday, whose key day is the day of their own put (the clock check reads these)
-# .why a files key is put on its key day, and a chain's base (seg=0000) is put at its stamp. a later
-#   segment of a chain is put days after the stamp, so its key day is no sign of the box clock
+# .what = the days' keys of <list> dated today or yesterday (the clock check reads these)
 grove_backup_retention_recent_keys_get() {
-  awk -F'\t' -v d1="$(date -u +%F)" -v d2="$(date -u -d yesterday +%F)" \
-    'index($1, "date=" d1) || index($1, "date=" d2) || ($1 ~ /\/seg=0000\.tar\.gz$/ && (index($1, "chain=" d1) || index($1, "chain=" d2))) { print $1 }' "$1"
+  grove_backup_key_parse <"$1" | awk -F'\t' -v d1="$(date -u +%F)" -v d2="$(date -u -d yesterday +%F)" \
+    '$1 == "daily" && ($5 == d1 || $5 == d2) { print $6 }'
 }
 
 # .what = the tag a record file last names for <when>, or blank
@@ -326,7 +296,7 @@ grove_backup_retention_snapshot_classes_get() {
 }
 
 # .what = label each snapshot of one subject with its class, from the bucket's own list
-#   usage: grove_backup_retention_subject_converge <subject> <files|chain>
+#   usage: grove_backup_retention_subject_converge <subject>
 #   env:   GROVE_BACKUP_TAG_DECLINED=1 once a tag call was denied (set here, read by the pass);
 #          GROVE_BACKUP_TAG_FAULT=1 on a fault; GROVE_BACKUP_TAG_LANDED=1 once a tag was written
 # .why the last act of the step (F41): the put that just landed turns the prior newest from `keep`
@@ -336,7 +306,7 @@ grove_backup_retention_snapshot_classes_get() {
 #   once, never once per subject. every backup still lands: a tag fault never fails a put
 GROVE_BACKUP_RETENTION_CAP=50
 grove_backup_retention_subject_converge() {
-  local subject="$1" kind="$2" tmp list snaps record marker when put lastmod storage succ class planned known bucket decision keys n=0 rc
+  local subject="$1" tmp list snaps record marker when lastmod planned known bucket decision key n=0 rc
   [[ "${GROVE_BACKUP_TAG_DECLINED:-0}" -eq 1 ]] && return 0
   local drift=0
   [[ "$(grove_backup_retention_drift_day_get)" != "$(date -u +%F)" ]] && drift=1
@@ -366,8 +336,7 @@ grove_backup_retention_subject_converge() {
   local classes="$tmp/classes" recorded
   grove_backup_retention_snapshot_classes_get "$snaps" >"$classes"
 
-  while IFS=$'\t' read -r -u 3 when lastmod class; do
-    planned="$(grove_backup_retention_tag_value_get "$class" "$kind")"
+  while IFS=$'\t' read -r -u 3 when lastmod planned; do
     known="$(grove_backup_retention_known_tag_get "$when" "$record")"
     # on a drift day the bucket's tag is read again, so a tag set out of band is adopted or corrected
     [[ "$known" == "$planned" && "$drift" -eq 0 ]] && continue
@@ -375,14 +344,11 @@ grove_backup_retention_subject_converge() {
     [[ "$known" == legacy && "$drift" -eq 0 ]] && continue
     [[ "$n" -ge "$GROVE_BACKUP_RETENTION_CAP" ]] && break
 
-    # a malformed chain stays unlabeled, which keeps it: the cause is named, never dropped
-    keys="$(grove_backup_snapshot_keys_get "$subject" "$when" <"$list" 2>"$tmp/keys.err")" \
-      || { echo "🌙 $subject at $when stays unlabeled: $(head -n 1 "$tmp/keys.err")" >&2; continue; }
+    key="$(grove_backup_snapshot_key_get "$subject" "$when" <"$list")"
     bucket=""
     # the cap counts each snapshot whose tag calls begin, a read or a write alike (the daily drift read too)
     n=$((n + 1))
-    # the last key is the base of a chain, tagged last: its tag says the whole snapshot was tagged
-    grove_backup_tag_get "$(tail -n 1 <<<"$keys")" "$tmp/bucket"; rc=$?
+    grove_backup_tag_get "$key" "$tmp/bucket"; rc=$?
     [[ "$rc" -eq 0 ]] && bucket="$(cat "$tmp/bucket")"
     [[ "$rc" -eq 3 ]] && { GROVE_BACKUP_TAG_DECLINED=1; break; }
     # the lifecycle expired the key after the list: the drift read retires it, so it is no fault
@@ -399,8 +365,7 @@ grove_backup_retention_subject_converge() {
     if [[ "$decision" == write ]]; then
       [[ -n "$bucket" ]] && GROVE_BACKUP_RET_CORRECTED=$(( ${GROVE_BACKUP_RET_CORRECTED:-0} + 1 ))
       [[ -z "$bucket" ]] && GROVE_BACKUP_RET_LABELED=$(( ${GROVE_BACKUP_RET_LABELED:-0} + 1 ))
-      mapfile -t keyarr <<<"$keys"
-      grove_backup_tags_set "$planned" "${keyarr[@]}"; rc=$?
+      grove_backup_tag_set "$key" "$planned"; rc=$?
       [[ "$rc" -eq 3 ]] && { GROVE_BACKUP_TAG_DECLINED=1; break; }
       [[ "$rc" -ne 0 ]] && { GROVE_BACKUP_TAG_FAULT=1; continue; }
       GROVE_BACKUP_TAG_LANDED=1

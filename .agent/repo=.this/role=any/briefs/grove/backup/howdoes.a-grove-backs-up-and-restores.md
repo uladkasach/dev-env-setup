@@ -327,8 +327,9 @@ across its worktrees. three differences are expected, and none is a loss:
 - a cut credential file: absent by design; the restore names each one
 - an ignored build dir outside the kept list: never packed
 
-🛑 **a unit is untrusted input.** every grove's role may write every grove's prefix, so the restore
-validates what a unit names before it lays one byte:
+🛑 **a unit is untrusted input.** it comes back from a bucket, from a grove that may be another, and
+part of it is what a crew wrote. (a grove's role is meant to write its own prefix alone, [i008]; no
+restore leans on that.) so the restore validates what a unit names before it lays one byte:
 
 - a unit id outside the four shapes a pass writes, or a field that is `.`, `..`, or no plain name,
   is refused and named — so no unit lays outside `~/git` or a backed-up home dir

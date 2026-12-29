@@ -47,7 +47,7 @@ grove_backup_s3_head() { printf 'abc123\tSTANDARD\tNone\n' >"$2"; }
 grove_backup_s3_put() { echo "put $2" >>"$CALLS"; cp "$1" "$ROOT/rcp.g"; }
 grove_backup_s3_get() { [[ -f "$ROOT/rcp.g" ]] || return 6; cp "$ROOT/rcp.g" "$2"; }
 grove_backup_s3_prefixes() { echo "grove=g/" >"$1"; }
-grove_backup_migration_aside_check() { printf 'ok\ttree o/r/t\nok\tchain .claude\n'; }
+grove_backup_migration_aside_check() { printf 'ok\ttree o/r/t\nok\thome .claude\n'; }
 
 b="grove=g/bound=inside/user=u/clone=a"
 tag_of() { awk -F'\t' -v k="$b/date=$1.tar.gz" '$1 == k { print $2 }' "$TAGS" | tail -n 1; }
@@ -71,12 +71,12 @@ put 2026-11-01; put 2026-11-02; put 2026-11-03
 printf '%s\tv-old\tversion\tfalse\t2026-10-30T08:00:00Z\t10\tSTANDARD\n' "$b/date=2026-11-01.tar.gz" >>"$VERS"
 
 echo "   before the first label: legacy is the migrate's alone"
-grove_backup_retention_subject_converge user=u/clone=a files
+grove_backup_retention_subject_converge user=u/clone=a
 claim "a pass over legacy writes no tag" "$(grep -c '^set' "$CALLS")" 0
 
 echo "   the first pass since the marker labels its own put"
 put 2026-12-05
-grove_backup_retention_subject_converge user=u/clone=a files
+grove_backup_retention_subject_converge user=u/clone=a
 claim "the new newest keeps, never expires [i001]" "$(tag_of 2026-12-05)" keep
 claim "a legacy snapshot is left untouched" "$(tag_of 2026-11-03)" ""
 
@@ -113,7 +113,7 @@ claim "forest read · the gate line" "$(grep -c '✓ ready: every grove proven' 
 echo "   a later pass labels the prior newest, and a migrated tag is never undone"
 : >"$CALLS"
 put 2026-12-06
-grove_backup_retention_subject_converge user=u/clone=a files
+grove_backup_retention_subject_converge user=u/clone=a
 claim "the prior newest becomes a class of its dates" "$(tag_of 2026-12-05)" day
 claim "the new newest keeps" "$(tag_of 2026-12-06)" keep
 claim "no migrate tag is rewritten" "$(grep -c "set .*2026-11-0" "$CALLS")" 0
@@ -124,7 +124,7 @@ forest; rc=$?
 claim "stale · not ready, exits 2" "$rc" 2
 snap forest.stale
 claim "stale · names the receipt" "$(grep -c 'a stale receipt' "$ROOT/out")" 1
-grove_backup_retention_subject_converge user=u/clone=a files
+grove_backup_retention_subject_converge user=u/clone=a
 prove; rc=$?
 claim "re-proof · exits 0" "$rc" 0
 forest; rc=$?

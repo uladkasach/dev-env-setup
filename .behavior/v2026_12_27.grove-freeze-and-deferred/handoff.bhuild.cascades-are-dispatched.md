@@ -29,11 +29,11 @@ six tasks, one proposal. each names the others:
 
 | # | task | what it does | waits on |
 |---|---|---|---|
-| 1 | ehmpathy/rhachet-roles-bhuild#{1} | the behaver collapses the ask | |
-| 2 | ehmpathy/rhachet-roles-ehmpathy#{2} | the architect collapses the design | |
-| 3 | ehmpathy/rhachet-roles-bhrain#{3} | the driver proves each answer, and leaves a cascade | |
-| **4** | ehmpathy/rhachet-roles-bhuild#{4} | **this one** | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
-| 5 | ehmpathy/rhachet-roles-bhuild#{5} | the pioneer mechanizes the reminder first | |
+| 1 | ehmpathy/rhachet-roles-bhuild#875 | the behaver collapses the ask | |
+| 2 | ehmpathy/rhachet-roles-ehmpathy#1935 | the architect collapses the design | |
+| 3 | ehmpathy/rhachet-roles-bhrain#957 | the driver proves each answer, and leaves a cascade | |
+| **4** | ehmpathy/rhachet-roles-bhuild#876 | **this one** | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
+| 5 | ehmpathy/rhachet-roles-bhuild#874 | the pioneer mechanizes the reminder first | |
 | 6 | ehmpathy/rhachet-roles-bhrain#956 | each fulcrum says whether its call can be taken back | |
 
 ## .dispatched?

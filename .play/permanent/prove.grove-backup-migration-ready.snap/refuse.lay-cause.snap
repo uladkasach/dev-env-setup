@@ -5,7 +5,7 @@
    ├─ keepers in the old lane: 0
    ├─ keepers with a bad head: 0
    ├─ ✗ laid aside: tree o/r/t · ✋ ConstraintError: no snapshot of this subject on 2026-11-02
-   ├─ ✗ laid aside: chain .claude · 💥 MalfunctionError: the chain came back short
+   ├─ ✗ laid aside: home .claude · 💥 MalfunctionError: the home came back short
    ├─ receipt: bound=inside/.proof/migration.json (9 objects in the bound)
    └─ ✋ ConstraintError: this grove is not migrated
       └─ a lay was refused: read the cause above, fix it, rerun the proof

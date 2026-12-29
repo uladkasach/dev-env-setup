@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ######################################################################
-# .what = install the backup agent, its loader and four libraries, and its two units; enable the timer
+# .what = install the backup agent, its library, and its two units; enable the timer
 #
 # .why no early return on "the timer exists": each file is compared by CONTENT
 #   (`cmp`), so a changed source re-copies on the next apply and only a matched
@@ -54,7 +54,7 @@ grove_provision_5_27_backup_provision_upsert() {
   pkg_assert_sudo || return 1
 
   ####################################################################
-  # 1. the eight files — each from its declared source, every run
+  # 1. the files — each from its declared source, every run
   ####################################################################
   while IFS=$'\t' read -r src dst mode; do
     if [[ ! -f "$src" ]]; then
@@ -69,7 +69,7 @@ grove_provision_5_27_backup_provision_upsert() {
       return 1
     }
   done < <(grove_provision_5_27_backup_files)
-  echo "   • the eight files declared: the agent, its loader and four libraries, grove-backup.service, and grove-backup.timer"
+  echo "   • the files declared: the agent, its library, grove-backup.service, and grove-backup.timer"
 
   ####################################################################
   # 2. reload FIRST, then enable — see the header

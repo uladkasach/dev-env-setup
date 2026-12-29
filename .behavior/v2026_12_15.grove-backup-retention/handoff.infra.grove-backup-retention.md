@@ -1,81 +1,78 @@
 # handoff: ahbode/infrastructure · grove backup retention
 
-📌 owned by the human; the asks of `ahbode/infrastructure` for the grove backup bucket, `provision/aws.infra/account=camp/resources.s3.ts`.
+📌 owned by the human; what `ahbode/infrastructure` and this repo owe each other for the grove backup bucket. their change is #176; their list is #186.
 
-## .the goal
+## .the shape
 
-what persists adds about $1 a year to the bill, never $1 a day. today the bucket keeps every snapshot, plus old versions of each day's key.
+a tree is two whole files. its **contribution** is what the crew made on top of origin's main: commits, edits, new files. its **conversation** is what the crew said. "tree" means both. no chains.
 
-## .measured on the real bucket, 2026-12-24, from the hetzner grove's own seat
+## .every key a grove writes in `bound=inside/`
 
-- 42,980 current objects, 692 GB: 640 GB in `STANDARD`, 52 GB in `GLACIER_IR`. old versions are not in that count: the grove may not list them
-- on a full day the hetzner grove puts 22 to 31 GB of new current objects
-- the chain key shape is admitted, and a copy from the old address into `bound=inside/` lands with an equal sha. **a002 and a003 are answered; infra owes no reply on them**
-- the verbs of A1 were asked of s3, and **each one asked is denied today**. two were not asked: the tag write by version id, and the restore of a version
+`<tree>` = `user=<u>/org=<o>/repo=<r>/tree=<t>`. a main clone is the tree named for its repo.
 
-## .what blocks what
+| key | what | tag |
+|---|---|---|
+| `<tree>/date=<YYYY-MM-DD>.tar.gz` | the contribution | `keep`, `day`, `week`, `month` |
+| `<tree>/actors/date=<YYYY-MM-DD>.tar.gz` | the conversation | the same |
+| `user=<u>/home=<name>/date=<YYYY-MM-DD>.tar.gz` | a home dir; `.claude` was a chain, and is one whole file from here on | the same |
+| `user=<u>/org=<o>/repo=<r>/setaside=<name>/date=<YYYY-MM-DD>.tar.gz` | a tree set aside as it was removed | the same |
+| `user=<u>/org=<o>/orphan=<name>/date=<YYYY-MM-DD>.tar.gz` | a dir whose clone is gone | the same |
+| `<tree>/freeze=<YYYY-MM-DDTHHMMSSZ>/contribution.tar.gz` | a frozen tree | `frozen` |
+| `<tree>/freeze=<YYYY-MM-DDTHHMMSSZ>/conversation.tar.gz` | a frozen tree | `frozen` |
+| `<tree>/freeze=<YYYY-MM-DDTHHMMSSZ>/crew.json` | **the record of a frozen tree** | none, ever |
+| `<tree>/freeze=<YYYY-MM-DDTHHMMSSZ>/rethaw.json` | the record that it came back | none, ever |
+| `.proof/migration.json` | the migration's receipt | none |
 
-| ask | blocks |
-|---|---|
-| **A1, the grant** | **the one ask that blocks now**: no tag can be written, so no grove can migrate |
-| A2 to A6, the rules | the bill cut. they stay **off** until the human says go |
-| A7 | the close of the migration |
+- a crew brought back on a grove that replaced its own puts `rethaw.json` at the same path under the new grove's prefix
+- ⚠️ the two records carry no tag on purpose. they are read to tell whether a tree is frozen, so they must never expire, and never go to a class that takes hours to read. **be sure no rule without a tag filter cools an untagged object under `/freeze=`**
+- **a grove that replaces another reads its frozen trees where they are**, under the old prefix, and copies none of them. so it needs `s3:GetObject` there, granted today, and naught more. ⚠️ **keep the old prefix readable by its successor until a human says that grove's backups may go.** a crew that slept through two replacements is copied over by hand
+- each put sends its sha256, and s3 refuses other bytes
+- a file past 5 GB goes up in parts, each with its own sha256. `s3:PutObject` covers the parts. a cut upload can leave parts that no list shows, and a grove has no verb to end one, so one rule is wanted: end an unfinished upload after a day
 
 ## .the order
 
-1. infra lands the grant (A1), for the hetzner grove first. rules off.
-2. the hetzner grove migrates and proves it. then each other grove.
-3. the human reads `rhx git.forest.backup.migration.get`. every grove ✓ → the human asks for the rules (A2 to A6).
-4. 31 days on, the bill is read again. then infra removes `migrate` from the grant (A7).
+1. this repo deploys the code with no chains, and says so. infra reads the box's puts
+2. this repo writes each old chain out as one whole conversation file, and proves it, while the timer runs on. no chain goes
+3. infra applies #176: the grant, and every key by name. the expiry rules are off
+4. this repo tags the old chains `migrate`, tags any tree frozen before the grant, migrates the rest, and proves it: `rhx git.forest.backup.migration.get` reads ✓
+5. the human says go, and the rules turn on
+6. 31 days on, the bill is read again. then `migrate` leaves the grant
 
 ## .the asks
 
 ### A1 · the grant, on each grove's own `bound=inside/`
 
 - `s3:PutObjectTagging`, `s3:GetObjectTagging`, `s3:PutObjectVersionTagging`, `s3:GetObjectVersionTagging`
-- condition on each tag write: the one tag key is `ttl`, its value one of `keep`, `day`, `week`, `day.chain`, `week.chain`, `month`, `migrate`, `frozen`
+- condition on each tag write: the one tag key is `ttl`, its value one of `keep`, `day`, `week`, `month`, `migrate`, `frozen`. **no chain value**
 - `s3:ListBucketVersions`, `s3:GetObjectVersion`, and `s3:RestoreObject` on a version
 - `s3:GetLifecycleConfiguration` on the bucket
 - deny both tag writes where `s3:ExistingObjectTag/ttl` is `migrate` and `s3:RequestObjectTag/ttl` is not
 - still no delete verb
-- the admin tier gets the same tag writes on every bound, for a grove with no box; it goes with A7
+- old chains sit in `bound=inside/` too, so the same grant reaches them
+- the admin tags a gone grove's backups, by its whole prefix
 
-### A2 · expiry, each rule filtered by tag
+### A2 to A6 · the rules, off until the human says go
 
-| tag | current expires | noncurrent expires |
+| tag | current expires | cools |
 |---|---|---|
-| `ttl=day` | 7 days | 3 days |
-| `ttl=week` | 31 days | 3 days |
-| `ttl=day.chain` | 28 days | 3 days |
-| `ttl=week.chain` | 52 days | 3 days |
-| `ttl=keep` | never | see A4 |
-| `ttl=month`, `ttl=frozen` | never | no rule |
+| `day` | 7 days | never |
+| `week` | 31 days | never |
+| `keep`, `month` | never | the slow archive at 30 days |
+| `frozen` | never | `GLACIER_IR` at 30 days, the slow archive at 365 |
+| `migrate` | 1 day | never |
 
-⚠️ no prefix-wide noncurrent rule on the bound: where two rules overlap, s3 takes the shorter, which would cut the 3-day recovery.
+- every old version leaves at 3 days, by one rule for the whole bucket. that keeps the 3 days of undo
+- a lone delete marker is removed
+- per grove, the old address `grove=<slug>/user=` empties once its migration reads ✓
 
-### A3 · archive
+## .what looked like build output
 
-- `ttl=keep`, `ttl=month` → `DEEP_ARCHIVE` at 30 days, in place of `GLACIER_IR` at 30 and `DEEP_ARCHIVE` at 180
-- `ttl=frozen` → `GLACIER_IR` at 30 days, `DEEP_ARCHIVE` at 365
-- `day`, `week` and their chain values never transition
-- each transition carries an `ObjectSizeGreaterThan` filter
-
-### A4 · overwrites
-
-a `ttl=keep` noncurrent version expires at 1 day, in place of `7 days AND keep 24`. a day's key never gathers 24 newer versions, so today no overwrite ever leaves.
-
-### A5 · delete markers
-
-remove a lone delete marker on the bound, with no tag filter.
-
-### A6 · the migration's one-time rules
-
-- `ttl=migrate`: current expires at 1 day, noncurrent at 3 days
-- per grove, the old lane `grove=<slug>/user=`: current at 1 day, noncurrent at 3 days. on for a grove only once its proof reads no keeper left there
-
-### A7 · once every grove is proven and the 31-day bill is read
-
-remove `migrate` from the grant's value set, and the admin tier's tag writes with it. the two `ttl=migrate` rules stay on.
+| what infra saw | what it is | verdict |
+|---|---|---|
+| near 98 MB, on some eight trees | compiled `*.bc` binaries, up to 132 MB a tree over 31 trees | **left out**, from the next deploy |
+| near 35 MB, a web app | `.artifact/`, the zip a deploy builds, up to 85 MB a tree | **left out**, from the next deploy |
+| near 35 MB, a service | `.yalc/`, a package no registry has | rides |
+| 124 MB, on nearly every pass | 110 MB of commits that origin's main lacks | rides: it is the crew's work. it ends when that branch lands, or its crew is frozen |
 
 ## .the answers owed
 
@@ -84,13 +81,9 @@ reply with the policy line that proves each.
 | id | the claim | needed by |
 |---|---|---|
 | a004 | the purge of the old address spares a snapshot not yet moved | before the purge |
-| a005 | the newest snapshot stays out of archive while its grove lives | before the rules |
+| a005 | the newest snapshot stays out of the slow archive while its grove lives | before the rules |
 | a006 | a peer may drop into an intake and read naught | before the intake ships |
+| a007 | an untagged object under `/freeze=` never cools and never expires | before the rules |
+| a009 | a grove's role may put, copy to, and delete under its own `grove=<g>/` **alone**. a put at another grove's prefix is `AccessDenied` | before the first deep: a crew called back runs an install from its pack, so whoever can write there could run code here |
 
-## .what to send back
-
-1. which of A1 to A6 already stand on infra main
-2. the answers above
-3. the day A1 lands, so the hetzner grove can be proven the same day
-
-the source spec: `3.3.1.blueprint.product.yield.md`, `## infra dispatch`; `1.vision.yield.md`, `what infra owns`.
+the source specs: `3.3.1.blueprint.product.yield.md` here, and in `.behavior/v2026_12_27.grove-freeze-and-deferred/`.

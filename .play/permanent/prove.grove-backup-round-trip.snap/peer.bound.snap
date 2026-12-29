@@ -5,8 +5,8 @@
    ├─ grove-1
    │  └─ user=<seat>
    │     ├─ <date> STANDARD org=acme/repo=solo/tree=solo · 🌙 from the old address, not yet copied into bound=inside/
-   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + chain, base + 0 segments · 🌙 from the old address, not yet copied into bound=inside/
-   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + chain, base + 5 segments · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + conversation, <date>, <bytes> · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + conversation, <date>, <bytes> · 🌙 from the old address, not yet copied into bound=inside/
    │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.spike · 🌙 from the old address, not yet copied into bound=inside/
    │     ├─ <date> STANDARD org=acme/orphan=widget.dropped · 🌙 from the old address, not yet copied into bound=inside/
    │     ├─ <date> STANDARD org=acme/repo=widget/setaside=widget.old.<sha> · 🌙 from the old address, not yet copied into bound=inside/
@@ -36,7 +36,9 @@
    │  ├─ + laid at <fixture>/aside/oldlane, from origin and its own snapshot
    │  │  ├─ HEAD main · 1 commit not on its upstream
    │  │  └─ 5 files laid · 0 deletes applied
-   │  └─ + .agent/.actors · chain <date>T<hhmm>Z · base + 0 segments · 1 file
+   │  ├─ its conversation · <date>
+   │  ├─ into <fixture>/aside/oldlane/.agent/.actors
+   │  └─ + a/… (1 file)
    └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
 
 ## a list over an empty bound
@@ -106,8 +108,8 @@
    ├─ grove-1
    │  └─ user=<seat>
    │     ├─ <date> STANDARD org=acme/repo=solo/tree=solo
-   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + chain, base + 0 segments · 🌙 from the old address, not yet copied into bound=inside/
-   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + chain, base + 5 segments · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + conversation, <date>, <bytes> · 🌙 from the old address, not yet copied into bound=inside/
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + conversation, <date>, <bytes> · 🌙 from the old address, not yet copied into bound=inside/
    │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.spike · 🌙 from the old address, not yet copied into bound=inside/
    │     ├─ <date> STANDARD org=acme/orphan=widget.dropped · 🌙 from the old address, not yet copied into bound=inside/
    │     ├─ <date> STANDARD org=acme/repo=widget/setaside=widget.old.<sha> · 🌙 from the old address, not yet copied into bound=inside/
@@ -129,8 +131,8 @@
    ├─ grove-1
    │  └─ user=<seat>
    │     ├─ <date> STANDARD org=acme/repo=solo/tree=solo
-   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + chain, base + 0 segments
-   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + chain, base + 5 segments
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget · + conversation, <date>, <bytes>
+   │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.feat-x · + conversation, <date>, <bytes>
    │     ├─ <date> STANDARD org=acme/repo=widget/tree=widget.spike
    │     ├─ <date> STANDARD org=acme/orphan=widget.dropped
    │     ├─ <date> STANDARD org=acme/repo=widget/setaside=widget.old.<sha>

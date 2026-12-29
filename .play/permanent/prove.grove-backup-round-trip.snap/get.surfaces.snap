@@ -17,7 +17,7 @@ rc=0
 🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · access denied: s3:PutObject · <age> · last ok <age> ago
-   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 1 skipped · 0 failed · 7 not reached
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 0 skipped · 0 failed · 8 not reached
    │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why

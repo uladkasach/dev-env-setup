@@ -30,7 +30,9 @@
 #      forks a file)
 #   16. a chain segment is admitted as a unit is: a tail or a delete that leaves its dir, a
 #      member outside whole/ and tail/, a tail that is a link, a manifest of another kind —
-#      each refused, named, naught of it laid, naught outside touched
+#      each refused, named, naught of it laid, naught outside touched. the backfill's reader alone
+#      reads one
+#   17. a tree's conversation never lays through a link its commit put where that dir goes
 ######################################################################
 set -u
 
@@ -67,7 +69,7 @@ grove_backup_s3_list() {
   while IFS= read -r f; do
     key="${f#"$BUCKET"/}"
     [[ "$key" == "$prefix"* ]] || continue
-    printf '%s\t%s\t%s\n' "$key" "$(date -u -r "$f" +%FT%T+00:00)" STANDARD >>"$out"
+    printf '%s\t%s\t%s\t%s\n' "$key" "$(date -u -r "$f" +%FT%T+00:00)" STANDARD 10 >>"$out"
   done < <(find "$BUCKET" -type f -name '*.tar.gz' | sort)
 }
 grove_backup_s3_get() { cp "$BUCKET/$1" "$2"; }
@@ -118,7 +120,7 @@ claim "valid · each of the four shapes a pass writes reads valid" bash -c '
 ######################################################################
 # 2. the repo config: only an allowed key is set
 ######################################################################
-WORK="$fixture/work"; mkdir -p "$WORK"
+LAY_WORK="$fixture/work"; mkdir -p "$LAY_WORK"
 u="$fixture/u"; mkdir -p "$u/.grove-backup/repo/hooks"
 jq -n '{ origin: "https://example.com/acme/widget.git" }' >"$u/.grove-backup/meta.json"
 printf '%s\n' 'branch.main.remote origin' 'branch.main.merge refs/heads/main' \
@@ -131,9 +133,9 @@ printf 'unit-line\n' >"$u/.grove-backup/repo/exclude"
 printf '#!/bin/sh\necho hooked\n' >"$u/.grove-backup/repo/hooks/pre-commit"
 chmod +x "$u/.grove-backup/repo/hooks/pre-commit"
 r="$fixture/r"; git init -q "$r"
-ROWS=()
-restore_tree_repo_state "$u" "$r" "$r/.git"
-rows="$(printf '%s\n' "${ROWS[@]}")"
+LAY_LINES=()
+grove_backup_lay_tree_repo_state "$u" "$r" "$r/.git"
+rows="$(printf '%s\n' "${LAY_LINES[@]}")"
 claim "config · an allowed key is set" test "$(git -C "$r" config --get branch.main.remote)" == origin
 claim "config · no key that runs a command is set" bash -c "[[ -z \"\$(git -C '$r' config --get alias.pwn)\" && -z \"\$(git -C '$r' config --get core.sshCommand)\" && -z \"\$(git -C '$r' config --get core.fsmonitor)\" && -z \"\$(git -C '$r' config --get remote.origin.uploadpack)\" ]]"
 claim "config · origin's url is the unit's own origin, and only that" \
@@ -146,8 +148,8 @@ rl="$fixture/rl"; git init -q "$rl"
 git -C "$rl" config remote.origin.url https://mine.example/own.git
 git -C "$rl" config branch.main.remote mine
 printf 'mine-only\n' >"$rl/.git/info/exclude"
-ROWS=()
-restore_tree_repo_state "$u" "$rl" "$rl/.git" present
+LAY_LINES=()
+grove_backup_lay_tree_repo_state "$u" "$rl" "$rl/.git" present
 claim "live · its own origin url is kept" test "$(git -C "$rl" config --get-all remote.origin.url)" == https://mine.example/own.git
 claim "live · its own upstream is kept" test "$(git -C "$rl" config --get-all branch.main.remote)" == mine
 claim "live · a key it lacks is added" test "$(git -C "$rl" config --get branch.main.merge)" == refs/heads/main
@@ -219,7 +221,7 @@ claim "unit · an origin that reads as a flag is refused" tree_refused widget.ba
 claim "unit · a file that would lay through a link HEAD laid is refused" tree_refused widget.throughlink "would lay through a link in this checkout"
 claim "unit · that refusal is a 💥 MalfunctionError, the class its 1 failed tally reads as" grep -q 'MalfunctionError: .*would lay through a link' "$fixture/out.widget.throughlink"
 claim "unit · naught lands through that link" test ! -e "$victim/pwn"
-# this shell drove restore_tree_repo_state by hand above, and left its rows: a run prints only its own
+# this shell drove grove_backup_lay_tree_repo_state by hand above, and left its rows: a run prints only its own
 claim "rows · a run never prints rows a caller left behind" \
   test "$(grep -c '8 config keys dropped' "$fixture/out.widget.githook")" -eq 0
 
@@ -340,13 +342,13 @@ TABLE'
 #   (peer i014). each edit lands in a copy, so the claim reads the text the agent would source
 digest_after_edit() { # <function whose body gains a no-op line>
   local copy="$fixture/lib.edit.$1.sh"
-  sed "s/^$1() {\$/&\\n  :/" "$BUNDLE/grove.backup.operations.sh" >"$copy"
+  sed "s/^$1() {\$/&\\n  :/" "$BUNDLE/grove.backup.pack.sh" >"$copy"
   grep -qx '  :' "$copy" || { echo "      │ $1 holds no line to edit" >&2; return 1; }
   bash -c 'source "$1"; grove_backup_pack_rules_digest' _ "$copy"
 }
 digest_moves_on_each_edit() {
   local base f after
-  base="$(bash -c 'source "$1"; grove_backup_pack_rules_digest' _ "$BUNDLE/grove.backup.operations.sh")"
+  base="$(bash -c 'source "$1"; grove_backup_pack_rules_digest' _ "$BUNDLE/grove.backup.pack.sh")"
   [[ -n "$base" ]] || return 1
   for f in grove_backup_url_clean grove_backup_unit_rel_is_valid grove_backup_unit_manifest_is_valid \
            grove_backup_unit_ref_is_valid grove_backup_dir_is_rebuilt grove_backup_staged_secret_cuts; do
@@ -453,8 +455,8 @@ claim "writer · that unit restores, its hook laid NOT executable" bash -c "
 #   through the agent's own pass, over a seat (admit · …)
 
 # the one sink: a row a unit fed prints with no control byte, its glyphs kept
-ROWS=($'kept: a\e[2K\e[1A✓ forged' $'c1: a\xc2\x9b2K forged' '🌙 a real warn')
-rows_flush >"$fixture/out.sink"
+LAY_LINES=($'kept: a\e[2K\e[1A✓ forged' $'c1: a\xc2\x9b2K forged' '🌙 a real warn')
+lines_flush >"$fixture/out.sink"
 claim "sink · no raw control byte from a row reaches the terminal" bash -c "! grep -q \$'\\e' '$fixture/out.sink'"
 claim "sink · no C1 control (U+0080–U+009F) from a row reaches the terminal" \
   bash -c "! LC_ALL=C grep -q \$'\\xc2[\\x80-\\x9f]' '$fixture/out.sink'"
@@ -639,9 +641,9 @@ claim "scope · it is named" grep -q '.credentials.json not laid: a backup never
 claim "list · a key with tab-forged columns is dropped, and never wins latest" bash -c '
   source "'"$BUNDLE"'/grove.backup.sh"
   u="grove=grove-1/user=camper/org=acme/repo=widget/tree=widget"
-  printf "%s" "[[\"$u/date=2026-11-21.tar.gz\",\"2026-11-21T00:00:00+00:00\",\"STANDARD\"],
-                [\"$u/date=2026-11-20.tar.gz\\t2099-01-01T00:00:00+00:00\\tSTANDARD\",\"2026-11-01T00:00:00+00:00\",\"STANDARD\"],
-                [\"$u/date=2026-11-19.tar.gz\",\"2099-01-01T00:00:00+00:00\",\"STAND\\u001bARD\"]]" >"$1/list.json"
+  printf "%s" "[[\"$u/date=2026-11-21.tar.gz\",\"2026-11-21T00:00:00+00:00\",\"STANDARD\",10],
+                [\"$u/date=2026-11-20.tar.gz\\t2099-01-01T00:00:00+00:00\\tSTANDARD\",\"2026-11-01T00:00:00+00:00\",\"STANDARD\",10],
+                [\"$u/date=2026-11-19.tar.gz\",\"2099-01-01T00:00:00+00:00\",\"STAND\\u001bARD\",10]]" >"$1/list.json"
   grove_backup_s3_list_rows "$1/list.json" "$1/list.rows" 2>"$1/list.err" || exit 1
   [[ "$(wc -l <"$1/list.rows")" -eq 1 ]] || { cat "$1/list.rows" >&2; exit 1; }
   got="$(grove_backup_units_latest <"$1/list.rows" | cut -f2)"
@@ -695,7 +697,7 @@ claim "state · no tree is laid for it" test ! -e "$UNREAD_WT"
 unread_restore widget.unreadindex
 claim "state · an unreadable index fails the restore, named" \
   bash -c '[[ "$1" -ne 0 ]] && grep -q "the subject.s index could not be laid" "$2"' _ "$UNREAD_RC" "$fixture/out.widget.unreadindex"
-claim "state · that tree stays marked laid in part" test -f "$(restore_unfinished_path "$UNREAD_WT")"
+claim "state · that tree stays marked laid in part" test -f "$(grove_backup_lay_unfinished_path "$UNREAD_WT")"
 claim "state · the tree keeps the index its checkout made" test -f "$(git -C "$UNREAD_WT" rev-parse --absolute-git-dir)/index"
 
 # the writer: each stage step reports a copy it could not make, and the pack asks
@@ -759,19 +761,20 @@ claim "change · the top .git alone still reads as no move" bash -c '
 # the fork-free dir read agrees with dirname on every shape a lay asks it
 dirof_ok=1
 for p in a a/b a/b/c -sub/inner.md .hidden/x /abs/leaf /leaf "with space/f" "d/-e/f"; do
-  restore_dir_of got "$p"
+  grove_backup_lay_dir_of got "$p"
   [[ "$got" == "$(dirname -- "$p")" ]] || { dirof_ok=0; echo "      │ $p → $got, dirname says $(dirname -- "$p")" >&2; }
 done
 claim "lay · the fork-free dir read agrees with dirname on every path shape" test "$dirof_ok" -eq 1
 # each per-path step of a lay holds no command substitution, so none forks per depth
 claim "lay · the per-path steps hold no subshell" bash -c '! grep -qF "\$(" <<<"$1"' _ \
-  "$(declare -f restore_path_crosses_a_link restore_dir_of restore_lay_path restore_top_group restore_dirs_prune_empty)"
-
+  "$(declare -f grove_backup_lay_path_crosses_a_link grove_backup_lay_dir_of grove_backup_lay_path grove_backup_lay_top_group grove_backup_lay_dirs_prune_empty)"
 ######################################################################
 # 16. a chain segment is untrusted input, as a unit is: each tail, delete, and member it names
-#     lays inside its own dir, or naught of it lays. `~/.claude` rides as a chain alone, so a
-#     planted base under `home=.claude` reaches the restore's chain lay with no tree beside it
+#     lays inside its own dir, or naught of it lays. no restore reads a chain; the backfill does,
+#     through the one reader below, so the reader is driven here by hand
 ######################################################################
+# shellcheck source=/dev/null
+source "$HERE/.agent/repo=.this/role=any/skills/grove.backup.chains.sh"
 chkey="grove=grove-1/user=$ME/home=.claude/chain=2026-11-21T0000Z/seg=0000.tar.gz"
 # a planted base: <meta patch, as jq over a valid manifest> <members: rel=content, or rel->link target>
 plant_chain() {
@@ -791,9 +794,12 @@ plant_chain() {
 }
 # the seat of <case>; its chain dir is <seat>/.claude, so three up is the fixture
 chain_seat() { printf '%s/t16.%s/%s' "$fixture" "$1" "$ME"; }
-chain_restore() { # <case>
-  local seat; seat="$(chain_seat "$1")"; mkdir -p "$seat"
-  ( HOME="$seat"; restore_main --from grove-1 --home .claude ) >"$fixture/out.chain.$1" 2>&1
+chain_read() { # <case> → the reader's rc, its lines in out.chain.<case>
+  local seat rc; seat="$(chain_seat "$1")"; mkdir -p "$seat"
+  ( LAY_WORK="$fixture/chainwork.$1"; LAY_FROM=grove-1; LAY_LINES=(); mkdir -p "$LAY_WORK"
+    grove_backup_s3_list "grove=grove-1/user=$ME/home=.claude/" "$LAY_WORK/keys"
+    restore_chain "user=$ME/home=.claude" "$seat/.claude" '~/.claude'; rc=$?
+    lines_flush; exit "$rc" ) >"$fixture/out.chain.$1" 2>&1
 }
 chain_refused() { # <case> <why>
   grep -qF "$2" "$fixture/out.chain.$1" || { sed 's/^/      │ /' "$fixture/out.chain.$1" >&2; return 1; }
@@ -802,40 +808,61 @@ printf 'keep me\n' >"$fixture/keep16.txt"
 
 # the control: a valid base lays, so each refusal below is the admit's, never the harness's
 plant_chain '.'
-chain_restore valid
+chain_read valid; rc=$?
+claim "chain · a valid base reads whole, rc 0" test "$rc" -eq 0
 claim "chain · a valid base lays its whole file" test -f "$(chain_seat valid)/.claude/projects/s.jsonl"
 
 plant_chain '.tails = { "../../../pwn16.txt": 0 }' 'tail/x=attacker'
-chain_restore tailesc
+chain_read tailesc; rc=$?
+claim "chain · a chain refused at its base reads as a fault, rc 1, never as whole" test "$rc" -eq 1
 claim "chain · a tail that leaves its dir is refused, named" chain_refused tailesc "a tail or a delete it names leaves its dir"
 claim "chain · naught lands outside its dir" test ! -e "$fixture/pwn16.txt"
 claim "chain · naught of that segment is laid" test ! -e "$(chain_seat tailesc)/.claude/projects/s.jsonl"
 claim "chain · a break at the base names no segment before it" bash -c "! grep -q 'seg -' '$fixture/out.chain.tailesc'"
-claim "chain · a chain refused at its base tallies as failed, never as restored" \
-  chain_refused tailesc "1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed"
-claim "chain · the valid base tallies as restored" \
-  chain_refused valid "1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed"
 
 plant_chain '.deletes = [ "../../../keep16.txt" ]'
-chain_restore delesc
+chain_read delesc
 claim "chain · a delete that leaves its dir is refused, named" chain_refused delesc "a tail or a delete it names leaves its dir"
 claim "chain · the file outside its dir is untouched" test -f "$fixture/keep16.txt"
 
 plant_chain '.' 'evil/authorized_keys=ssh-ed25519 AAAA attacker'
-chain_restore outside
+chain_read outside
 claim "chain · a member outside whole/ and tail/ is refused, named" chain_refused outside "it holds a member outside whole/ and tail/"
 claim "chain · that member is never laid" test ! -e "$(chain_seat outside)/.claude/evil/authorized_keys"
 
 plant_chain '.tails = { "projects/s.jsonl": 0 }' "tail/projects/s.jsonl->$victim/pwn16"
-chain_restore taillink
+chain_read taillink
 claim "chain · a tail that is a link is refused, named" chain_refused taillink "a tail is a link"
 claim "chain · naught is written through that link" test ! -e "$victim/pwn16"
 
 plant_chain '.kind = "files"'
-chain_restore kind
+chain_read kind
 claim "chain · a segment whose manifest is no chain's is refused, named" chain_refused kind "its manifest is no chain"
 claim "chain · naught of it is laid" test ! -e "$(chain_seat kind)/.claude/projects/s.jsonl"
 rm -rf "$BUCKET/grove=grove-1/user=$ME/home=.claude"
+
+######################################################################
+# 17. a tree's conversation lays inside its tree, or not at all: a commit may put a link where the
+#     conversation dir goes, and a lay through it would write into the seat's home
+######################################################################
+gx -C "$seed" checkout -q -b talklink "$head_sha" && mkdir -p "$seed/.agent" && ln -s "$victim" "$seed/.agent/.actors"
+gx -C "$seed" add -A && gx -C "$seed" commit -qm talklink && gx -C "$seed" push -q origin talklink 2>/dev/null
+plant_tree widget.talklink ".head_sha = \"$(gx -C "$seed" rev-parse HEAD)\" | .head_ref = \"refs/heads/talklink\""
+plant_tree widget.talk '.'
+for t in widget.talklink widget.talk; do
+  tkey="grove=grove-1/user=$ME/org=acme/repo=widget/tree=$t/actors/date=2026-11-21.tar.gz"
+  mkdir -p "$fixture/talk/projects" "$(dirname "$BUCKET/$tkey")"
+  printf '{"line":1}\n' >"$fixture/talk/projects/pwn17.jsonl"
+  tar -czf "$BUCKET/$tkey" -C "$fixture/talk" .
+done
+talk_restore() { local seat="$fixture/t17.$1/$ME"; mkdir -p "$seat"; ( HOME="$seat"; restore_main --from grove-1 --of acme/widget --tree "$1" ) >"$fixture/out.$1" 2>&1; }
+talk_restore widget.talk; rc=$?
+claim "conversation · the control: it lays inside its tree, exit 0" \
+  test "$rc" -eq 0 -a -f "$fixture/t17.widget.talk/$ME/git/acme/_worktrees/widget.talk/.agent/.actors/projects/pwn17.jsonl"
+talk_restore widget.talklink; rc=$?
+claim "conversation · a link where its dir goes is refused, exit 2" test "$rc" -eq 2
+claim "conversation · the refusal names the link" grep -q "is a link in this tree, so its conversation would lay outside the tree" "$fixture/out.widget.talklink"
+claim "conversation · naught lands through that link" test ! -e "$victim/projects/pwn17.jsonl"
 
 ######################################################################
 # the texts a human reads as each untrusted unit is refused, cut, or laid inert — every byte
@@ -866,7 +893,7 @@ for case_out in \
   "a files unit of an unread version:out.v99" \
   "a chain tail that leaves its dir:out.chain.tailesc" "a chain delete that leaves its dir:out.chain.delesc" \
   "a chain member outside whole/ and tail/:out.chain.outside" "a chain tail that is a link:out.chain.taillink" \
-  "a chain segment of another kind:out.chain.kind"; do
+  "a chain segment of another kind:out.chain.kind" "a conversation whose dir is a link:out.widget.talklink"; do
   snap_untrusted+=$'\n'"## ${case_out%%:*}"$'\n'"$(cat "$fixture/${case_out##*:}" 2>/dev/null || echo '（no output was written）')"$'\n'
 done
 snap_untrusted+=$'\n'"## the repo config and hook rows of a planted unit"$'\n'"$rows"$'\n'
@@ -878,7 +905,7 @@ if [[ "$failed" -ne 0 ]]; then
   sed 's/^/      │ /' "$fixture/out.commondir" "$fixture/out.homecommondir" "$fixture/out.laylink" "$fixture/out.husky" "$fixture/out.creds" >&2
   sed 's/^/      │ /' "$fixture/out.symhead" "$fixture/out.committed" "$fixture/out.homesym" >&2
   sed 's/^/      │ /' "$fixture/out.widget.unreadhead" "$fixture/out.widget.unreadindex" "$fixture/out.v99" >&2
-  printf '      │ %s\n' "${ROWS[@]}" >&2
+  printf '      │ %s\n' "${LAY_LINES[@]}" >&2
   echo "💥 MalfunctionError: a claim failed" >&2
   exit 1
 fi

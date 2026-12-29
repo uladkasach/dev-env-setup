@@ -3,7 +3,7 @@
 # .what = `git.grove.backup.backfill` labels every subject in the bound, now, and only once
 #
 # .why a pass labels the subject it put; the backfill labels all, so the bill falls at once.
-#   plan must act on naught, apply must label each subject (a chain whole), a rerun must label
+#   plan must act on naught, apply must label each subject, a rerun must label
 #   none, a legacy snapshot must stay the migrate's, and a pass in flight must refuse it
 #
 # guarantee:
@@ -52,19 +52,19 @@ grove_backup_tag_get() {
   [[ "$DENY" -eq 2 ]] && { GROVE_BACKUP_AWS_ERR="the endpoint reset the connection"; return 5; }
   awk -F'\t' -v k="$1" '$1 == k { print $2 }' "$TAGS" | tail -n 1 >"$2"
 }
-grove_backup_tag_set() { echo "set $1 $2" >>"$CALLS"; printf '%s\t%s\n' "$1" "$2" >>"$TAGS"; }
+# the write the skill's own counter wraps: a stub of the counter itself would let a plan write
+backfill_orig_grove_backup_tag_set() { echo "set $1 $2" >>"$CALLS"; printf '%s\t%s\n' "$1" "$2" >>"$TAGS"; }
 
 b="grove=g/bound=inside"
-c="$b/user=u/home=.claude/chain"
+c="$b/user=u/home=.claude"
 printf '%s\t%s\tSTANDARD\n' \
   "$b/user=u/clone=r/date=2026-12-10.tar.gz" 2026-12-10T08:00:00Z \
   "$b/user=u/clone=r/date=2026-12-11.tar.gz" 2026-12-11T08:00:00Z \
   "$b/user=u/clone=r/date=2026-12-14.tar.gz" 2026-12-14T08:00:00Z \
   "$b/user=u/clone=old/date=2026-11-01.tar.gz" 2026-11-01T08:00:00Z \
   "$b/user=u/clone=old/date=2026-11-02.tar.gz" 2026-11-02T08:00:00Z \
-  "$c=2026-12-10T0800Z/seg=0000.tar.gz" 2026-12-10T08:00:00Z \
-  "$c=2026-12-10T0800Z/seg=0001.tar.gz" 2026-12-10T08:30:00Z \
-  "$c=2026-12-11T0800Z/seg=0000.tar.gz" 2026-12-11T08:00:00Z >"$LIST"
+  "$c/date=2026-12-10.tar.gz" 2026-12-10T08:00:00Z \
+  "$c/date=2026-12-11.tar.gz" 2026-12-11T08:00:00Z >"$LIST"
 : >"$TAGS"; : >"$CALLS"
 
 run() { ( backfill_main "$@" ) >"$ROOT/out" 2>&1; }
@@ -91,7 +91,7 @@ snap apply
 claim "apply · names the labels" "$(grep -c 'labeled 5 snapshots over 2 subjects' "$ROOT/out")" 1
 claim "apply · the files subject: its middle day is a week" "$(awk -F'\t' -v k="$b/user=u/clone=r/date=2026-12-11.tar.gz" '$1 == k { print $2 }' "$TAGS")" week
 claim "apply · the files subject: the newest keeps" "$(awk -F'\t' -v k="$b/user=u/clone=r/date=2026-12-14.tar.gz" '$1 == k { print $2 }' "$TAGS")" keep
-claim "apply · the older chain is tagged whole, base last" "$(grep '^set' "$CALLS" | grep 'chain=2026-12-10' | sed 's|.*/seg=||; s|\.tar\.gz.*||' | tr '\n' ' ')" "0001 0000 "
+claim "apply · the conversation subject: its older day is a class, its newest keeps" "$(grep '^set' "$CALLS" | grep 'home=.claude' | sed 's|.*/date=||; s|\.tar\.gz||' | sort | paste -sd,)" "2026-12-10 day,2026-12-11 keep"
 claim "apply · a legacy snapshot is the migrate's: no write" "$(grep -c 'clone=old' "$TAGS")" 0
 
 echo "   a rerun labels none"

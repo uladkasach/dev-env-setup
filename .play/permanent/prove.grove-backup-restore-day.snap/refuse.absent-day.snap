@@ -1,5 +1,5 @@
 🐢 lets carry grove-1's work home...
 
 🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget --day 2001-01-01
-   └─ ✋ ConstraintError: no snapshot of this subject on 2001-01-01
+   └─ ✋ ConstraintError: no snapshot of this subject on or before 2001-01-01
       └─ see the days it has: rhx git.tree.backup.get --from grove-1 --list; a day past its window may return by: rhx git.tree.backup.recover

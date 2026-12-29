@@ -35,7 +35,7 @@ grove_provision_5_27_backup_provision_verify() {
   pkg_can_sudo || fix="$fix, from the seat with sudo (ground); this seat holds none"
 
   ####################################################################
-  # 1. the eight files match this checkout
+  # 1. the files match this checkout
   ####################################################################
   local src dst mode absent=0
   while IFS=$'\t' read -r src dst mode; do

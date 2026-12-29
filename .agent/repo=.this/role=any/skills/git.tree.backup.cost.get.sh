@@ -97,11 +97,12 @@ cost_last_is_valid() { [[ "$1" =~ ^[0-9]+$ && "$1" -ge 1 && "$1" -le "$GROVE_BAC
 # .what = the sum of `.bytes` of the pass lines on stdin (json lines); `null` for no line
 cost_bytes_total() { jq -s '[.[].bytes] | add'; }
 
-# .what = the note a moved dir earns when it rides in a chain: its bytes alone; empty for any other dir
-# usage: cost_chain_note <unit without its seat> <top dir>
-cost_chain_note() {
-  [[ "$2" == "$GROVE_BACKUP_CHAIN_DIR_REL" || "$1" == */home=.claude ]] || return 0
-  printf '%s' '  (rides in its chain: the bytes alone)'
+# .what = the note a tree's conversation dir earns: it rides in a file of its own, so its bytes repack no
+#   tree; empty for any other dir
+# usage: cost_conversation_note <top dir>
+cost_conversation_note() {
+  [[ "$1" == "$GROVE_BACKUP_CONVERSATION_DIR_REL" ]] || return 0
+  printf '%s' '  (a file of its own: the tree does not repack)'
 }
 
 # .what = does a --since lack the --why it measures? rc 0 = yes
@@ -196,7 +197,7 @@ cost_why() {
   echo "   ├─ moved, by dir: the bytes of each file changed since"
   cost_heaviest_dirs "$walk" \
     | while IFS=$'\t' read -r bytes unit dir; do
-        printf '%-9s %s · %s%s\n' "$(grove_backup_bytes_human "$bytes")" "$unit" "$dir" "$(cost_chain_note "$unit" "$dir")"
+        printf '%-9s %s · %s%s\n' "$(grove_backup_bytes_human "$bytes")" "$unit" "$dir" "$(cost_conversation_note "$dir")"
       done | cost_branches "   │  " "(naught moved)"
   echo "   └─ $(grove_backup_plural "$n" subject) moved · walked $(cost_idle_note) in $(cost_secs $(( $(date -u +%s) - t0 )))"
   rm -f "$walk"

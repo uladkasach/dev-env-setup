@@ -48,6 +48,9 @@ source "$REPO_ROOT/src/grove.provision/5.devtools/5.27.backup/grove.backup.sh" |
 # shellcheck source=grove.backup.s3.versions.sh
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/grove.backup.s3.versions.sh" || {
   echo "💥 MalfunctionError: could not load grove.backup.s3.versions.sh" >&2; exit 1; }
+# shellcheck source=grove.backup.chains.sh
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/grove.backup.chains.sh" || {
+  echo "💥 MalfunctionError: could not load grove.backup.chains.sh" >&2; exit 1; }
 
 MIGRATE_BATCH=500
 # seconds to wait on a pass's lock: ten minutes, a seam so a play proves the refusal without the wait
@@ -78,11 +81,11 @@ malfunction() {
 }
 
 ######################################################################
-# the transformers — pure over a list file ("key<TAB>lastmod<TAB>class")
+# the transformers — pure over a list file ("key<TAB>lastmod<TAB>class<TAB>size")
 ######################################################################
 
-# .what = the keeper keys: each files subject's newest snapshot, and every segment of each chain's
-#   newest based chain, by the restore's own rules
+# .what = the keeper keys: each subject's newest snapshot, by the restore's own rules, and every segment
+#   of each chain's newest based chain, which the backfill reads
 #   usage: grove_backup_migrate_keepers_get <list file>
 # .why `units_latest` alone skips every chain key, so a chain keeper comes from `chain_segs`
 grove_backup_migrate_keepers_get() {
@@ -102,8 +105,7 @@ grove_backup_migrate_key_parts_get() {
     printf '%s\t%s' "${k%%/chain=*}" "${stamp%%/*}"
     return 0
   fi
-  local day="${k##*/date=}"
-  printf '%s\t%s' "${k%/date=*}" "${day%.tar.gz}"
+  printf '%s\n' "$1" | grove_backup_key_parse | cut -f4,5
 }
 
 # .what = each keeper whose key sits outside the bound (the old lane), from the keeper keys on stdin
@@ -140,7 +142,7 @@ grove_backup_migrate_work_get() {
   local list="$1" versions="$2" marker="$3" keepers key lastmod class kind vid ttl
   keepers="$(mktemp)" || return 1
   grove_backup_migrate_keepers_get "$list" | LC_ALL=C sort -u >"$keepers"
-  while IFS=$'\t' read -r key lastmod class; do
+  while IFS=$'\t' read -r key lastmod class _; do
     grove_backup_key_is_snapshot "$key" || continue
     grove_backup_migrate_key_in_scope "$key" || continue
     if grep -qxF -- "$key" "$keepers"; then

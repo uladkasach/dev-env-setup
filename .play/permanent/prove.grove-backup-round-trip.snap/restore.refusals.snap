@@ -33,7 +33,7 @@ options:
   --home <dir>       one home dir
   --all              every subject of this seat; a tree already here is kept
   --into <dir>       lay the subject at <dir> as a clone of its own, rather than in ~/git
-  --day <YYYY-MM-DD> lay that day's snapshot of ONE subject in place of its newest (a files subject; not with --all)
+  --day <YYYY-MM-DD> lay ONE subject as it was on that day: its newest snapshot at or before it (not with --all)
 
 it never overwrites: a present clone grafts, a home dir keeps each present file.
 see what a grove left first:  rhx git.tree.backup.get --from <grove> --list

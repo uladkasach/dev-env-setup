@@ -1,0 +1,6 @@
+🗄️ git.grove.backup.backfill --what chains --let-go --mode apply
+   ├─ grove: g
+   ├─ chains: 3 over 2 subjects · 2 KB
+   └─ ✋ ConstraintError: no chain goes until each one has its whole file
+      ├─ user=u/home=.claude · chain 2026-12-01T0900Z · grove=g/bound=inside/user=u/home=.claude/date=2026-12-02.tar.gz is not in the bucket
+      └─ write them: rhx git.grove.backup.backfill --what chains --mode apply

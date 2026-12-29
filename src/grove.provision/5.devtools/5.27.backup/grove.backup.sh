@@ -2,10 +2,9 @@
 ######################################################################
 # .what = the one loader of the backup library
 #
-# .why the load order has one definition: `ops`, then `snapshots`, then `retention`, then
-#   `tree`, and each file calls only the files above it. every consumer (the agent, the
-#   bundle's verify, each skill, each play) names this file and never one of the four, so no
-#   consumer can load a file without the ones it needs
+# .why the load order has one definition, and it is the list below: each file calls only the
+#   files above it. every consumer (the agent, the bundle's verify, each skill, each play) names
+#   this file and never one of the list, so no consumer can load a file without the ones it needs
 #
 # usage: source grove.backup.sh
 ######################################################################
@@ -13,11 +12,13 @@
 _grove_backup_lib_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 
 # a failed source stops the chain, and the loader returns that failure, so a consumer's guard fires
-# shellcheck source=./grove.backup.operations.sh
-source "$_grove_backup_lib_dir/grove.backup.operations.sh" \
+# shellcheck source=./grove.backup.pack.sh
+source "$_grove_backup_lib_dir/grove.backup.pack.sh" \
+  && source "$_grove_backup_lib_dir/grove.backup.operations.sh" \
   && source "$_grove_backup_lib_dir/grove.backup.snapshots.sh" \
   && source "$_grove_backup_lib_dir/grove.backup.retention.sh" \
-  && source "$_grove_backup_lib_dir/grove.backup.tree.sh"
+  && source "$_grove_backup_lib_dir/grove.backup.tree.sh" \
+  && source "$_grove_backup_lib_dir/grove.backup.lay.sh"
 _grove_backup_lib_rc=$?
 
 unset _grove_backup_lib_dir

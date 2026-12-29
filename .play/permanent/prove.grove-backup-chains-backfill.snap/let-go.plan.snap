@@ -1,0 +1,6 @@
+🗄️ git.grove.backup.backfill --what chains --let-go --mode plan
+   ├─ grove: g
+   ├─ chains: 3 over 2 subjects · 2 KB
+   └─ plan: would let 3 chains go, 7 segments; acts on naught
+
+🥥 let them go: rhx git.grove.backup.backfill --what chains --let-go --mode apply

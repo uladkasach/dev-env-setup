@@ -39,11 +39,11 @@ six tasks, one proposal. each names the others:
 
 | # | task | what it does | waits on |
 |---|---|---|---|
-| 1 | ehmpathy/rhachet-roles-bhuild#{1} | the behaver collapses the ask. its promise is what `relevant` is judged by | |
-| 2 | ehmpathy/rhachet-roles-ehmpathy#{2} | the architect collapses the design. each repair climbs its order | |
-| **3** | ehmpathy/rhachet-roles-bhrain#{3} | **this one** | |
-| 4 | ehmpathy/rhachet-roles-bhuild#{4} | `6.preship` refuses an unsent cascade, or an unsure dispute that is not flagged | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
-| 5 | ehmpathy/rhachet-roles-bhuild#{5} | the pioneer mechanizes the reminder first. the check below is its case | |
+| 1 | ehmpathy/rhachet-roles-bhuild#875 | the behaver collapses the ask. its promise is what `relevant` is judged by | |
+| 2 | ehmpathy/rhachet-roles-ehmpathy#1935 | the architect collapses the design. each repair climbs its order | |
+| **3** | ehmpathy/rhachet-roles-bhrain#957 | **this one** | |
+| 4 | ehmpathy/rhachet-roles-bhuild#876 | `6.preship` refuses an unsent cascade, or an unsure dispute that is not flagged | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
+| 5 | ehmpathy/rhachet-roles-bhuild#874 | the pioneer mechanizes the reminder first. the check below is its case | |
 | 6 | ehmpathy/rhachet-roles-bhrain#956 | each fulcrum says whether its call can be taken back. it changes the same briefs, so one lands first. a dispute is a fulcrum: where `revoke` is there, `reckless` is read from it, and not asked twice | |
 
 ## .why a dispute has its own three

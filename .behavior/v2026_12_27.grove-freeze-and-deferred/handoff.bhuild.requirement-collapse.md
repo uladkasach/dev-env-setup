@@ -37,11 +37,11 @@ six tasks, one proposal. each names the others:
 
 | # | task | what it does | waits on |
 |---|---|---|---|
-| **1** | ehmpathy/rhachet-roles-bhuild#{1} | **this one** | |
-| 2 | ehmpathy/rhachet-roles-ehmpathy#{2} | the architect collapses the design: the same climb, over its parts | |
-| 3 | ehmpathy/rhachet-roles-bhrain#{3} | the driver proves each answer, and leaves a cascade. its `relevant: no` is how a late off-scope concern is refused | |
-| 4 | ehmpathy/rhachet-roles-bhuild#{4} | `6.preship` refuses an unsent cascade, or an unsure dispute that is not flagged | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
-| 5 | ehmpathy/rhachet-roles-bhuild#{5} | the pioneer mechanizes the reminder first | |
+| **1** | ehmpathy/rhachet-roles-bhuild#875 | **this one** | |
+| 2 | ehmpathy/rhachet-roles-ehmpathy#1935 | the architect collapses the design: the same climb, over its parts | |
+| 3 | ehmpathy/rhachet-roles-bhrain#957 | the driver proves each answer, and leaves a cascade. its `relevant: no` is how a late off-scope concern is refused | |
+| 4 | ehmpathy/rhachet-roles-bhuild#876 | `6.preship` refuses an unsent cascade, or an unsure dispute that is not flagged | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
+| 5 | ehmpathy/rhachet-roles-bhuild#874 | the pioneer mechanizes the reminder first | |
 | 6 | ehmpathy/rhachet-roles-bhrain#956 | each fulcrum says whether its call can be taken back | |
 
 ehmpathy/rhachet-roles-bhuild#710 asks for a simplification review: 1 and 2 are its rubric.

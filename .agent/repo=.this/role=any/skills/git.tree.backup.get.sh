@@ -243,12 +243,13 @@ unit_rows_of_seat() {
   ' "$GET_TMP/units" "$GET_TMP/units"
 }
 
-# .what = ` · + chain, base + N segments` for a tree whose conversations ride in a chain, else naught
-chain_beside() {
-  local n
+# .what = ` · + conversation, <day>, <size>` for a tree whose conversation has a file of its own, else naught
+conversation_beside() {
+  local key
   case "$(grove_backup_unit_kind "$1")" in clone|worktree) ;; *) return 0 ;; esac
-  n="$(grove_backup_chain_segs "$GET_TMP/keys" "$1/actors" | wc -l)"
-  [[ "$n" -gt 0 ]] && printf ' · + chain, base + %s' "$(grove_backup_plural "$((n - 1))" segment)"
+  key="$(grove_backup_units_latest_field "$GET_TMP/newest" "$1/actors" key)"
+  [[ -n "$key" ]] && printf ' · + conversation, %s, %s' "$(grove_backup_key_day "$key")" \
+    "$(grove_backup_bytes_human "$(grove_backup_units_latest_field "$GET_TMP/newest" "$1/actors" size)")"
   return 0
 }
 
@@ -285,17 +286,18 @@ print_units() {
   #   rank lists units in the order `--all` lays them (grove_backup_unit_rank)
   #   a key any box may write is untrusted: an id outside the shapes a pass writes prints
   #   with each byte outside a plain name as `?`, flagged as one no restore lays
-  grove_backup_units_listed <"$GET_TMP/keys" | while IFS=$'\t' read -r unit key class; do
+  grove_backup_units_latest <"$GET_TMP/keys" >"$GET_TMP/newest"
+  grove_backup_units_less_beside <"$GET_TMP/newest" | while IFS=$'\t' read -r unit key class _; do
     # --subject keeps the subjects whose id has that text
     [[ -z "$GET_SUBJECT" || "$unit" == *"$GET_SUBJECT"* ]] || continue
     if ! grove_backup_unit_is_valid "$unit"; then
       printf '%s\t9\t%s\t%s\t%s\n' "?" "${unit//[^A-Za-z0-9._@+=\/-]/?}" "$(grove_backup_key_day "$key" | tr -c 'A-Za-z0-9-' '?')" "refused: no shape a pass writes"
       continue
     fi
-    # a tree lists once, its chain beside it: the conversations ride apart, yet lay with it
+    # a tree lists once, its conversation beside it: the two ride apart, yet lay together
     # a snapshot read from the old lane is marked: the move has not yet copied it [i010]
     printf '%s\t%s\t%s%s%s\t%s\t%s\n' "$(grove_backup_unit_field "$unit" user)" "$(grove_backup_unit_rank "$unit")" \
-      "$(grove_backup_unit_without_seat "$unit")" "$(chain_beside "$unit")" \
+      "$(grove_backup_unit_without_seat "$unit")" "$(conversation_beside "$unit")" \
       "$(grove_backup_key_is_in_bound "$key" || printf ' · 🌙 from the old address, not yet copied into %s/' "$GROVE_BACKUP_BOUND_INSIDE")" \
       "$(grove_backup_key_day "$key")" "$class"
   done | sort -t$'\t' -k1,1 -k2,2 -k3,3 >"$GET_TMP/units"
@@ -345,24 +347,22 @@ print_units() {
 #   derives it: a read of the plan, never a tag call, so it costs no request per snapshot
 ######################################################################
 print_days() {
-  local from="$1" unit key class i s d dn st cls n trunk
+  local from="$1" unit i s d dn st cls n trunk
   local -a days subjects
   echo ""
   echo "🗓️ git.tree.backup.get --from $from --list --days"
   # the subjects are buffered first, so the last one closes the tree
-  while IFS=$'\t' read -r unit key class; do
+  # a conversation is a line of its own here: it has days of its own, and --day reads each half at its own
+  while IFS=$'\t' read -r unit _; do
     [[ -z "$GET_SUBJECT" || "$unit" == *"$GET_SUBJECT"* ]] || continue
     grove_backup_unit_is_valid "$unit" || continue
-    grove_backup_unit_rides_as_chain "$unit" && continue
     subjects+=("$unit")
-  done < <(grove_backup_units_listed <"$GET_TMP/keys")
+  done <"$GET_TMP/newest"
   for s in "${!subjects[@]}"; do
     unit="${subjects[$s]}"
-    awk -F'\t' -v p="/$unit/date=" '{
-      k = $1; tail = substr(k, length(k) - length(p) - 16)
-      day = substr(k, length(k) - 16, 10)
-      if (tail == p day ".tar.gz") print day "\t" ($3 == "" ? "STANDARD" : $3)
-    }' "$GET_TMP/keys" | LC_ALL=C sort >"$GET_TMP/days"
+    grove_backup_key_parse <"$GET_TMP/keys" \
+      | awk -F'\t' -v s="$unit" '$1 == "daily" && $2 != "else" && $4 == s { print $5 "\t" ($8 == "" ? "STANDARD" : $8) }' \
+      | LC_ALL=C sort >"$GET_TMP/days"
     mapfile -t days <"$GET_TMP/days"
     n="${#days[@]}"
     echo "   $(grove_backup_tree_glyph "$s" "${#subjects[@]}") $(grove_backup_unit_without_seat "$unit")"

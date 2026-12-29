@@ -33,11 +33,11 @@ six tasks, one proposal. each names the others:
 
 | # | task | what it does | waits on |
 |---|---|---|---|
-| 1 | ehmpathy/rhachet-roles-bhuild#{1} | the behaver collapses the ask: *what* do we promise. this one: *how* do we keep it | |
-| **2** | ehmpathy/rhachet-roles-ehmpathy#{2} | **this one** | |
-| 3 | ehmpathy/rhachet-roles-bhrain#{3} | the driver proves each answer, and leaves a cascade. its brief has each repair climb this order | |
-| 4 | ehmpathy/rhachet-roles-bhuild#{4} | `6.preship` refuses an unsent cascade, or an unsure dispute that is not flagged | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
-| 5 | ehmpathy/rhachet-roles-bhuild#{5} | the pioneer mechanizes the reminder first | |
+| 1 | ehmpathy/rhachet-roles-bhuild#875 | the behaver collapses the ask: *what* do we promise. this one: *how* do we keep it | |
+| **2** | ehmpathy/rhachet-roles-ehmpathy#1935 | **this one** | |
+| 3 | ehmpathy/rhachet-roles-bhrain#957 | the driver proves each answer, and leaves a cascade. its brief has each repair climb this order | |
+| 4 | ehmpathy/rhachet-roles-bhuild#876 | `6.preship` refuses an unsent cascade, or an unsure dispute that is not flagged | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
+| 5 | ehmpathy/rhachet-roles-bhuild#874 | the pioneer mechanizes the reminder first | |
 | 6 | ehmpathy/rhachet-roles-bhrain#956 | each fulcrum says whether its call can be taken back | |
 
 ## .done when

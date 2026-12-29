@@ -373,59 +373,40 @@
 🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  └─ ✋ ConstraintError: this subject's manifest is version '99'; this restore reads version 2 or 3
+   │  └─ ✋ ConstraintError: this subject's manifest is version '99'; this restore reads versions 2, 3, 4
    │     └─ a newer agent wrote it: pull this repo, then rerun
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## a chain tail that leaves its dir
-🐢 lets carry grove-1's work home...
-
-🗄️ git.tree.backup.restore --from grove-1 --home .claude
-   ├─ home=.claude · <date> · STANDARD
-   │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail or a delete it names leaves its dir); naught of it laid
-   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## a chain delete that leaves its dir
-🐢 lets carry grove-1's work home...
-
-🗄️ git.tree.backup.restore --from grove-1 --home .claude
-   ├─ home=.claude · <date> · STANDARD
-   │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail or a delete it names leaves its dir); naught of it laid
-   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## a chain member outside whole/ and tail/
-🐢 lets carry grove-1's work home...
-
-🗄️ git.tree.backup.restore --from grove-1 --home .claude
-   ├─ home=.claude · <date> · STANDARD
-   │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (it holds a member outside whole/ and tail/); naught of it laid
-   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## a chain tail that is a link
-🐢 lets carry grove-1's work home...
-
-🗄️ git.tree.backup.restore --from grove-1 --home .claude
-   ├─ home=.claude · <date> · STANDARD
-   │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (a tail is a link); naught of it laid
-   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · named above
 
 ## a chain segment of another kind
+   │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (its manifest is no chain's); naught of it laid
+
+## a conversation whose dir is a link
 🐢 lets carry grove-1's work home...
 
-🗄️ git.tree.backup.restore --from grove-1 --home .claude
-   ├─ home=.claude · <date> · STANDARD
+🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.talklink
+   ├─ org=acme/repo=widget/tree=widget.talklink · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  └─ 💥 MalfunctionError: ~/.claude · chain <date>T0000Z · seg 0000 names what no pass writes (its manifest is no chain's); naught of it laid
-   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed
-💥 MalfunctionError: restore · 1 conversation dir came back short · named above
+   │  ├─ + its clone <fixture>/t17.widget.talklink/<seat>/git/acme/widget, from origin
+   │  ├─ talklink                     + new branch · 0 commits this clone lacked
+   │  ├─ + laid at <fixture>/t17.widget.talklink/<seat>/git/acme/_worktrees/widget.talklink, linked into <fixture>/t17.widget.talklink/<seat>/git/acme/widget
+   │  │  ├─ HEAD detached at <sha>
+   │  │  └─ 0 files laid · 0 deletes applied
+   │  ├─ its conversation · <date>
+   │  └─ ✋ ConstraintError: .agent/.actors is a link in this tree, so its conversation would lay outside the tree; naught of it is laid
+   │     └─ move that link aside, then rerun
+   └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## the repo config and hook rows of a planted unit
 ⚠️ 8 config keys dropped, since no backup keeps it: alias.pwn core.sshCommand core.fsmonitor remote.origin.uploadpack remote.origin.url remote.origin.push branch.feat.remote remote.upstream.url

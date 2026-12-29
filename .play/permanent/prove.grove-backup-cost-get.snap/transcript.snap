@@ -52,7 +52,7 @@
    ├─ since: <stamp>
    ├─ moved, by dir: the bytes of each file changed since
    │  ├─ 39 KB     org=acme/repo=widget/tree=widget · src
-   │  └─ 5 B       org=acme/repo=widget/tree=widget · .agent/.actors  (rides in its chain: the bytes alone)
+   │  └─ 5 B       org=acme/repo=widget/tree=widget · .agent/.actors  (a file of its own: the tree does not repack)
    └─ 1 subject moved · walked at idle priority in <secs>
 
 # why-quiet
@@ -71,7 +71,7 @@
    ├─ since: 2026-12-02T12:00Z
    ├─ moved, by dir: the bytes of each file changed since
    │  ├─ 39 KB     org=acme/repo=widget/tree=widget · src
-   │  └─ 5 B       org=acme/repo=widget/tree=widget · .agent/.actors  (rides in its chain: the bytes alone)
+   │  └─ 5 B       org=acme/repo=widget/tree=widget · .agent/.actors  (a file of its own: the tree does not repack)
    └─ 1 subject moved · walked at idle priority in <secs>
 
 # none

@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 ######################################################################
-# .what = label every subject in this grove's bound at once, the same converge each pass runs
+# .what = set right, once, what the passes before this shape left in the bucket: the labels, and the chains
 #
 # usage:
 #   rhx git.grove.backup.backfill                 # plan: each subject, the labels it would write
 #   rhx git.grove.backup.backfill --mode apply    # write them
+#   rhx git.grove.backup.backfill --what chains [--mode apply]            # each chain, as a whole file
+#   rhx git.grove.backup.backfill --what chains --let-go [--mode apply]   # then let the chains go
+#
+# .the chains step (grove.backup.chains.backfill.sh): each chain is laid, packed whole, put at its own last
+#   day, read back, and compared. it runs beside the timer, and a rerun begins where the last one ended
 #
 # .why a pass labels the subject it just put, so a quiet subject waits for its next put. the
 #   backfill labels all of them now, with no cap per subject, so the bucket's bill falls at once
@@ -14,29 +19,39 @@
 # guarantee:
 #   - runs on this box's own grove, under its own grant
 #   - plan reads tags and writes naught: it runs the converge over a scratch copy of the records
-#   - apply takes the pass lock: a pass active on this box refuses it, exit 2
+#   - the labels' apply takes the pass lock: a pass active on this box refuses it, exit 2
 #   - a denied tag call stops the run: ✋ exit 2 that names the grant
-#   - exit 0 = labeled or none owed · 1 = a tag call faulted · 2 = constraint
+#   - no chain goes on any run but `--let-go`, and then only once each one has its whole file
+#   - exit 0 = done or none owed · 1 = a call faulted, or a file did not equal its chain · 2 = constraint,
+#     or a chain that lost a part, named
 ######################################################################
 set -uo pipefail
 
 help() {
-  echo "git.grove.backup.backfill — label every subject in this grove's bound, now"
+  echo "git.grove.backup.backfill — label each snapshot in this grove's bound, or turn its old chains into whole files"
   echo ""
   echo "usage:"
-  echo "  rhx git.grove.backup.backfill [--mode plan|apply]"
+  echo "  rhx git.grove.backup.backfill [--what labels|chains] [--let-go] [--mode plan|apply]"
   echo ""
   echo "options:"
-  echo "  --mode plan|apply   plan reads and writes naught (default); apply labels each snapshot its dates earn"
+  echo "  --what labels|chains   labels: each snapshot, the label its dates earn (default)"
+  echo "                         chains: each old chain, one whole file at its own last day, read back and compared"
+  echo "  --let-go               with --what chains: let the old chains go, once each one has its whole file"
+  echo "  --mode plan|apply      plan reads, and writes naught (default)"
   echo ""
-  echo "example:"
+  echo "examples:"
   echo "  rhx git.grove.backup.backfill --mode apply"
+  echo "  rhx git.grove.backup.backfill --what chains --mode apply"
 }
 
 REPO_ROOT="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../../.." && pwd)"
 # shellcheck source=../../../../src/grove.provision/5.devtools/5.27.backup/grove.backup.sh
 source "$REPO_ROOT/src/grove.provision/5.devtools/5.27.backup/grove.backup.sh" || {
   echo "💥 MalfunctionError: could not load grove.backup.sh under $REPO_ROOT" >&2; exit 1; }
+SKILLS_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+# shellcheck source=grove.backup.chains.sh
+source "$SKILLS_DIR/grove.backup.chains.sh" && source "$SKILLS_DIR/grove.backup.chains.backfill.sh" || {
+  echo "💥 MalfunctionError: could not load the chain reader under $SKILLS_DIR" >&2; exit 1; }
 
 # a refusal after the header drew its `├─` lines closes that tree: it is the last `└─` of it, and its
 #   own lines hang one level in. before the header, it stands alone at column 0
@@ -64,42 +79,41 @@ malfunction() {
 
 BACKFILL_PROGRESS_EVERY=500
 
-# the labels a converge wrote, counted: the one write path is grove_backup_tags_set
-eval "backfill_orig_$(declare -f grove_backup_tags_set)"
+# the labels a converge wrote, counted: the one write path is grove_backup_tag_set
+eval "backfill_orig_$(declare -f grove_backup_tag_set)"
 BACKFILL_LABELED=0
 BACKFILL_PLAN=0
-grove_backup_tags_set() {
+grove_backup_tag_set() {
   BACKFILL_LABELED=$((BACKFILL_LABELED + 1))
   [[ "$BACKFILL_PLAN" -eq 1 ]] && return 0
-  backfill_orig_grove_backup_tags_set "$@"
+  backfill_orig_grove_backup_tag_set "$@"
 }
 
-# the bound's subjects, one line each: a kind (files or chain), a tab, and the subject
+# the bound's subjects, one per line: each that has a day's snapshot
 backfill_subjects_get() { # <list file>
-  local key
-  {
-    while IFS=$'\t' read -r key _; do
-      [[ "$key" == */date=*.tar.gz ]] && printf 'files\t%s\n' "$(grove_backup_key_unit "$key")"
-    done <"$1"
-    grove_backup_chain_units_of_keys "$1" | while IFS= read -r key; do printf 'chain\t%s\n' "$key"; done
-  } | LC_ALL=C sort -u
+  grove_backup_key_parse <"$1" | awk -F'\t' '$1 == "daily" && $2 == "in" { print $4 }' | LC_ALL=C sort -u
 }
 
 backfill_main() {
-  local mode=plan list subjects total i subject kind scratch real_dir before declined=0 labeled_subjects=0
+  local mode=plan what=labels let_go="" list subjects total i subject scratch real_dir before declined=0 labeled_subjects=0
   if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi
   while [[ $# -gt 0 ]]; do
-    [[ "$1" =~ ^--(mode|skill|repo|role)$ && $# -lt 2 ]] && constraint "$1 needs a value" "see: rhx git.grove.backup.backfill --help"
+    [[ "$1" =~ ^--(mode|what|skill|repo|role)$ && $# -lt 2 ]] && constraint "$1 needs a value" "see: rhx git.grove.backup.backfill --help"
     case "$1" in
       --mode) mode="${2:-}"; shift 2 ;;
+      --what) what="${2:-}"; shift 2 ;;
+      --let-go) let_go=yes; shift ;;
       --skill|--repo|--role) shift 2 ;;
       --) shift ;;
       *) constraint "unknown argument '$1'" "see: rhx git.grove.backup.backfill --help" ;;
     esac
   done
   [[ "$mode" == plan || "$mode" == apply ]] || constraint "--mode takes plan or apply" "see: rhx git.grove.backup.backfill --help"
+  [[ "$what" == labels || "$what" == chains ]] || constraint "--what takes labels or chains" "see: rhx git.grove.backup.backfill --help"
+  [[ -n "$let_go" && "$what" != chains ]] && constraint "--let-go goes with --what chains" "see: rhx git.grove.backup.backfill --help"
 
   grove_backup_reach_check yes || constraint "${GROVE_BACKUP_CAUSE:-the backup is not reachable}" "${GROVE_BACKUP_FIX:-see the setup}"
+  [[ "$what" == chains ]] && { chains_backfill "$mode" "$let_go"; return; }
 
   scratch="$(mktemp -d)" && [[ -d "$scratch" ]] || malfunction "could not make a scratch dir" "check the disk and TMPDIR"
   # the path is baked in at set time: the local is gone when the trap fires
@@ -138,10 +152,10 @@ backfill_main() {
   GROVE_BACKUP_TAG_DECLINED=0
   GROVE_BACKUP_TAG_FAULT=0
   i=0
-  while IFS=$'\t' read -r kind subject; do
+  while IFS= read -r subject; do
     i=$((i + 1))
     before="$BACKFILL_LABELED"
-    grove_backup_retention_subject_converge "$subject" "$kind"
+    grove_backup_retention_subject_converge "$subject"
     [[ "$BACKFILL_LABELED" -gt "$before" ]] && labeled_subjects=$((labeled_subjects + 1))
     [[ "$GROVE_BACKUP_TAG_DECLINED" -eq 1 ]] && { declined=1; break; }
     [[ $((i % BACKFILL_PROGRESS_EVERY)) -eq 0 ]] && echo "   │  … $i of $total subjects" >&2

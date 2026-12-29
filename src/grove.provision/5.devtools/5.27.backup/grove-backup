@@ -40,16 +40,10 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/grove.backup.sh"
 #   hold the oldest marks
 ######################################################################
 grove_backup_units_stalest_first() {
-  local line kind user path unit at mb
+  local line kind user path unit at
   for line in "$@"; do
     IFS=$'\t' read -r kind user path unit <<<"$line"
     at="$(grove_backup_mark_get "$unit" at)"
-    # a unit that rides as a chain alone has no unit mark: its chain mark's stamp is its age
-    if grove_backup_unit_rides_as_chain "$unit"; then
-      mb="$(grove_backup_chain_mark_base "$unit")"
-      at=""
-      [[ -f "$mb.json" && -f "$mb.stamp" ]] && at="$(stat -c %Y "$mb.stamp" 2>/dev/null)"
-    fi
     printf '%s\t%s\n' "${at:-0}" "$line"
   done | sort -t$'\t' -k1,1n -k5,5 | cut -f2-
 }
@@ -190,7 +184,7 @@ grove_backup_run() {
     && echo "      └─ the copy needs a read of the old address and a write into $GROVE_BACKUP_BOUND_INSIDE/ under this grove's own seat [a003], owed by ahbode/infrastructure; until then each restores from its old address [i010]"
   # the one heavy pass after an upgrade names why at its top, so it never reads as a stall
   grove_backup_pack_rules_moved "$state" "$GROVE_BACKUP_RULES_DIGEST" \
-    && echo "   ⏳ the pack rules moved: each tree repacks once, and each conversation dir lays its base"
+    && echo "   ⏳ the pack rules moved: each tree repacks once, and so does each conversation"
 
   # 4 + 5. each unit, stalest first, one retry each
   mapfile -t units < <(grove_backup_units_stalest_first "${units[@]}")
@@ -208,7 +202,7 @@ grove_backup_run() {
 
   # 6. the status
   local failed_count gap_count
-  # a subject counts once, its tree and its chain together: the failures file lists each cause
+  # a tree counts once, its contribution and its conversation together: the failures file lists each cause
   failed_count="$failed_units"
   gap_count="$(jq -s 'map(select(.kind == "walk")) | length' "$failures")"
 

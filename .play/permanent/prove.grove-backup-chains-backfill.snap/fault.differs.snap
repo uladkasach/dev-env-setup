@@ -1,0 +1,6 @@
+🗄️ git.grove.backup.backfill --what chains --mode apply
+   ├─ grove: g
+   ├─ chains: 3 over 2 subjects · 2 KB
+   └─ 💥 MalfunctionError: grove=g/bound=inside/user=u/home=.claude/date=2026-12-02.tar.gz does not lay as its chain does: Files the chain/projects/p/a.jsonl and the file/projects/p/a.jsonl differ
+      ├─ its chain stays as it was, and passes go on
+      └─ rerun: it writes that file again

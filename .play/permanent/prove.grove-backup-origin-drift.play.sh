@@ -52,7 +52,7 @@ grove_backup_s3_list() {
   while IFS= read -r f; do
     key="${f#"$BUCKET"/}"
     [[ "$key" == "$prefix"* ]] || continue
-    printf '%s\t%s\t%s\n' "$key" "$(date -u -r "$f" +%FT%T+00:00)" STANDARD >>"$out"
+    printf '%s\t%s\t%s\t%s\n' "$key" "$(date -u -r "$f" +%FT%T+00:00)" STANDARD 10 >>"$out"
   done < <(find "$BUCKET" -type f -name '*.tar.gz' | sort)
 }
 grove_backup_s3_prefixes() { find "$BUCKET" -mindepth 1 -maxdepth 1 -type d -printf '%f/\n' | sort >"$1"; }

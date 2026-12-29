@@ -10,7 +10,7 @@
 #   whose src/ and .agent/.actors moved after a stamp. the read must:
 #   - decline off a camp grove, and say none recorded where no log stands
 #   - list each pass with its verdict, bytes, and time; the total; the heaviest units
-#   - with --why, name the dirs that moved, heaviest first, and mark the chain dir
+#   - with --why, name the dirs that moved, heaviest first, and mark the conversation dir
 #   - refuse a bad --last, a --since with no --why, and a --why with no pass to measure from
 ######################################################################
 set -u
@@ -81,7 +81,7 @@ claim "passes · a failed pass reads ✗" has "$fixture/passes.out" "2026-12-02T
 claim "passes · the last pass closes the list" has "$fixture/passes.out" "└─ 2026-12-02T12:20Z · ✓ · 2 put"
 claim "passes · the heaviest unit is named, its seat dropped" has "$fixture/passes.out" "org=acme/repo=widget/tree=widget.feat-x"
 claim "passes · no seat in the heaviest list" lacks "$fixture/passes.out" "user=$ME/"
-claim "passes · the conversation chain is named" has "$fixture/passes.out" "home=.claude"
+claim "passes · the conversations are named" has "$fixture/passes.out" "home=.claude"
 read_cost "$fixture/last1.out" --last 1
 claim "--last 1 · lists one" has "$fixture/last1.out" "passes (the last 1 of 3 kept)"
 claim "--last 1 · drops the older passes" lacks "$fixture/last1.out" "2026-12-02T06:01Z"
@@ -114,7 +114,7 @@ claim "--last past the passes kept · exits 2" test "$rc" -eq 2
 read_cost "$fixture/bad-last-word.out" --last abc; rc=$?
 claim "--last a word · exits 2" test "$rc" -eq 2
 
-# a seat with one clone: src moved a lot, the chain dir a little, docs not at all
+# a seat with one clone: src moved a lot, the conversation dir a little, docs not at all
 gx() { git -c user.name=t -c user.email=t@example.com -c init.defaultBranch=main "$@"; }
 clone="$fixture/seat/$ME/git/acme/widget"
 mkdir -p "$clone/src" "$clone/docs" "$clone/.agent/.actors/a"
@@ -128,7 +128,7 @@ read_cost "$fixture/why.out" --why --since "$stamp"; rc=$?
 claim "--why · exits 0" test "$rc" -eq 0
 claim "--why · names the moment it measured from" has "$fixture/why.out" "since: $stamp"
 claim "--why · the heaviest dir leads" bash -c "grep -m1 -F ' · ' '$fixture/why.out' | grep -qF 'org=acme/repo=widget/tree=widget · src'"
-claim "--why · the chain dir is named, and marked as a chain" has "$fixture/why.out" ".agent/.actors  (rides in its chain: the bytes alone)"
+claim "--why · the conversation dir is named, and marked as a file of its own" has "$fixture/why.out" ".agent/.actors  (a file of its own: the tree does not repack)"
 claim "--why · a dir with no changed file is absent" lacks "$fixture/why.out" "· docs"
 claim "--why · the walk ran at idle priority, and says so" has "$fixture/why.out" "walked at idle priority"
 

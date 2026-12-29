@@ -7,25 +7,26 @@
 # .why
 #   - the round trip is the whole promise: a tree with an unpushed commit and a
 #     conversation on the dead grove is whole on the new one
-#   - the s3 seam is six functions, and a dir stands in for the bucket. every
+#   - the s3 seam is a handful of functions, and a dir stands in for the bucket. every
 #     git pack, tar, hash, clone, and file lay above that seam runs for real
 #
 # .the claims
-#   a tree's unit · self-contained: its commits origin lacks, its checkout, its
+#   a tree's contribution · self-contained: its commits origin lacks, its checkout, its
 #     changed, untracked, and ignored-but-kept files, its tracked `.agent/.actors` edits ·
-#     lean: no commit origin holds, no file equal to HEAD, no node_modules, no ignored
+#     lean: no commit origin has, no file equal to HEAD, no node_modules, no ignored
 #     build dir, no untracked conversation · a commit origin dropped since the last fetch
 #     still rides · a repo with no origin rides whole · no host, no seat, no date inside it
-#   a chain (a tree's `.agent/.actors`, and `~/.claude`) · a base, then one segment per pass
-#     it moved · an append ships its tail alone and packs no tree · a rewrite and a new file
-#     ship whole · a delete is named · a quiet chain puts naught, yet re-lays its base at the
-#     refresh age · a widened rule re-lays each base · a gap in a chain fails its restore loud
+#   a tree's conversation, and `~/.claude` · one whole file, put again when it changed and only
+#     then · an append packs no tree · a rewrite, a new file, and a delete each ride · one that
+#     moves as it is packed lands, and the next pass carries the rest · one past the daily size
+#     goes up once a day, named · a failed put is sent again · one in no backup is named, exit 1 ·
+#     one still backed up as a chain is refused, never laid short
 #   a pass · a quiet tree costs no pack · one edit packs one tree · an edit that
 #     lands mid-pack repacks, and a tree in constant motion lands flagged · a pass
-#     cut short resumes with the units it never landed, first · the reach fails
+#     cut short resumes with the subjects it never landed, first · the reach fails
 #     in its written order, with its cause
 #   restore · a worktree lands alone on a box with no clone: origin, then its
-#     unit · its transcripts byte for byte, its unpushed commits, its staged and
+#     contribution · its transcripts byte for byte, its unpushed commits, its staged and
 #     unstaged edits, its deletes · a clone grafts into the present one · `--all`
 #     lays what is absent and keeps what is here · a home dir keeps the present
 #     file · keyrack/ is never laid
@@ -53,237 +54,12 @@ claim() { local label="$1"; shift; if "$@"; then pass "$label"; else fail "$labe
 
 echo "🌲 prove.grove-backup-round-trip"
 
-######################################################################
-# the seams — box facts point at the fixture; the bucket is a dir
-######################################################################
+# the seams, and the dead grove: one seat, two clones, two worktrees, two home dirs
 # shellcheck source=/dev/null
-source "$BUNDLE/grove-backup"
-# shellcheck source=/dev/null
-source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.restore.sh"
-# shellcheck source=/dev/null
-source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.get.sh"
-
-BUCKET="$fixture/bucket"
-STATE="$fixture/state"
-mkdir -p "$BUCKET" "$fixture/etc" "$STATE"
-grove_backup_name_file()   { printf '%s' "$fixture/etc/name"; }
-grove_backup_bucket_file() { printf '%s' "$fixture/etc/bucket"; }
-grove_backup_seat_home()   { printf '%s/%s' "$HOME_ROOT" "$ME"; }
-grove_backup_state_dir()   { printf '%s' "$STATE"; }
-MACHINE_ID_FILE="$fixture/etc/machine-id"
-printf '%s\n' 0123456789abcdef0123456789abcdef >"$MACHINE_ID_FILE"
-grove_backup_machine_id_file() { printf '%s' "$MACHINE_ID_FILE"; }
-
-# the disk floor, pinned open: the play must not read this box's own disk as a verdict
-GROVE_BACKUP_DISK_FLOOR_KB=0
-STUB_CRED=0 STUB_PUT=0 STUB_PUT_LIMIT=-1
-STUB_CLASS=STANDARD STUB_RESTORE=None   # an object's storage class, and its thaw state
-STUB_LIST=0 STUB_GET=0                  # a nonzero rc for the list or the object read: 3 is a refused grant
-STUB_LIST_OLD=0                         # a nonzero rc for the old lane's list alone
-grove_backup_s3_whoami() { return "$STUB_CRED"; }
-grove_backup_s3_list() {
-  local prefix="$1" out="$2" f key
-  [[ "$STUB_LIST" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:ListBucket; return "$STUB_LIST"; }
-  # a peer's grant reads the bound alone: its list of the old lane is refused [a007]
-  [[ "$STUB_LIST_OLD" -ne 0 && "$prefix" == grove=*/user= ]] && { GROVE_BACKUP_AWS_VERB=s3:ListBucket; return "$STUB_LIST_OLD"; }
-  : >"$out"
-  while IFS= read -r f; do
-    key="${f#"$BUCKET"/}"
-    [[ "$key" == "$prefix"* ]] || continue
-    printf '%s\t%s\t%s\n' "$key" "$(date -u -r "$f" +%FT%T+00:00)" "$STUB_CLASS" >>"$out"
-  done < <(find "$BUCKET" -type f -name '*.tar.gz' | sort)
-}
-STUB_PREFIXES=0 STUB_THAW=0                # 3: a grant scoped per grove refuses the fleet list, or the thaw (S8)
-grove_backup_s3_prefixes() {
-  [[ "$STUB_PREFIXES" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:ListBucket; return "$STUB_PREFIXES"; }
-  find "$BUCKET" -mindepth 1 -maxdepth 1 -type d -printf '%f/\n' | sort >"$1"
-}
-grove_backup_predecessor_file() { printf '%s' "$fixture/etc/predecessor"; }
-grove_backup_s3_head() {
-  [[ -f "$BUCKET/$1" ]] || return 6
-  printf '%s\t%s\t%s\n' "$(cat "$BUCKET/$1.sha")" "$STUB_CLASS" "$STUB_RESTORE" >"$2"
-}
-grove_backup_s3_put() {
-  [[ "$STUB_PUT" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:PutObject; return "$STUB_PUT"; }
-  if [[ "$STUB_PUT_LIMIT" -ge 0 && "$(wc -l <"$fixture/puts" 2>/dev/null || echo 0)" -ge "$STUB_PUT_LIMIT" ]]; then
-    GROVE_BACKUP_AWS_ERR="the stub cut the pass"; return 5
-  fi
-  # a chain's put is logged as its chain unit (`<tree>/actors`, or `home=.claude`), one line per segment
-  local u; u="$(grove_backup_key_unit "$2")"
-  mkdir -p "$(dirname "$BUCKET/$2")" && cp "$1" "$BUCKET/$2" && printf '%s\n' "$3" >"$BUCKET/$2.sha" \
-    && printf '%s\n' "${u%/chain=*}" >>"$fixture/puts"
-}
-grove_backup_s3_get()  {
-  [[ "$STUB_GET" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:GetObject; return "$STUB_GET"; }
-  cp "$BUCKET/$1" "$2"
-}
-grove_backup_s3_thaw() { [[ "$STUB_THAW" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:RestoreObject; return "$STUB_THAW"; }; return 0; }
-# the in-bucket copy [a003]: a fresh stamp on the twin, as the real copy takes; its sha kept [i011]
-STUB_COPY=0 STUB_COPY_LIMIT=-1          # 3: a refused copy grant · a limit cuts the move short
-grove_backup_s3_copy() {
-  [[ "$STUB_COPY" -ne 0 ]] && { GROVE_BACKUP_AWS_VERB=s3:CopyObject; return "$STUB_COPY"; }
-  if [[ "$STUB_COPY_LIMIT" -ge 0 && "$(wc -l <"$fixture/copies" 2>/dev/null || echo 0)" -ge "$STUB_COPY_LIMIT" ]]; then
-    GROVE_BACKUP_AWS_ERR="the stub cut the move"; return 5
-  fi
-  mkdir -p "$(dirname "$BUCKET/$2")" && cp "$BUCKET/$1" "$BUCKET/$2" && cp "$BUCKET/$1.sha" "$BUCKET/$2.sha" \
-    && printf '%s\n' "$2" >>"$fixture/copies"
-}
-
-# a count of tree packs, and a hook that edits a tree as it is packed
-eval "orig_$(declare -f grove_backup_pack_tree)"
-EDIT_DURING_PACK=""   # a path: append to it after each pack, while edits.left > 0
-grove_backup_pack_tree() {
-  echo x >>"$fixture/packs"
-  orig_grove_backup_pack_tree "$@" || return $?
-  if [[ -n "$EDIT_DURING_PACK" && -f "$fixture/edits.left" && "$(cat "$fixture/edits.left")" -gt 0 ]]; then
-    sleep 0.1
-    echo "moved" >>"$EDIT_DURING_PACK"
-    echo $(( $(cat "$fixture/edits.left") - 1 )) >"$fixture/edits.left"
-  fi
-}
-# the order a pass takes its units in
-eval "orig_$(declare -f grove_backup_unit_once)"
-grove_backup_unit_once() { printf '%s\n' "$3" >>"$fixture/order"; orig_grove_backup_unit_once "$@"; }
-# a unit that rides as a chain alone never reaches unit_once: its chain step names its turn
-eval "orig_$(declare -f grove_backup_chain_step)"
-grove_backup_chain_step() {
-  grove_backup_unit_rides_as_chain "$3" && printf '%s\n' "$3" >>"$fixture/order"
-  orig_grove_backup_chain_step "$@"
-}
-packs() { wc -l <"$fixture/packs" 2>/dev/null || echo 0; }
-packs_reset() { : >"$fixture/packs"; : >"$fixture/puts"; : >"$fixture/order"; }
+source "$HERE/.play/permanent/play.grove.operations.sh"
 
 ######################################################################
-# origin, and the dead grove: one seat, two clones, two worktrees, two home dirs
-######################################################################
-# .why `gx` and never `g`: the restore skill this play sources owns `g`
-gx() { git -c user.name=t -c user.email=t@example.com -c init.defaultBranch=main -c advice.detachedHead=false "$@"; }
-origin="$fixture/origin/widget.git"
-gx init -q --bare "$origin"
-
-HOME_ROOT="$fixture/dead"
-seat="$HOME_ROOT/$ME"
-clone="$seat/git/acme/widget"
-mkdir -p "$seat/git/acme"
-gx clone -q "$origin" "$clone" 2>/dev/null
-printf 'build/\nnode_modules/\n.agent/.actors/\n' >"$clone/.gitignore"
-mkdir -p "$clone/src/build"
-printf 'tracked\n' >"$clone/src/build/keep.txt"
-printf 'readme\n'  >"$clone/README.md"
-# a file the repo TRACKS under the chain dir: work, so it rides in the tree unit, never the chain (F8)
-tracked_actor_rel=".agent/.actors/a/settings.of.repo.json"
-mkdir -p "$clone/${tracked_actor_rel%/*}" && printf '{"repo":1}\n' >"$clone/$tracked_actor_rel"
-gx -C "$clone" add .gitignore README.md && gx -C "$clone" add -f src/build/keep.txt "$tracked_actor_rel"
-gx -C "$clone" commit -qm base
-gx -C "$clone" push -q origin main 2>/dev/null
-base_sha="$(gx -C "$clone" rev-parse HEAD)"
-
-# a branch origin held, then dropped by a force-push the dead clone never fetched
-gx -C "$clone" checkout -q -b gone && gx -C "$clone" commit -q --allow-empty -m 'on origin, then not'
-gx -C "$clone" push -q origin gone 2>/dev/null
-gx -C "$clone" checkout -q main
-gone_sha="$(gx -C "$clone" rev-parse gone)"
-gx -C "$origin" update-ref -d refs/heads/gone
-
-# a branch the live clone will hold too, on a commit of its own: the graft must land it aside
-gx -C "$clone" checkout -q -b topic && gx -C "$clone" commit -q --allow-empty -m 'dead topic'
-gx -C "$clone" checkout -q main
-topic_sha="$(gx -C "$clone" rev-parse topic)"
-
-# work origin never saw
-gx -C "$clone" commit -q --allow-empty -m 'main ahead'
-mkdir -p "$clone/pkg/build" "$clone/node_modules/dep"
-printf 'rebuilt\n' >"$clone/pkg/build/out.js"
-printf 'dep\n'     >"$clone/node_modules/dep/index.js"
-# a python env, which this clone alone ignores
-printf '.venv/\n' >>"$clone/.git/info/exclude"
-mkdir -p "$clone/.venv/lib" && printf 'env\n' >"$clone/.venv/lib/site.py"
-# scratch, which this clone ignores: `.temp` is a rebuilt dir, so it never rides
-printf '.temp/\n.log/\n' >>"$clone/.git/info/exclude"
-mkdir -p "$clone/.temp/scratch" && printf 'scratch\n' >"$clone/.temp/scratch/a.log"
-# a skill's run output: git ignores it, a run writes it, and no restore needs it
-mkdir -p "$clone/.log/skill=run" && printf 'run output\n' >"$clone/.log/skill=run/out.log"
-gx -C "$clone" branch feat-x
-wt="$seat/git/acme/_worktrees/widget.feat-x"
-gx -C "$clone" worktree add -q "$wt" feat-x
-gx -C "$wt" commit -q --allow-empty -m 'unpushed one'
-gx -C "$wt" commit -q --allow-empty -m 'unpushed two'
-printf 'an edit nobody committed\n' >"$wt/draft.md"
-printf 'staged copy\n' >"$wt/staged.txt" && gx -C "$wt" add staged.txt
-printf 'worktree copy\n' >"$wt/staged.txt"
-gx -C "$wt" rm -q README.md
-transcript_rel=".agent/.actors/a/brain/.claude/projects/p/s.jsonl"
-mkdir -p "$wt/$(dirname "$transcript_rel")"
-printf '{"line":1}\n{"line":2,"text":"what we learn from"}\n' >"$wt/$transcript_rel"
-# a conversation dir of real weight, so its base outweighs a few small segments and the chain
-#   does not rebase mid-claim (deterministic bytes, so each snap reads alike run to run)
-seq 1 12000 >"$wt/.agent/.actors/a/brain/history.txt"
-# a credential inside a conversation dir: a segment is cut by the shapes a files unit is (p13)
-printf 'TOKEN=fixture\n' >"$wt/.agent/.actors/a/brain/.env"
-spike="$seat/git/acme/_worktrees/widget.spike"
-gx -C "$clone" worktree add -q --detach "$spike"
-gx -C "$spike" commit -q --allow-empty -m 'detached work'
-# a worktree git dropped: its dir stays with no `.git`, and its transcript in it
-dropped="$seat/git/acme/_worktrees/widget.dropped"
-mkdir -p "$dropped/$(dirname "$transcript_rel")"
-printf '{"line":1,"text":"a dropped tree still talks"}\n' >"$dropped/$transcript_rel"
-# a tree a clone set aside, inside its `.git`, its dir name stamped with an hour
-setaside="$clone/.git/tree-del-setaside/widget.old.20261119T063248Z"
-mkdir -p "$setaside/$(dirname "$transcript_rel")"
-printf '{"line":1,"text":"a set-aside tree still talks"}\n' >"$setaside/$transcript_rel"
-printf 'stashed\n' >"$clone/stash-me.txt"
-gx -C "$clone" add stash-me.txt && gx -C "$clone" stash -q
-# after the stash, which would take it
-printf 'tracked, edited\n' >"$clone/src/build/keep.txt"
-printf 'dead notes\n' >"$clone/notes.txt"
-# the clone's own conversation, which git ignores
-mkdir -p "$clone/$(dirname "$transcript_rel")"
-printf '{"line":1,"text":"the clone itself talks"}\n' >"$clone/$transcript_rel"
-# plaintext credentials a tree holds: loose, inside an untracked dir, and staged
-printf 'TOKEN=fixture\n' >"$clone/.env"
-mkdir -p "$clone/certs" && printf 'fixture key\n' >"$clone/certs/site.pem" && printf 'keep\n' >"$clone/certs/readme.txt"
-printf 'S=fixture\n' >"$wt/.env.local" && gx -C "$wt" add -f .env.local
-# a credential by CONTENT, under a name no shape knows; each built at run time, so no
-#   scanner reads this play itself as a key
-printf -- '-----BEGIN %s PRIVATE KEY-----\nfixture\n' OPENSSH >"$clone/deploy.txt"
-printf 'token=ghp_%s\n' "$(printf 'a%.0s' {1..36})" >"$clone/token.txt"
-# a transcript that holds a token rides whole: a cut would drop the conversation
-mkdir -p "$clone/scratch" && printf '{"text":"ghp_%s"}\n' "$(printf 'b%.0s' {1..36})" >"$clone/scratch/chat.jsonl"
-
-# a repo with no origin at all
-solo="$seat/git/acme/solo"
-mkdir -p "$solo" && gx -C "$solo" init -q && printf 'solo\n' >"$solo/a.txt" && gx -C "$solo" add a.txt && gx -C "$solo" commit -qm solo
-# a file of a shape the cut rules do not name yet: it rides until a rule widens
-printf 'keystore\n' >"$solo/store.jks"
-
-# plaintext credentials in the plain-file units: by shape and by content, as a tree holds them
-printf 'TOKEN=fixture\n' >"$dropped/.env"
-printf 'token=ghp_%s\n' "$(printf 'c%.0s' {1..36})" >"$dropped/notes.txt"
-printf 'token=ghp_%s\n' "$(printf 'd%.0s' {1..36})" >"$setaside/notes.txt"
-
-mkdir -p "$seat/.claude/projects/p" "$seat/.rhachet/keyrack/vault/os.direct" "$seat/.rhachet/meter"
-printf '{"line":1}\n' >"$seat/.claude/projects/p/session.jsonl"
-printf '{"dead":true}\n' >"$seat/.claude/settings.json"
-printf 'SECRET\n' >"$seat/.claude/.credentials.json"
-printf 'SECRET\n' >"$seat/.rhachet/keyrack/vault/os.direct/keys.json"
-printf 'sealed\n' >"$seat/.rhachet/keyrack/host.age"
-printf '3\n' >"$seat/.rhachet/meter/uses"
-printf 'token=ghp_%s\n' "$(printf 'e%.0s' {1..36})" >"$seat/.rhachet/meter/notes.txt"
-
-printf 'grove-1\n' >"$fixture/etc/name"
-printf 'fixture-bucket\n' >"$fixture/etc/bucket"
-
-status() { jq -r "$1" "$STATE/status.json"; }
-run() { ( grove_backup_run ) >"$fixture/run.out" 2>&1; }
-# .what = keep the agent's own pass text, the one a human reads in the journal, for run.passes.snap
-snap_run=""
-keep_run() { snap_run+=$'\n'"## $1 ($2)"$'\n'"$(cat "$fixture/run.out")"$'\n'; }
-units=8
-# the chains: ~/.claude, and each tree with a chain dir (the clone and the feat-x worktree)
-chains=3
-
-######################################################################
-# a pass — the first puts each unit, the second packs none
+# a pass — the first puts each subject, the second packs none
 ######################################################################
 packs_reset
 run; rc=$?
@@ -293,14 +69,16 @@ keep_run "the first pass, each unit put" "exit $rc"
 claim "pass 1 · verdict ok" test "$(status .verdict)" == ok
 # the banner names a move from prior rules; a box's first pass has none
 no_rules_banner() { ! grep -q 'the pack rules moved' "$fixture/run.out"; }
-rules_banner() { grep -q '^   ⏳ the pack rules moved: each tree repacks once, and each conversation dir lays its base$' "$fixture/run.out" \
+rules_banner() { grep -q '^   ⏳ the pack rules moved: each tree repacks once, and so does each conversation$' "$fixture/run.out" \
   || { sed 's/^/      │ /' "$fixture/run.out" >&2; return 1; }; }
 claim "pass 1 · a box's first pass names no rules move" no_rules_banner
-claim "pass 1 · $units units, $units put" test "$(status '"\(.units) \(.put)"')" == "$units $units"
+claim "pass 1 · $units subjects, $units put: a tree and its conversation count once" \
+  test "$(status '"\(.units) \(.put)"')" == "$units $units"
+claim "pass 1 · one file per subject, and one more per tree with a conversation" \
+  test "$(wc -l <"$fixture/puts")" -eq "$((units + talks))"
 claim "pass 1 · the status line reads ✓, with the bytes it put" \
   test "$(grove_backup_status_line)" == "✓ 0m ago · $units put · 0 skipped · $(grove_backup_bytes_human "$(status .bytes)")"
 claim "pass 1 · it put some bytes" test "$(status .bytes)" -gt 0
-
 key_of() { find "$BUCKET" -name '*.tar.gz' -path "*$1/date=*" | head -n 1; }
 claim "key · a clone's tree is its repo" test -n "$(key_of 'user='"$ME"'/org=acme/repo=widget/tree=widget')"
 claim "key · a worktree names its repo from its link" test -n "$(key_of 'repo=widget/tree=widget.feat-x')"
@@ -334,54 +112,25 @@ pack_holds() { # <unit> <sha> → does the unit's pack carry that commit?
     && git -C "$r" cat-file -e "$2^{commit}" 2>/dev/null
 }
 FEAT=tree=widget.feat-x
-
-# a chain: its segments, of the newest chain whose base landed, seg 0000 first
-# .why by the agent's own reader: a claim that read keys some other way could pass on a chain
-#   no restore would ever lay
-chain_segs() { # <chain unit, from user=…> → bucket paths, first seg first
-  local idx="$fixture/idx.$RANDOM"
-  grove_backup_s3_list "grove=grove-1/" "$idx"
-  grove_backup_chain_segs "$idx" "$1" | cut -f3 | sed "s|^|$BUCKET/|"
-  rm -f "$idx"
-}
-chain_last() { chain_segs "$1" | tail -n 1; }
-# every member of every segment of a chain, one per line
-chain_members() {
-  local s n=0
-  while IFS= read -r s; do tar -tzf "$s"; n=$((n + 1)); done < <(chain_segs "$1")
-  [[ "$n" -gt 0 ]] || { echo "      │ no chain for $1" >&2; return 1; }
-}
-chain_holds() {
-  local all; all="$(chain_members "$1")" || return 1
-  [[ $'\n'"$all"$'\n' == *$'\n'"$2"$'\n'* ]] && return 0
-  sed 's/^/      │ /' <<<"$all" >&2; return 1
-}
-chain_lacks() {
-  local all; all="$(chain_members "$1")" || return 1
-  [[ "$all" != *"$2"* ]] && return 0
-  sed 's/^/      │ /' <<<"$all" >&2; return 1
-}
-seg_meta() { tar -xzOf "$1" .grove-backup/meta.json; }
-HOME_CU="user=$ME/home=.claude"
-FEAT_CU="user=$ME/org=acme/repo=widget/$FEAT/actors"
-WIDGET_CU="user=$ME/org=acme/repo=widget/tree=widget/actors"
+FEAT_TALK="user=$ME/org=acme/repo=widget/$FEAT/actors"
+WIDGET_TALK="user=$ME/org=acme/repo=widget/tree=widget/actors"
 actor_rel="${transcript_rel#.agent/.actors/}"
 
-claim "home · .credentials.json never rides" chain_lacks "$HOME_CU" credentials
+claim "home · .credentials.json never rides" lacks home=.claude credentials
 claim "home · keyrack os.direct never rides" lacks home=.rhachet os.direct
 claim "home · the sealed keyrack rides" holds home=.rhachet ./keyrack/host.age
-claim "home · the global conversation rides, as its chain's base" chain_holds "$HOME_CU" whole/projects/p/session.jsonl
-claim "home · ~/.claude rides as a chain alone, no files unit" test -z "$(key_of home=.claude)"
+claim "home · the global conversation rides, in one whole file" holds home=.claude ./projects/p/session.jsonl
 claim "tree · its manifest rides" holds "$FEAT" .grove-backup/meta.json
-claim "tree · its transcript rides in its chain" chain_holds "$FEAT_CU" "whole/$actor_rel"
-claim "tree · its transcript never rides in the tree unit" lacks "$FEAT" .agent/.actors
-claim "tree · a credential in its conversation dir never rides in its chain" chain_lacks "$FEAT_CU" brain/.env
-claim "tree · the chain's base is seg 0000, its manifest names it" \
-  test "$(seg_meta "$(chain_last "$FEAT_CU")" | jq -c '[.kind, .seg]')" == '["chain",0]'
-claim "tree · a path the repo tracks under the chain dir never rides in its chain" chain_lacks "$WIDGET_CU" settings.of.repo.json
-claim "tree · a tracked path equal to HEAD never rides in the tree unit either" lacks tree=widget settings.of.repo.json
-claim "tree · its uncommitted edit rides" holds "$FEAT" draft.md
-claim "tree · its staged copy rides" holds "$FEAT" .grove-backup/staged/staged.txt
+claim "tree · its transcript rides in its conversation, a file beside it" holds "$FEAT/actors" "./$actor_rel"
+claim "tree · its transcript never rides in its contribution" lacks "$FEAT" .agent/.actors
+claim "conversation · a credential in it never rides" lacks "$FEAT/actors" brain/.env
+claim "conversation · its manifest names the cut" test "$(tar -xzOf "$(key_of "$FEAT/actors")" .grove-backup/meta.json | jq -c '[.kind, .cut]')" \
+  == '["conversation",["a/brain/.env"]]'
+claim "conversation · its key is the tree's, then actors, then its day" \
+  test "$(key_of "$FEAT/actors")" == "$BUCKET/grove=grove-1/bound=inside/$FEAT_TALK/date=$(grove_backup_today).tar.gz"
+claim "conversation · a path the repo tracks under its dir never rides in it" lacks tree=widget/actors settings.of.repo.json
+claim "conversation · a tracked path equal to HEAD never rides in the tree either" lacks tree=widget settings.of.repo.json
+claim "conversation · a tree with none puts no file for one" test -z "$(key_of tree=solo/actors)"
 claim "tree · its unpushed commits ride" pack_holds "$FEAT" "$(gx -C "$wt" rev-parse HEAD)"
 pack_lacks() { ! pack_holds "$@"; }
 claim "tree · a commit origin holds never rides" pack_lacks tree=widget "$base_sha"
@@ -434,8 +183,8 @@ claim "home · a token by content in .rhachet never rides" lacks home=.rhachet n
 claim "home · its manifest names the cut, never a path in the vault" \
   test "$(meta_of home=.rhachet | jq -c .cut)" == '["meter/notes.txt"]'
 claim "home · a files unit's manifest names no seat" bash -c '! grep -q "$1" <<<"$2"' _ "$ME" "$(meta_of home=.rhachet)"
-claim "chain · a segment's manifest names no seat and no host" \
-  bash -c '[[ -n "$3" ]] && ! grep -qe "$1" -e "$2" <<<"$3"' _ "$ME" "$(hostname)" "$(seg_meta "$(chain_last "$HOME_CU")")"
+claim "conversation · its manifest names no seat and no host" \
+  bash -c '[[ -n "$3" ]] && ! grep -qe "$1" -e "$2" <<<"$3"' _ "$ME" "$(hostname)" "$(meta_of "$FEAT/actors")"
 claim "setaside · a set-aside tree's transcript rides" holds 'setaside=widget.old.*' "./$transcript_rel"
 claim "setaside · its key carries no hour" test -z "$(find "$BUCKET" -name '*.tar.gz' -path '*T063248Z*')"
 # no machine-id: the hour is cut and NO hash stands in, since an unsalted one reads back to the hour
@@ -470,16 +219,8 @@ refresh_day="$(grove_backup_today)"
 packs_reset
 run
 claim "refresh · at the refresh age, every quiet unit is put again" test "$(status '"\(.put)"')" == "$units"
-claim "refresh · each new unit object is dated the day it was put (all but ~/.claude, a chain alone)" \
-  test "$(find "$BUCKET" -name "date=$refresh_day.tar.gz" | wc -l)" -eq "$((units - 1))"
-# a quiet chain's base ages as a unit's object does: it lays a fresh base, dated that day
-bases_on() { # <day> → rc 0 if each chain laid a base that day; else name every chain key
-  [[ "$(find "$BUCKET" -path "*/chain=${1}T*/seg=0000.tar.gz" | wc -l)" -eq "$chains" ]] && return 0
-  find "$BUCKET" -path '*/chain=*' -name '*.tar.gz' | sed "s|^$BUCKET/|      │ |" >&2
-  sed 's/^/      │ /' "$fixture/run.out" >&2
-  return 1
-}
-claim "refresh · each quiet chain lays a fresh base, dated the day it was put" bases_on "$refresh_day"
+claim "refresh · each new object is dated the day it was put, a conversation's too" \
+  test "$(find "$BUCKET" -name "date=$refresh_day.tar.gz" | wc -l)" -eq "$((units + talks))"
 grove_backup_now() { date -u +%s; }
 BUCKET="$fixture/bucket"; STATE="$fixture/state"
 
@@ -492,12 +233,7 @@ run
 claim "rules · a widened cut list packs every tree again" test "$(packs)" -eq 4
 claim "rules · its first line names why: the pack rules moved" rules_banner
 keep_run "the first pass under widened rules" "exit 0"
-tree_puts() { grep -v -e '/actors$' -e '/home=\.claude$' "$fixture/puts"; }
-chain_puts() { grep -c -e '/actors$' -e '/home=\.claude$' "$fixture/puts"; }
-claim "rules · of the units, only the one whose bytes changed is put" test "$(tree_puts)" == "user=$ME/org=acme/repo=solo/tree=solo"
-# a chain's earlier segments were cut under the old rules: it lays a fresh base under the new (F5)
-rebased_all() { [[ "$(chain_puts)" -eq "$chains" ]] && return 0; sed 's/^/      │ /' "$fixture/run.out" >&2; return 1; }
-claim "rules · each chain lays a fresh base under the widened rules" rebased_all
+claim "rules · only the subject whose bytes changed is put" test "$(cat "$fixture/puts")" == "user=$ME/org=acme/repo=solo/tree=solo"
 claim "rules · its latest object lacks the newly cut file, and names it" \
   bash -c '! tar -tzf "$1" | grep -q store.jks && [[ "$2" == *store.jks* ]]' _ "$(key_of tree=solo)" "$(meta_of tree=solo | jq -c .cut)"
 packs_reset
@@ -585,142 +321,145 @@ run
 claim "mid-pack edit · the tree is packed again" test "$(packs)" -eq 2
 claim "mid-pack edit · the landed unit holds the edit" test "$(tar -xzOf "$(key_of tree=widget.spike)" new.txt | tail -n 1)" == moved
 claim "mid-pack edit · still a point-in-time capture" test "$(meta_of tree=widget.spike | jq -r .point_in_time)" == true
+######################################################################
+# a live conversation — an append puts its conversation whole, and never packs its tree
+######################################################################
+# .what = does the conversation in the bucket match the live dir, less what the pack cuts?
+talk_matches() { # <unit, as key_of reads it> <live dir>
+  local d; d="$(unit_dir "$1")" || return 1
+  rm -rf "$d/.grove-backup"
+  diff -r --exclude=.env --exclude=settings.of.repo.json "$2" "$d" >"$fixture/talk.diff" 2>&1 && return 0
+  sed 's/^/      │ /' "$fixture/talk.diff" >&2; return 1
+}
+FEAT_LIVE="$wt/.agent/.actors"
 
-######################################################################
-# a live conversation — the whole point: an append ships its tail, and never packs its tree
-######################################################################
 EDIT_DURING_PACK=""
 packs_reset
-transcript_before="$(stat -c %s "$wt/$transcript_rel")"
 printf '{"line":3}\n' >>"$wt/$transcript_rel"
 run
-keep_run "a live clone's conversation grew, one segment put" "verdict $(status .verdict)"
-seg="$(chain_last "$FEAT_CU")"
+keep_run "a live clone's conversation grew, its one file put again" "verdict $(status .verdict)"
 claim "live transcript · an append packs no tree" test "$(packs)" -eq 0
-claim "live transcript · it puts one segment of its chain, and naught else" test "$(cat "$fixture/puts")" == "$FEAT_CU"
-claim "live transcript · the segment carries the tail alone, from the length the last one saw" \
-  test "$(seg_meta "$seg" | jq -c --arg p "$actor_rel" '[.seg, .tails[$p], (.tails | length)]')" == "[1,$transcript_before,1]"
-claim "live transcript · the tail's bytes are the append, and only the append" \
-  test "$(tar -xzOf "$seg" "tail/$actor_rel")" == '{"line":3}'
-claim "live transcript · the status line names the bytes of the one segment" \
-  test "$(status .bytes)" -eq "$(stat -c %s "$seg")"
+claim "live transcript · it puts its conversation, and naught else" test "$(cat "$fixture/puts")" == "$FEAT_TALK"
+claim "live transcript · the file is the whole conversation, byte for byte" talk_matches "$FEAT/actors" "$FEAT_LIVE"
+claim "live transcript · a day has one file of it, however often it grew" \
+  test "$(find "$BUCKET" -path "*/$FEAT/actors/*" -name '*.tar.gz' | wc -l)" -eq 1
+claim "live transcript · the tree and its conversation count as one subject put" test "$(status '"\(.put) \(.skipped)"')" == "1 $((units - 1))"
+claim "live transcript · the pass names its bytes" test "$(status .bytes)" -eq "$(stat -c %s "$(key_of "$FEAT/actors")")"
 claim "live transcript · each pass is kept in the pass log, its bytes beside its count" \
-  test "$(tail -n 1 "$STATE/passes.jsonl" | jq -c '[.put, .bytes]')" == "[1,$(stat -c %s "$seg")]"
+  test "$(tail -n 1 "$STATE/passes.jsonl" | jq -c '[.put, .bytes]')" == "[1,$(stat -c %s "$(key_of "$FEAT/actors")")]"
 
-# a rewrite in place and a new file: each ships whole
+# a rewrite in place and a new file, then a delete and one more append: the file is what is there
 packs_reset
 printf '{"line":"rewritten"}\n' >"$wt/$transcript_rel"
-printf 'a new note\n' >"$wt/.agent/.actors/a/brain/note.md"
+printf 'a new note\n' >"$FEAT_LIVE/a/brain/note.md"
 run
-keep_run "a rewrite in place and a new file, each shipped whole" "verdict $(status .verdict)"
-claim "chain · a rewrite in place ships whole, never as a tail" \
-  test "$(tar -xzOf "$(chain_last "$FEAT_CU")" "whole/$actor_rel")" == '{"line":"rewritten"}'
-claim "chain · a new file ships whole" test "$(tar -xzOf "$(chain_last "$FEAT_CU")" whole/a/brain/note.md)" == 'a new note'
-# a delete, and an append on top of the rewrite: the restore below must lay whole, then tail
+claim "conversation · a rewrite in place and a new file both ride" talk_matches "$FEAT/actors" "$FEAT_LIVE"
 packs_reset
-rm -f "$wt/.agent/.actors/a/brain/note.md"
+rm -f "$FEAT_LIVE/a/brain/note.md"
 printf '{"line":"after the rewrite"}\n' >>"$wt/$transcript_rel"
 run
-keep_run "a delete, and an append after a rewrite" "verdict $(status .verdict)"
-claim "chain · a delete is named in its segment" test "$(seg_meta "$(chain_last "$FEAT_CU")" | jq -c '.deletes')" == '["a/brain/note.md"]'
-claim "chain · an append after a rewrite ships as a tail of the rewrite" \
-  test "$(seg_meta "$(chain_last "$FEAT_CU")" | jq -c --arg p "$actor_rel" '.tails[$p]')" == "$(printf '{"line":"rewritten"}\n' | wc -c)"
-claim "chain · still no tree packed" test "$(packs)" -eq 0
-feat_segs_n="$(chain_segs "$FEAT_CU" | wc -l)"
-claim "chain · one base and a segment per pass that moved it" test "$feat_segs_n" -eq 4
+claim "conversation · a deleted file leaves it, and an append after a rewrite rides" talk_matches "$FEAT/actors" "$FEAT_LIVE"
+claim "conversation · still no tree packed" test "$(packs)" -eq 0
 
-# a path the repo tracks under the chain dir is work: its edit rides the tree unit (F8)
+# a path the repo tracks under the conversation dir is work: its edit rides the tree (F8)
 packs_reset
 printf '{"repo":2}\n' >"$clone/$tracked_actor_rel"
 run
-keep_run "an edit to a tracked path under the chain dir" "verdict $(status .verdict)"
-claim "tracked · an edit to a tracked path under the chain dir re-puts its tree" grep -qx "user=$ME/org=acme/repo=widget/tree=widget" "$fixture/puts"
-claim "tracked · the tree unit carries it" test "$(tar -xzOf "$(key_of tree=widget)" "$tracked_actor_rel")" == '{"repo":2}'
-claim "tracked · its chain puts naught for it" bash -c '! grep -qx "$1" "$2"' _ "$WIDGET_CU" "$fixture/puts"
+keep_run "an edit to a tracked path under the conversation dir" "verdict $(status .verdict)"
+claim "tracked · an edit to a tracked path under the conversation dir re-puts its tree, and no conversation" \
+  test "$(cat "$fixture/puts")" == "user=$ME/org=acme/repo=widget/tree=widget"
+claim "tracked · the tree carries it" test "$(tar -xzOf "$(key_of tree=widget)" "$tracked_actor_rel")" == '{"repo":2}'
 # a quiet pass after: naught moved, naught put
 packs_reset
 run
-claim "chain · a quiet pass puts no segment" test "$(status .put)" -eq 0 -a ! -s "$fixture/puts"
+claim "conversation · a quiet pass puts naught" test "$(status .put)" -eq 0 -a ! -s "$fixture/puts"
 
-# a change to a transcript's ctime alone (same inode, same size, same bytes) puts no segment: its
-#   bytes are on the chain already, so a touch must never re-ship a whole transcript
+# a change to a transcript's ctime alone (same inode, same size, same bytes): the same bytes hash
+#   the same, so a touch never sends a conversation up again
 packs_reset
 transcript_mode="$(stat -c %a "$wt/$transcript_rel")"
 chmod 600 "$wt/$transcript_rel" && chmod "$transcript_mode" "$wt/$transcript_rel"
 run
 keep_run "a transcript's ctime moved, its bytes did not" "verdict $(status .verdict)"
-claim "chain · a ctime-only change to a transcript puts no segment" test "$(status .put)" -eq 0 -a ! -s "$fixture/puts"
+claim "conversation · a ctime-only change puts naught" test "$(status .put)" -eq 0 -a ! -s "$fixture/puts"
 
-# work and a conversation move in one pass: the tree and a segment both put, and the pair
-#   counts once, as a unit and its chain always do (p4)
+# work and a conversation move in one pass: both files put, and the pair counts once
 packs_reset
 printf 'both moved\n' >"$wt/both.txt"
 printf '{"line":"both"}\n' >>"$wt/$transcript_rel"
 run
-claim "both · a work edit puts the tree unit" grep -qx "user=$ME/org=acme/repo=widget/$FEAT" "$fixture/puts"
-claim "both · an append in the same pass puts a segment of its chain" grep -qx "$FEAT_CU" "$fixture/puts"
-claim "both · the tree and its chain count as one unit put" test "$(status .put)" -eq 1
+keep_run "work and conversation moved in one pass, one line for both" "verdict $(status .verdict)"
+claim "both · the tree's file, then its conversation's" \
+  test "$(paste -sd, "$fixture/puts")" == "user=$ME/org=acme/repo=widget/$FEAT,$FEAT_TALK"
+claim "both · they count as one subject put" test "$(status .put)" -eq 1
 
-# ~/.claude's conversation grows: its chain gains a segment, so a restore below can find a gap
+# ~/.claude grows: its one file is put again
 packs_reset
 printf '{"line":2}\n' >>"$seat/.claude/projects/p/session.jsonl"
 run
-claim "home · an append to ~/.claude puts one segment of its chain, and naught else" test "$(cat "$fixture/puts")" == "$HOME_CU"
-# a second append, so the segment a gap removes below sits between two that remain: a hole at
-#   the chain's end is a shorter chain, never a gap
+claim "home · an append to ~/.claude puts its one file, and naught else" test "$(cat "$fixture/puts")" == "user=$ME/home=.claude"
+
+# a transcript that holds a token rides whole; a file beside it that holds one is cut, and named
 packs_reset
-printf '{"line":3}\n' >>"$seat/.claude/projects/p/session.jsonl"
+printf '{"text":"ghp_%s"}\n' "$(printf 'f%.0s' {1..36})" >>"$wt/$transcript_rel"
+printf 'token=ghp_%s\n' "$(printf 'g%.0s' {1..36})" >"$FEAT_LIVE/a/brain/tool-result.txt"
+run
+claim "token · a transcript that holds a token rides whole" \
+  cmp -s <(tar -xzOf "$(key_of "$FEAT/actors")" "./$actor_rel") "$wt/$transcript_rel"
+claim "token · a file beside it that holds one never rides" lacks "$FEAT/actors" tool-result.txt
+claim "token · and the manifest names it" \
+  test "$(meta_of "$FEAT/actors" | jq -c .cut)" == '["a/brain/.env","a/brain/tool-result.txt"]'
+rm -f "$FEAT_LIVE/a/brain/tool-result.txt"
 run
 
-# ~/.claude with a gap: it has no tree to lay first, so the short chain is all that comes back;
-#   named, tallied failed, exit 1 (r12). here, while its chain has the segment just put: a
-#   later pass under another mark lays a fresh base
-cp -a "$fixture/bucket" "$fixture/bucket.homegap"; BUCKET="$fixture/bucket.homegap"
-home_hole="$(chain_segs "$HOME_CU" | sed -n 2p)"
-rm -f "$home_hole" "$home_hole.sha"
-mkdir -p "$fixture/homegap/$ME"
-( HOME="$fixture/homegap/$ME"; restore_main --from grove-1 --home .claude ) >"$fixture/out.homegap" 2>&1; rc=$?
-homegap_named() { grep -qF "$1" "$fixture/out.homegap" || { sed 's/^/      │ /' "$fixture/out.homegap" >&2; return 1; }; }
-claim "home gap · a ~/.claude chain with a gap exits 1" test -n "$home_hole" -a "$rc" -eq 1
-claim "home gap · the short conversation dir is named" homegap_named 'came back short'
-claim "home gap · it tallies as failed, never as restored" homegap_named '0 restored · 0 already here · 0 await a thaw · 0 refused · 1 failed'
-BUCKET="$fixture/bucket"
+# a line that lands as the conversation is packed: the pass lands what it read, and the next one
+#   carries the rest, since the mark is stamped before the read
+packs_reset
+eval "mid_$(declare -f grove_backup_pack_home)"
+grove_backup_pack_home() {
+  mid_grove_backup_pack_home "$@" || return $?
+  [[ "$4" == conversation && -f "$fixture/talk.left" ]] || return 0
+  rm -f "$fixture/talk.left"; sleep 0.1; printf '{"line":"mid-pack"}\n' >>"$2/$actor_rel"
+}
+printf '{"line":"before the pack"}\n' >>"$wt/$transcript_rel"
+: >"$fixture/talk.left"
+run
+claim "mid-pack append · the pass lands, with what it read" \
+  bash -c 'tar -xzOf "$1" "./$2" | tail -n 1 | grep -q "before the pack"' _ "$(key_of "$FEAT/actors")" "$actor_rel"
+run
+claim "mid-pack append · the next pass carries the line it missed" talk_matches "$FEAT/actors" "$FEAT_LIVE"
+eval "$(declare -f mid_grove_backup_pack_home | sed '1s/^mid_//')"
 
-# a chain put that fails moves no mark: the next pass ships the same tail, from the length
-#   the last landed segment saw (p14; a first chain whose base fails takes the same branch, p18)
-len_landed="$(stat -c %s "$wt/$transcript_rel")"
+# a conversation put that fails moves no mark: the next pass sends it again
 printf '{"line":"a lost put"}\n' >>"$wt/$transcript_rel"
 packs_reset; STUB_PUT_LIMIT=0; run; STUB_PUT_LIMIT=-1
-keep_run "a chain put the bucket refused, no mark moved" "verdict $(status .verdict)"
+keep_run "a conversation the bucket refused, no mark moved" "verdict $(status .verdict)"
 claim "failed put · the pass reads failed" test "$(status .verdict)" == failed
+claim "failed put · the conversation is named" test "$(status '.failures[0].unit')" == "$FEAT_TALK"
 packs_reset; run
-keep_run "the next pass ships the lost tail again" "verdict $(status .verdict)"
-claim "failed put · the next pass ships the tail again, from the length the landed segment saw" \
-  test "$(seg_meta "$(chain_last "$FEAT_CU")" | jq -c --arg p "$actor_rel" '.tails[$p]')" == "$len_landed"
-claim "failed put · that tail is the lost append, whole" \
-  test "$(tar -xzOf "$(chain_last "$FEAT_CU")" "tail/$actor_rel")" == '{"line":"a lost put"}'
+claim "failed put · the next pass sends it again, whole" talk_matches "$FEAT/actors" "$FEAT_LIVE"
 
-# rotation: on a copy, so the fresh bases never reach the restores below (p10)
-rot_from() { # <tag> → a copy of the bucket and the agent's dir, in use
+# a copy of the bucket and the agent's dir, in use
+rot_from() { # <tag>
   cp -a "$fixture/bucket" "$fixture/bucket.$1"; cp -a "$fixture/state" "$fixture/state.$1"
   BUCKET="$fixture/bucket.$1"; STATE="$fixture/state.$1"
 }
-rot_label() { grep -q "$1" "$fixture/run.out" || { sed 's/^/      │ /' "$fixture/run.out" >&2; return 1; }; }
-rot_from cap
-GROVE_BACKUP_CHAIN_SEGS_MAX=2
+# a conversation past the daily size: once a day, and the pass names it the rest of the day
+rot_from heavy
+daily_past="$GROVE_BACKUP_DAILY_PAST_BYTES"; GROVE_BACKUP_DAILY_PAST_BYTES=1000
+printf '{"line":"past the daily size"}\n' >>"$wt/$transcript_rel"
 packs_reset; run
-keep_run "a chain at its segment cap lays a fresh base" "verdict $(status .verdict)"
-claim "rotate · a chain at its segment cap lays a fresh base, quiet or not" rot_label 'base · it has 2 segments'
-GROVE_BACKUP_CHAIN_SEGS_MAX=24
-rot_from outweigh
-feat_mark="$(grove_backup_chain_mark_base "$FEAT_CU").json"
-jq '.base_bytes = 0' "$feat_mark" >"$feat_mark.tmp" && mv -f "$feat_mark.tmp" "$feat_mark"
+keep_run "a conversation past the daily size, already put today" "verdict $(status .verdict)"
+claim "past the daily size · it is left for tomorrow, never put twice a day" test ! -s "$fixture/puts" -a "$(status .verdict)" == ok
+claim "past the daily size · the pass names it" grep -q "· $FEAT_TALK · moved, and left for tomorrow: .* went up today already" "$fixture/run.out"
+grove_backup_now() { echo $(( $(date -u +%s) + 86400 )); }
 packs_reset; run
-keep_run "a chain whose segments outweigh its base lays a fresh base" "verdict $(status .verdict)"
-claim "rotate · a chain whose segments outweigh its base lays a fresh base" rot_label 'base · its segments outweigh its base'
+claim "past the daily size · the next day's pass puts it" grep -qx "$FEAT_TALK" "$fixture/puts"
+grove_backup_now() { date -u +%s; }
+GROVE_BACKUP_DAILY_PAST_BYTES="$daily_past"
 BUCKET="$fixture/bucket"; STATE="$fixture/state"
+run
 EDIT_DURING_PACK="$spike/new.txt"
-
 packs_reset
 echo again >>"$spike/new.txt"
 echo 5 >"$fixture/edits.left"
@@ -752,7 +491,7 @@ packs_reset
 run
 keep_run "the next pass resumes at the stalest" "verdict ok"
 sort "$fixture/puts" >"$fixture/landed.second"
-# a unit never landed: its own object (a tree's unit, or ~/.claude's chain) is absent from the cut pass's puts
+# a subject never landed: its own object is absent from the cut pass's puts
 grove_backup_units_walk | awk -F'\t' '$1 != "gap" { print $4 }' | sort >"$fixture/walked"
 comm -23 "$fixture/walked" "$fixture/landed.first" >"$fixture/never"
 claim "resume · the pass lands whole" test "$(status .verdict)" == ok
@@ -812,6 +551,12 @@ bound_from_old() {
     mv "$f" "$BUCKET/grove=grove-1/$rel" && mv "$f.sha" "$BUCKET/grove=grove-1/$rel.sha"
   done < <(find "$BUCKET/grove=grove-1/bound=inside" -name '*.tar.gz')
   rm -rf "$BUCKET/grove=grove-1/bound=inside"
+  # an older day of one tree, and a conversation an earlier agent left as a chain
+  local older; older="$BUCKET/grove=grove-1/user=$ME/org=acme/repo=widget/tree=widget.spike"
+  f="$(find "$older" -name 'date=*.tar.gz')"
+  cp "$f" "$older/date=2026-01-02.tar.gz" && cp "$f.sha" "$older/date=2026-01-02.tar.gz.sha"
+  mkdir -p "$older/actors/chain=2026-01-02T0304Z" && printf 'a segment\n' >"$older/actors/chain=2026-01-02T0304Z/seg=0000.tar.gz"
+  touch -d 2026-01-02T03:04:00Z "$older/date=2026-01-02.tar.gz" "$older/actors/chain=2026-01-02T0304Z/seg=0000.tar.gz"
   old_n="$(find "$BUCKET/grove=grove-1" -name '*.tar.gz' | wc -l)"
   : >"$fixture/copies"
   packs_reset
@@ -835,8 +580,8 @@ bound_from_old move
 run
 keep_run "the first pass after the release, each past snapshot copied into the bound" "verdict $(status .verdict)"
 claim "move · the pass lands" test "$(status .verdict)" == ok
-# the fixture's old lane has 18 snapshots; the latest of each subject and chain are 15 [i016]
-move_n=15
+# the latest of each subject, and of each conversation: what the move copies [i016]
+move_n=$((units + talks))
 claim "move · the old lane has more than the move copies" test "$old_n" -gt "$move_n"
 claim "move · only the latest of each subject is copied, once" test "$(wc -l <"$fixture/copies")" -eq "$move_n"
 claim "move · the bound has those and no other" test "$(twin_n)" -eq "$move_n"
@@ -849,35 +594,21 @@ claim "move · and naught is put" test "$(status .put)" -eq 0
 run
 claim "move · a second pass copies none" test ! -s "$fixture/copies"
 claim "move · and names the move no more" lacks_text "$fixture/run.out" "the move into"
+claim "move · a conversation left as a chain is not copied: the tree's own pass put it whole" \
+  test -z "$(find "$BUCKET/grove=grove-1/bound=inside" -path '*/chain=*')"
 
-# which snapshot is the latest: by the bucket's stamp, never the key text; a chain by its base
+# which snapshot is the latest: by the bucket's stamp, never the key text
 tab="$(printf '\t')"
 s=grove=g/user=u/org=o/repo=r/tree=t
 printf '%s\n' \
   "$s/date=2026-12-01.tar.gz${tab}2026-12-01T01:00:00Z${tab}STANDARD" \
   "$s/date=2099-01-01.tar.gz${tab}2026-11-01T01:00:00Z${tab}STANDARD" \
+  "$s/actors/date=2026-12-02.tar.gz${tab}2026-12-02T01:00:00Z${tab}STANDARD" \
   "$s/actors/chain=2026-12-01T0100Z/seg=0000.tar.gz${tab}2026-12-01T01:00:00Z${tab}STANDARD" \
-  "$s/actors/chain=2026-12-01T0100Z/seg=0001.tar.gz${tab}2026-12-01T02:00:00Z${tab}STANDARD" \
-  "$s/actors/chain=2026-12-05T0100Z/seg=0001.tar.gz${tab}2026-12-05T01:00:00Z${tab}STANDARD" \
   >"$fixture/todo.raw"
 grove_backup_move_todo "$fixture/todo.raw" | cut -f1 | sed "s|^$s/||" >"$fixture/todo.out"
-claim "latest · a tree ranks by the stamp the bucket put, not the date its key names" shows "$fixture/todo.out" "date=2026-12-01.tar.gz"
-claim "latest · a key dated ahead of its stamp is not the latest" lacks_text "$fixture/todo.out" "2099"
-claim "latest · a newer chain with no base is not the latest" lacks_text "$fixture/todo.out" "2026-12-05T0100Z"
-claim "latest · the chain whose base landed is copied whole" test "$(grep -c 'chain=2026-12-01T0100Z' "$fixture/todo.out")" -eq 2
-# a chain cut short in the bound: its rest is still owed; a bound chain with a later stamp owes none
-printf '%s\n' \
-  "$s/actors/chain=2026-12-01T0100Z/seg=0000.tar.gz${tab}2026-12-01T01:00:00Z${tab}STANDARD" \
-  "$s/actors/chain=2026-12-01T0100Z/seg=0001.tar.gz${tab}2026-12-01T02:00:00Z${tab}STANDARD" \
-  "grove=g/bound=inside/${s#grove=g/}/actors/chain=2026-12-01T0100Z/seg=0000.tar.gz${tab}2026-12-06T01:00:00Z${tab}STANDARD" \
-  >"$fixture/todo.raw"
-grove_backup_move_todo "$fixture/todo.raw" | cut -f1 | sed "s|^$s/||" >"$fixture/todo.out"
-claim "latest · a chain cut short in the bound owes its rest" test "$(cat "$fixture/todo.out")" == "actors/chain=2026-12-01T0100Z/seg=0001.tar.gz"
-printf '%s\n' \
-  "$s/actors/chain=2026-12-01T0100Z/seg=0000.tar.gz${tab}2026-12-01T01:00:00Z${tab}STANDARD" \
-  "grove=g/bound=inside/${s#grove=g/}/actors/chain=2026-12-05T0100Z/seg=0000.tar.gz${tab}2026-12-05T01:00:00Z${tab}STANDARD" \
-  >"$fixture/todo.raw"
-claim "latest · a bound chain with a later stamp owes naught" test -z "$(grove_backup_move_todo "$fixture/todo.raw")"
+claim "latest · a tree ranks by the stamp the bucket put, not the date its key names" \
+  test "$(paste -sd, "$fixture/todo.out")" == "date=2026-12-01.tar.gz,actors/date=2026-12-02.tar.gz"
 # an archived latest: a copy cannot read it before a thaw, so the move leaves it, and fails naught [a005]
 printf '%s\n' \
   "$s/date=2026-12-01.tar.gz${tab}2026-12-01T01:00:00Z${tab}DEEP_ARCHIVE" \
@@ -1258,7 +989,7 @@ snap_into+=$'\n'"## one home dir, in place"$'\n'"rc=$rc"$'\n'"$(cat "$fixture/ou
 #   target and lay it whole — never graft into it, nor keep it as `already here`
 cut_seat="$fixture/cut/$ME"
 mkdir -p "$cut_seat/git"
-cut_restore() { ( HOME="$cut_seat"; restore_tree_checkout() { return 1; }; restore_main "$@" ) >"$fixture/out" 2>&1; }
+cut_restore() { ( HOME="$cut_seat"; grove_backup_lay_tree_checkout() { return 1; }; restore_main "$@" ) >"$fixture/out" 2>&1; }
 uncut_restore() { ( HOME="$cut_seat"; restore_main "$@" ) >"$fixture/out" 2>&1; }
 cut_live="$cut_seat/git/acme/widget"
 cut_wt="$cut_seat/git/acme/_worktrees/widget.feat-x"
@@ -1281,21 +1012,6 @@ uncut_restore --from grove-1 --of acme/widget --tree widget; rc=$?
 claim "cut · the rerun lays the clone whole, never a graft" \
   test "$rc" -eq 0 -a "$(grep -c 'graft into' "$fixture/out")" -eq 0 -a "$(cat "$cut_live/src/build/keep.txt" 2>/dev/null)" == "tracked, edited"
 claim "cut · the clone's conversation, byte for byte" cmp -s "$clone/$transcript_rel" "$cut_live/$transcript_rel"
-
-# a chain with a gap: the tree and the rest of its chain lay, the gap is named, and the
-#   restore exits 1 — never a quiet ✓ over a conversation that came back short (case 3)
-cp -a "$fixture/bucket" "$fixture/bucket.holed"; BUCKET="$fixture/bucket.holed"
-hole="$(chain_segs "$FEAT_CU" | sed -n 2p)"
-rm -f "$hole" "$hole.sha"
-holed_seat="$fixture/holed/$ME"; mkdir -p "$holed_seat"
-( HOME="$holed_seat"; restore_main --from grove-1 --of acme/widget --tree widget.feat-x ) >"$fixture/out" 2>&1; rc=$?
-snap_gap="$(cat "$fixture/out")"
-claim "chain gap · the restore exits 1, never a quiet ✓" test -n "$hole" -a "$rc" -eq 1
-claim "chain gap · the short conversation dir is named" grep -q 'came back short' "$fixture/out"
-claim "chain gap · the tree itself still lays whole" \
-  test "$(git -C "$holed_seat/git/acme/_worktrees/widget.feat-x" log -1 --format=%s 2>/dev/null)" == "unpushed two"
-BUCKET="$fixture/bucket"
-
 # each break below lays on a copy of the bucket, so no later claim reads a planted fault
 broke_from() { cp -a "$fixture/bucket" "$fixture/bucket.$1"; BUCKET="$fixture/bucket.$1"; }
 broke_restore() { # <tag> <restore args...> → $fixture/out, rc in $rc
@@ -1305,46 +1021,41 @@ broke_restore() { # <tag> <restore args...> → $fixture/out, rc in $rc
 }
 named() { grep -qF "$1" "$fixture/out" || { sed 's/^/      │ /' "$fixture/out" >&2; return 1; }; }
 
-# a v3 tree whose chain is gone: the tree lays, its conversations are named, exit 1 (r3)
-broke_from nochain
+# a tree whose conversation is in no backup: the tree lays, the absent half is named, exit 1 — never
+#   a quiet ✓ over a conversation that never came back
+broke_from notalk
 find "$BUCKET" -type f -path "*/$FEAT/actors/*" -delete
-broke_restore nochain --of acme/widget --tree widget.feat-x
-snap_nochain="rc=$rc"$'\n'"$(cat "$fixture/out")"
-claim "no chain · a v3 tree whose chain is gone exits 1, never a quiet ✓" test "$rc" -eq 1
-claim "no chain · it is named" named 'its conversations rode in no chain'
-claim "no chain · the tree itself still lays whole" \
-  test "$(git -C "$fixture/nochain/$ME/git/acme/_worktrees/widget.feat-x" log -1 --format=%s 2>/dev/null)" == "unpushed two"
+broke_restore notalk --of acme/widget --tree widget.feat-x
+snap_halves="## a tree whose conversation is in no backup"$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"$'\n'
+claim "no conversation · the restore exits 1, never a quiet ✓" test "$rc" -eq 1
+claim "no conversation · it is named" named 'its conversation is in no backup; the tree laid without it'
+claim "no conversation · the tree itself still lays whole" \
+  test "$(git -C "$fixture/notalk/$ME/git/acme/_worktrees/widget.feat-x" log -1 --format=%s 2>/dev/null)" == "unpushed two"
 
-# a tail whose file the chain laid short: that file is named, the rest lays, exit 1 (r5)
-#   the last segment that carries the transcript whole is cut to one byte, so the next tail
-#   expects more than the chain laid
-broke_from short
-short_seg=""
-while IFS= read -r s; do tar -tzf "$s" | grep -qx "whole/$actor_rel" && short_seg="$s"; done < <(chain_segs "$FEAT_CU")
-short_dir="$fixture/short.unpack"; mkdir -p "$short_dir"
-tar -xzf "$short_seg" -C "$short_dir" && printf '{' >"$short_dir/whole/$actor_rel" \
-  && tar -czf "$short_seg" -C "$short_dir" $(ls -A "$short_dir")
-broke_restore short --of acme/widget --tree widget.feat-x
-snap_short="rc=$rc"$'\n'"$(cat "$fixture/out")"
-claim "tail short · a tail the chain laid short exits 1" test -n "$short_seg" -a "$rc" -eq 1
-claim "tail short · the file is named, with the length it expected" named "expects"
-claim "tail short · the short file stays as laid, never grown by a tail it does not fit" \
-  test "$(cat "$fixture/short/$ME/git/acme/_worktrees/widget.feat-x/.agent/.actors/$actor_rel" 2>/dev/null)" == '{'
+# a conversation still backed up as a chain: refused, with the command that makes it one whole file
+broke_from chained
+find "$BUCKET" -type f -path "*/$FEAT/actors/*" -delete
+mkdir -p "$BUCKET/grove=grove-1/bound=inside/$FEAT_TALK/chain=2026-01-02T0304Z"
+printf 'a segment\n' >"$BUCKET/grove=grove-1/bound=inside/$FEAT_TALK/chain=2026-01-02T0304Z/seg=0000.tar.gz"
+broke_restore chained --of acme/widget --tree widget.feat-x
+snap_halves+=$'\n'"## a tree whose conversation is a chain still"$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"$'\n'
+claim "chained · the restore refuses, exit 2" test "$rc" -eq 2
+claim "chained · it names the shape, and the command that cures it" \
+  named 'rhx git.grove.backup.backfill --what chains --mode apply'
 
-# ~/.claude with no chain, from a grove whose agent wrote chains: only a pre-upgrade unit
-#   lays, and that is named, exit 1 (r13). the unit is packed by the agent's own packer
-broke_from legacy
-find "$BUCKET" -type f -path "*/user=$ME/home=.claude/chain=*" -delete
-legacy_key="$(key_of home=.rhachet)"; legacy_key="${legacy_key/home=.rhachet/home=.claude}"
-grove_backup_pack_home "$seat" "$seat/.claude" "$fixture/legacy.tar.gz" home \
-  && cp "$fixture/legacy.tar.gz" "$legacy_key" && cp "$fixture/legacy.tar.gz.sha" "$legacy_key.sha"
-broke_restore legacy --home .claude
-snap_legacy="rc=$rc"$'\n'"$(cat "$fixture/out")"
-claim "home no chain · a pre-upgrade ~/.claude snapshot lays its files" test -f "$fixture/legacy/$ME/.claude/projects/p/session.jsonl"
-claim "home no chain · it is named" named 'rode in no chain; laid only what a pre-upgrade snapshot carried'
-claim "home no chain · exit 1, never a quiet ✓" test "$rc" -eq 1
+# ~/.claude whose newest copy is a chain: an older whole file is never laid in its place
+broke_from homechain
+home_whole="$(find "$BUCKET" -path '*/home=.claude/date=*' -name '*.tar.gz')"
+touch -d '2 days ago' "$home_whole"
+home_chain="${home_whole%/date=*}/chain=$(date -u +%FT%H%MZ)"
+mkdir -p "$home_chain" && printf 'a segment\n' >"$home_chain/seg=0000.tar.gz"
+mv "$home_whole" "${home_whole%/date=*}/date=$(date -u -d '2 days ago' +%F).tar.gz"
+mv "$home_whole.sha" "${home_whole%/date=*}/date=$(date -u -d '2 days ago' +%F).tar.gz.sha"
+broke_restore homechain --home .claude
+snap_halves+=$'\n'"## ~/.claude, its newest copy a chain"$'\n'"rc=$rc"$'\n'"$(cat "$fixture/out")"$'\n'
+claim "chained home · refused, exit 2" test "$rc" -eq 2
+claim "chained home · naught of the older file is laid" test ! -e "$fixture/homechain/$ME/.claude"
 BUCKET="$fixture/bucket"
-
 # a live clone behind the dead one, with main checked out on a dirty tree: the dead main
 #   lands aside, and the live tree is never touched
 dirty_seat="$fixture/dirty/$ME"
@@ -1560,9 +1271,9 @@ claim "get --from · exits 0" test "$rc" -eq 0
 claim "get --from · lists a clone" grep -qE 'org=acme/repo=widget/tree=widget( · |$)' "$fixture/out"
 claim "get --from · lists a dropped worktree" out_has "/orphan="
 claim "get --from · lists a set-aside" out_has "/setaside="
-claim "get --from · lists ~/.claude, a chain alone" grep -qE ' home=\.claude$' "$fixture/out"
-claim "get --from · a tree lists once, its chain beside it, never as a unit of its own" \
-  bash -c 'grep -qE "tree=widget\.feat-x · \+ chain, base \+ [0-9]+ segments?$" "$1" && ! grep -q "/actors" "$1"' _ "$fixture/out"
+claim "get --from · lists ~/.claude" grep -qE ' home=\.claude$' "$fixture/out"
+claim "get --from · a tree lists once, its conversation beside it with its own day and size" \
+  bash -c 'grep -qE "tree=widget\.feat-x · \+ conversation, [0-9-]+, [0-9.]+ [KMG]?B$" "$1" && ! grep -q "/actors" "$1"' _ "$fixture/out"
 claim "get --from · a clone before its home dir, as --all lays them" \
   test "$(grep -nE 'tree=widget( · |$)' "$fixture/out" | head -n 1 | cut -d: -f1)" -lt "$(grep -n 'home=.claude' "$fixture/out" | head -n 1 | cut -d: -f1)"
 # read raw, before the mask: the mask shortens a sha, so only the raw rows show the true columns.
@@ -1737,8 +1448,7 @@ run
 # a name no restore can lay is cut from its unit, never the unit itself: one stray temp name
 #   once failed a whole tree, every pass (prove.grove-backup-packs-past-a-stray-file)
 admit_cut() { [[ -n "$1" ]] && ! tar -tzf "$1" | grep -q 'break\.txt'; }
-claim "admit · ~/.claude with a newline name lands as a chain, that one name cut" \
-  bash -c '[[ -n "$1" ]] && ! tar -tzf "$1" | grep -q "break\.txt"' _ "$(chain_last "$HOME_CU")"
+claim "admit · ~/.claude with a newline name lands, that one name cut" admit_cut "$(key_of home=.claude)"
 claim "admit · a tree with a newline name under an untracked dir lands, that one name cut" \
   admit_cut "$(key_of repo=widget/tree=widget)"
 claim "admit · no unit fails over a stray name" test "$(status .failed)" -eq 0
@@ -1789,10 +1499,7 @@ play_snap_verify dir="$snapdir" name=restore.thaw           actual="$(mask <<<"$
 play_snap_verify dir="$snapdir" name=restore.another-head   actual="$(mask <<<"$snap_other_head")"   || failed=1
 play_snap_verify dir="$snapdir" name=restore.into           actual="$(mask <<<"$snap_into")"         || failed=1
 play_snap_verify dir="$snapdir" name=restore.graft-dirty    actual="$(mask <<<"$snap_dirty")"        || failed=1
-play_snap_verify dir="$snapdir" name=restore.chain-gap      actual="$(mask <<<"$snap_gap")"          || failed=1
-play_snap_verify dir="$snapdir" name=restore.no-chain       actual="$(mask <<<"$snap_nochain")"      || failed=1
-play_snap_verify dir="$snapdir" name=restore.tail-short     actual="$(mask <<<"$snap_short")"        || failed=1
-play_snap_verify dir="$snapdir" name=restore.home-no-chain  actual="$(mask <<<"$snap_legacy")"       || failed=1
+play_snap_verify dir="$snapdir" name=restore.halves         actual="$(mask <<<"$snap_halves")"       || failed=1
 # status.json is the seam infra reads: its shape is pinned, so a renamed field reddens here first
 snap_status_shape="## ok"$'\n'"$(jq -S . "$fixture/kept.ok.json")"$'\n\n'"## failed, one unit"$'\n'"$(jq -S . "$fixture/kept.disk-unit.json")"
 play_snap_verify dir="$snapdir" name=status.shape           actual="$(mask <<<"$snap_status_shape")"  || failed=1

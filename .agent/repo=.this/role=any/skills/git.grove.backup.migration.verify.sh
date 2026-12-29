@@ -11,7 +11,7 @@
 #   - old versions without migrate: a noncurrent version under a live key, no `migrate` on it
 #   - keepers in the old lane: a keeper whose key sits outside the bound
 #   - keepers with a bad head: a keeper with no sha256 metadata, or no bytes
-#   it then lays one tree and one chain aside through the restore (which checks each archive whole; a
+#   it then lays one tree and one home dir aside through the restore (which checks each archive whole; a
 #   keeper in deep archive makes the restore ask for a thaw, so the proof reads ✗ until it lands), and puts its
 #   receipt at grove=<slug>/bound=inside/.proof/migration.json, untagged: no snapshot, so no rule reads it
 #
@@ -99,7 +99,7 @@ grove_backup_migration_restore_run() {
   "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/git.tree.backup.restore.sh" "$@"
 }
 
-# .what = the laid-aside check: restore one tree and one chain into a scratch dir (the restore checks each sha)
+# .what = the laid-aside check: restore one tree and one home dir into a scratch dir (the restore checks each sha)
 #   usage: grove_backup_migration_aside_check <keepers file> <scratch dir>   → one line per lay: "ok|fail|none<TAB>what"
 # .why a seam: a play swaps it. the argv a lay uses is the scratch lay a human runs
 grove_backup_migration_aside_check() {
@@ -113,13 +113,13 @@ grove_backup_migration_aside_check() {
     rc=$?
     grove_backup_migration_aside_line_get "tree $org/$repo/$tree" "$rc" "$scratch/tree.out" "$scratch/tree.err"
   fi
-  key="$(grep -m1 -E '/home=[^/]+/chain=' "$keepers" || true)"
-  if [[ -z "$key" ]]; then printf 'none\ta chain\n'; return 0; fi
+  key="$(grep -m1 -E '/home=[^/]+/' "$keepers" || true)"
+  if [[ -z "$key" ]]; then printf 'none\ta home\n'; return 0; fi
   home="$(grove_backup_unit_field "$key" home)"
-  mkdir -p "$scratch/chain"
-  GROVE_BACKUP_RESTORE_SEAT="$(grove_backup_unit_field "$key" user)" grove_backup_migration_restore_run --from "$GROVE_BACKUP_GROVE" --home "$home" --into "$scratch/chain" >"$scratch/chain.out" 2>"$scratch/chain.err"
+  mkdir -p "$scratch/home"
+  GROVE_BACKUP_RESTORE_SEAT="$(grove_backup_unit_field "$key" user)" grove_backup_migration_restore_run --from "$GROVE_BACKUP_GROVE" --home "$home" --into "$scratch/home" >"$scratch/home.out" 2>"$scratch/home.err"
   rc=$?
-  grove_backup_migration_aside_line_get "chain $home" "$rc" "$scratch/chain.out" "$scratch/chain.err"
+  grove_backup_migration_aside_line_get "home $home" "$rc" "$scratch/home.out" "$scratch/home.err"
 }
 
 # .what = the line of one lay: ok, or fail with the first fault the restore named
@@ -178,7 +178,7 @@ prove_main() {
 
   # the legacy non-keepers, and the keepers: a tag read per object
   objects=0
-  while IFS=$'\t' read -r key lastmod class; do
+  while IFS=$'\t' read -r key lastmod class _; do
     grove_backup_key_is_snapshot "$key" || continue
     # the receipt counts the bound's snapshots alone, the one count the forest read repeats
     if grove_backup_key_is_in_bound "$key"; then
@@ -224,7 +224,7 @@ prove_main() {
   echo "   ├─ keepers in the old lane: $lane_n"
   echo "   ├─ keepers with a bad head: $head_n"
 
-  # one tree and one chain, laid aside
+  # one tree and one home dir, laid aside
   aside="$(grove_backup_migration_aside_check "$keepers" "$scratch")"
   local aside_bad=0 aside_thaw=0 line
   while IFS=$'\t' read -r kind key; do

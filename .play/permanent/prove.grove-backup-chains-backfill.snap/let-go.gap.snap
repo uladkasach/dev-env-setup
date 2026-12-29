@@ -1,0 +1,5 @@
+🗄️ git.grove.backup.backfill --what chains --let-go --mode apply
+   ├─ grove: g
+   ├─ chains: 3 over 2 subjects · 2 KB
+   ├─ ✋ it goes with its loss: user=u/home=.claude · chain 2026-12-01T0900Z · seg 0001 is absent; lost from 2026-12-01T09:00Z on
+   └─ let 3 chains go: the bucket drops 6 segments within days

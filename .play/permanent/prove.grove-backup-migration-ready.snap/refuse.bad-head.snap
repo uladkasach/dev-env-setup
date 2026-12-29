@@ -5,7 +5,7 @@
    ├─ keepers in the old lane: 0
    ├─ keepers with a bad head: 1
    ├─ laid aside whole: tree o/r/t
-   ├─ laid aside whole: chain .claude
+   ├─ laid aside whole: home .claude
    ├─ receipt: bound=inside/.proof/migration.json (8 objects in the bound)
    │  └─ bad head · grove=g/bound=inside/user=u/clone=o/date=2026-11-02.tar.gz
    └─ ✋ ConstraintError: this grove is not migrated

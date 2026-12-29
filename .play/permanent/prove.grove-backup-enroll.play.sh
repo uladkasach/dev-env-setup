@@ -12,7 +12,7 @@
 #   2. off `cloud@*`, both phases decline and write naught
 #   3. the camper seat, unconverged, declines to the seat with root in the runtime's own
 #      words (snapped); writes naught
-#   4. ground's apply installs the eight files, reloads, then enables the timer
+#   4. ground's apply installs the files, reloads, then enables the timer
 #   5. a second apply on a converged box asks no root and writes naught
 #   6. the verify: enrolled and in its grace · ✓ · ✗ FAILED · ⏳ past the grace · drift ·
 #      NOT ENROLLED (timer off) · NOT ENROLLED (a file absent)
@@ -48,7 +48,7 @@ claim "timer · systemd reads its calendar" systemd-analyze calendar '0/3:00' >/
 
 ######################################################################
 # the fixture: a checkout of the bundle whose library reads a fixture state dir,
-#   a root the eight files install into, and stubs for systemctl and sudo
+#   a root the files install into, and stubs for systemctl and sudo
 ######################################################################
 GROVE_SRC="$fixture/src"
 mkdir -p "$GROVE_SRC/grove.provision/5.devtools"
@@ -102,7 +102,13 @@ systemctl() {
     *) return 1 ;;
   esac
 }
-installed() { local f; for f in /usr/local/lib/grove-backup/grove-backup /usr/local/lib/grove-backup/grove.backup.sh /usr/local/lib/grove-backup/grove.backup.operations.sh /usr/local/lib/grove-backup/grove.backup.snapshots.sh /usr/local/lib/grove-backup/grove.backup.retention.sh /usr/local/lib/grove-backup/grove.backup.tree.sh /etc/systemd/system/grove-backup.service /etc/systemd/system/grove-backup.timer; do [[ -f "$ROOT$f" ]] || return 1; done; }
+# each library file the bundle's own dir has, never a list: a file left off the install list would
+#   load here from the checkout and be absent on the box, where the agent then dies at its source
+installed() {
+  local f
+  for f in "$REAL"/grove-backup "$REAL"/grove.backup*.sh; do [[ -f "$ROOT/usr/local/lib/grove-backup/${f##*/}" ]] || return 1; done
+  for f in grove-backup.service grove-backup.timer; do [[ -f "$ROOT/etc/systemd/system/$f" ]] || return 1; done
+}
 none_installed() { [[ -z "$(find "$ROOT" -type f 2>/dev/null)" ]]; }
 
 ######################################################################
@@ -137,7 +143,7 @@ claim "camper · naught is installed" none_installed
 CAN_SUDO=1
 grove_provision_5_27_backup_provision_upsert >"$fixture/apply.out" 2>&1; rc=$?
 claim "ground · the apply exits 0" test "$rc" -eq 0
-claim "ground · the eight files land" installed
+claim "ground · the files land" installed
 claim "ground · the agent is executable, the rest are not" \
   test "$(stat -c %a "$ROOT/usr/local/lib/grove-backup/grove-backup")" == 755 \
     -a "$(stat -c %a "$ROOT/etc/systemd/system/grove-backup.timer")" == 644

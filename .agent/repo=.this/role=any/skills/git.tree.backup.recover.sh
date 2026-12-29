@@ -21,7 +21,6 @@
 #   - a day with no version left refuses, exit 2 (never a 🌙: the ask cannot be met)
 #   - an archived version is thawed, never failed raw: 🌙 with the eta, rerun after
 #   - the new current's sha is read back, apart from the copy, and must equal the version's
-#   - a chain subject is not yet addressable: ✋ exit 2
 #   - exit 0 = recovered, current, or awaits a thaw · 1 = malfunction · 2 = constraint
 ######################################################################
 set -uo pipefail
@@ -133,8 +132,8 @@ recover_days_list() {
   echo "🗄️ git.tree.backup.recover --from $GROVE_BACKUP_GROVE --subject ${subject#user=*/}"
   RECOVER_HEADER_OPEN=1
   while IFS= read -r key; do
-    [[ "$key" =~ /date=([0-9]{4}-[0-9]{2}-[0-9]{2})\.tar\.gz$ ]] || continue
-    local day="${BASH_REMATCH[1]}"
+    local day="$(grove_backup_key_day "$key")"
+    [[ -n "$day" ]] || continue
     awk -F'\t' -v k="$key" '$1 == k' "$RC_TMP/all" >"$RC_TMP/one"
     st="$(grove_backup_recover_version_get <"$RC_TMP/one")"
     case "$st" in
@@ -253,8 +252,6 @@ recover_main() {
   [[ "$subject" == user=* ]] || subject="user=$(id -un)/$subject"
   grove_backup_unit_is_valid "$subject" || constraint "'$subject' is no subject shape a pass writes" \
     "copy one from: rhx git.tree.backup.get --from $from --list"
-  grove_backup_unit_rides_as_chain "$subject" && constraint "a chain subject's days are not yet addressable here" \
-    "recover its tree subject, and the chain rides with the next restore"
 
   grove_backup_reach_check yes || constraint "${GROVE_BACKUP_CAUSE:-the backup is not reachable}" "${GROVE_BACKUP_FIX:-see the setup}"
   [[ "$from" == "$GROVE_BACKUP_GROVE" ]] || constraint "this box is $GROVE_BACKUP_GROVE, and $from's recover runs on $from's own box" \

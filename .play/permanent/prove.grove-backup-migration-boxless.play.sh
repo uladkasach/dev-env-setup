@@ -53,7 +53,7 @@ grove_backup_s3_head() { printf 'abc123\tSTANDARD\tNone\n' >"$2"; }
 grove_backup_s3_put() { echo "put $2" >>"$CALLS"; cp "$1" "$ROOT/rcp.z"; printf '%s\t2026-12-18T08:00:00Z\tSTANDARD\n' "$2" >>"$LIST"; }
 grove_backup_s3_get() { local s="${1#grove=}"; s="${s%%/*}"; [[ -f "$ROOT/rcp.$s" ]] || return 6; cp "$ROOT/rcp.$s" "$2"; }
 grove_backup_s3_prefixes() { echo "grove=z/" >"$1"; }
-grove_backup_migration_aside_check() { printf 'ok\ttree o/r/t\nok\tchain .claude\n'; }
+grove_backup_migration_aside_check() { printf 'ok\ttree o/r/t\nok\thome .claude\n'; }
 
 tag_of() { awk -F'\t' -v k="$1" '$1 == k { print $2 }' "$TAGS" | tail -n 1; }
 run() { ( forest_migrate_main "$@" ) >"$ROOT/out" 2>&1; }

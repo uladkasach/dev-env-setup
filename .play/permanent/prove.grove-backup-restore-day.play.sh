@@ -50,7 +50,7 @@ grove_backup_s3_list() {
   while IFS= read -r f; do
     key="${f#"$BUCKET"/}"
     [[ "$key" == "$prefix"* ]] || continue
-    printf '%s\t%s\t%s\n' "$key" "$(date -u -r "$f" +%FT%T+00:00)" STANDARD >>"$out"
+    printf '%s\t%s\t%s\t%s\n' "$key" "$(date -u -r "$f" +%FT%T+00:00)" STANDARD 10 >>"$out"
   done < <(find "$BUCKET" -type f -name '*.tar.gz' | sort)
 }
 grove_backup_s3_prefixes() { find "$BUCKET" -mindepth 1 -maxdepth 1 -type d -printf '%f/\n' | sort >"$1"; }
@@ -103,7 +103,7 @@ restore_into_fresh() { fresh; ( HOME="$fixture/fresh/$ME"; restore_main --from g
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"
 snapdir="$HERE/.play/permanent/prove.grove-backup-restore-day.snap"
-snap() { play_snap_verify dir="$snapdir" name="$1" actual="$(sed -e "s#$fixture#<fixture>#g" -e "s#$ME#<seat>#g" -e "s#$older#<older>#g" -e "s#$today#<today>#g" "$2")" || failed=1; }
+snap() { play_snap_verify dir="$snapdir" name="$1" actual="$(sed -e "s#$fixture#<fixture>#g" -e "s#$ME#<seat>#g" -e "s#$older#<older>#g" -e "s#$today#<today>#g" -e "s#${between:-none}#<between>#g" -e "s#plans \(day\|week\|month\)#plans <class>#" "$2")" || failed=1; }
 
 restore_into_fresh; rc=$?
 claim "newest · exits 0" test "$rc" -eq 0
@@ -130,17 +130,38 @@ fresh; ( HOME="$fixture/fresh/$ME"; restore_main --from grove-1 --all --day "$ol
 claim "--all · refuses, exit 2" test "$rc" -eq 2
 snap refuse.all-clash "$fixture/out"
 claim "--all · names the clash" grep -q 'does not combine with --all' "$fixture/out"
+# a day between two puts lays the newest at or before it: no pass ran a put on a day naught moved
+between="$(date -u -d "$older 1 day" +%F)"
+restore_into_fresh --day "$between"; rc=$?
+claim "a day between two puts · exits 0" test "$rc" -eq 0
+snap day.between "$fixture/out"
+claim "a day between two puts · names the day it reads" grep -q "tree=widget · $older · " "$fixture/out"
+claim "a day between two puts · lays that older work" test "$(cat "$fixture/fresh/$ME/git/acme/widget/work.txt" 2>/dev/null)" == "old work"
 
-# a subject that rides as a chain has no day to name yet: --day refuses it, and names the way
-chain_dir="$BUCKET/grove=grove-1/bound=inside/user=$ME/home=.claude/chain=2026-12-01T0000Z"
-mkdir -p "$chain_dir" && printf 'a base\n' >"$chain_dir/seg=0000.tar.gz"
+# conversations have days as each other subject does: one whole file a day
+talk_dir="$BUCKET/grove=grove-1/bound=inside/user=$ME/home=.claude"
+mkdir -p "$talk_dir" "$fixture/talk/projects"
+for d in "$older" "$today"; do
+  printf 'as of %s\n' "$d" >"$fixture/talk/projects/s.jsonl"
+  tar -czf "$talk_dir/date=$d.tar.gz" -C "$fixture/talk" .
+done
+fresh; ( HOME="$fixture/fresh/$ME"; restore_main --from grove-1 --home .claude --day "$older" ) >"$fixture/out" 2>&1; rc=$?
+claim "conversations by day · exits 0" test "$rc" -eq 0
+snap day.home "$fixture/out"
+claim "conversations by day · lays that day's lines" test "$(cat "$fixture/fresh/$ME/.claude/projects/s.jsonl" 2>/dev/null)" == "as of $older"
+rm -rf "$talk_dir"
+
+# a subject an earlier agent left as a chain alone: --day refuses it, and names the backfill
+mkdir -p "$talk_dir/chain=${older}T0000Z" && printf 'a base\n' >"$talk_dir/chain=${older}T0000Z/seg=0000.tar.gz"
 fresh; ( HOME="$fixture/fresh/$ME"; restore_main --from grove-1 --home .claude --day "$older" ) >"$fixture/out" 2>&1; rc=$?
 claim "chain subject · refuses, exit 2" test "$rc" -eq 2
 snap refuse.chain-subject "$fixture/out"
-claim "chain subject · names that its days are not addressable" grep -q 'rides as a chain, whose days are not yet addressable' "$fixture/out"
-claim "chain subject · names the way: drop --day" grep -q 'drop --day' "$fixture/out"
+claim "chain subject · names the backfill that makes it whole" grep -q 'rhx git.grove.backup.backfill --what chains --mode apply' "$fixture/out"
 claim "chain subject · lays naught" test ! -e "$fixture/fresh/$ME/.claude"
-rm -rf "$BUCKET/grove=grove-1/bound=inside/user=$ME/home=.claude"
+fresh; ( HOME="$fixture/fresh/$ME"; restore_main --from grove-1 --home .claude --day 2001-01-01 ) >"$fixture/out" 2>&1; rc=$?
+claim "chain subject, a day before it began · refuses, exit 2" test "$rc" -eq 2
+claim "chain subject, a day before it began · says no snapshot by that day" grep -q 'no snapshot of this subject on or before 2001-01-01' "$fixture/out"
+rm -rf "$talk_dir"
 
 # get --days and --subject: the days a subject has, each with the class the label step plans
 get_days() {

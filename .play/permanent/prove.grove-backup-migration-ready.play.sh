@@ -46,17 +46,17 @@ grove_backup_s3_put() { fault_is put && return 5; echo "put $2" >>"$CALLS"; cp "
 # the real laid-aside check is kept, to run its own line composition; ASIDE=real reaches it, and only the
 #   restore's act below is swapped, for an rc and the words the restore would print
 eval "play_real_$(declare -f grove_backup_migration_aside_check)"
-RESTORE_TREE_RC=0; RESTORE_CHAIN_RC=0; RESTORE_TREE_WORDS=""; RESTORE_CHAIN_WORDS=""
+RESTORE_TREE_RC=0; RESTORE_HOME_RC=0; RESTORE_TREE_WORDS=""; RESTORE_HOME_WORDS=""
 grove_backup_migration_restore_run() {
-  if [[ "$*" == *--home* ]]; then [[ -n "$RESTORE_CHAIN_WORDS" ]] && echo "$RESTORE_CHAIN_WORDS" >&2; return "$RESTORE_CHAIN_RC"; fi
+  if [[ "$*" == *--home* ]]; then [[ -n "$RESTORE_HOME_WORDS" ]] && echo "$RESTORE_HOME_WORDS" >&2; return "$RESTORE_HOME_RC"; fi
   [[ -n "$RESTORE_TREE_WORDS" ]] && echo "$RESTORE_TREE_WORDS" >&2
   return "$RESTORE_TREE_RC"
 }
 grove_backup_migration_aside_check() {
   case "$ASIDE" in
-    ok) printf 'ok\ttree o/r/t\nok\tchain .claude\n' ;;
-    fail) printf 'fail\ttree o/r/t\nok\tchain .claude\n' ;;
-    none) printf 'none\ttree\nnone\tchain\n' ;;
+    ok) printf 'ok\ttree o/r/t\nok\thome .claude\n' ;;
+    fail) printf 'fail\ttree o/r/t\nok\thome .claude\n' ;;
+    none) printf 'none\ta tree\nnone\ta home\n' ;;
     real) play_real_grove_backup_migration_aside_check "$@" ;;
   esac
 }
@@ -157,7 +157,7 @@ real_aside() {
   printf '%s\t%s\tSTANDARD\n' "$b/user=u/org=o/repo=r/tree=t/date=2026-11-02.tar.gz" 2026-11-02T08:00:00Z >>"$LIST"
   printf '%s\tv6\tversion\ttrue\t2026-11-02T08:00:00Z\t10\tSTANDARD\n' "$b/user=u/org=o/repo=r/tree=t/date=2026-11-02.tar.gz" >>"$VERS"
   migrate_apply
-  ASIDE=real; RESTORE_TREE_RC=0; RESTORE_CHAIN_RC=0; RESTORE_TREE_WORDS=""; RESTORE_CHAIN_WORDS=""
+  ASIDE=real; RESTORE_TREE_RC=0; RESTORE_HOME_RC=0; RESTORE_TREE_WORDS=""; RESTORE_HOME_WORDS=""
 }
 echo "   a lay that waits on a thaw, through the real line"
 real_aside; RESTORE_TREE_RC=3
@@ -170,11 +170,11 @@ claim "thaw lay · counted, so the forest never reads ✓" "$(count lay_refused)
 
 echo "   a lay the restore refused with a named fault, through the real line"
 real_aside; RESTORE_TREE_RC=2; RESTORE_TREE_WORDS='✋ ConstraintError: no snapshot of this subject on 2026-11-02'
-RESTORE_CHAIN_RC=1; RESTORE_CHAIN_WORDS='💥 MalfunctionError: the chain came back short'
+RESTORE_HOME_RC=1; RESTORE_HOME_WORDS='💥 MalfunctionError: the home came back short'
 run; rc=$?
 claim "named fault · exits 2" "$rc" 2
 snap refuse.lay-cause
-claim "named fault · each lay names its own first fault" "$(grep -c '✗ laid aside: \(tree o/r/t · ✋ ConstraintError: no snapshot\|chain .claude · 💥 MalfunctionError: the chain came back short\)' "$ROOT/out")" 2
+claim "named fault · each lay names its own first fault" "$(grep -c '✗ laid aside: \(tree o/r/t · ✋ ConstraintError: no snapshot\|home .claude · 💥 MalfunctionError: the home came back short\)' "$ROOT/out")" 2
 claim "named fault · no suffix repeats the refusal" "$(grep -c 'the restore refused' "$ROOT/out")" 0
 claim "named fault · both lays counted" "$(count lay_refused)" 2
 
@@ -185,7 +185,7 @@ claim "no cause · exits 2" "$rc" 2
 snap refuse.lay-no-cause
 claim "no cause · says the restore named none" "$(grep -c 'tree o/r/t · the restore named no cause' "$ROOT/out")" 1
 
-echo "   a grove with no tree and no chain to lay aside says so, and is no refusal"
+echo "   a grove with no tree and no home to lay aside says so, and is no refusal"
 reset
 migrate_apply
 ASIDE=none

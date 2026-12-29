@@ -40,11 +40,11 @@ each is a part. none is the behavior by itself.
 
 | # | release | steps | waits on |
 |---|---|---|---|
-| 1 | ehmpathy/rhachet-roles-bhuild#{1} · the behaver collapses the ask | 1 | |
-| 2 | ehmpathy/rhachet-roles-ehmpathy#{2} · the architect collapses the design | 2 | |
-| 3 | ehmpathy/rhachet-roles-bhrain#{3} · the driver proves each answer, and files what it puts off | 3, 4, 5 | |
-| 4 | ehmpathy/rhachet-roles-bhuild#{4} · the shipgate refuses what is unsent, or not in plain sight | 6, 7, 8 | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
-| 5 | ehmpathy/rhachet-roles-bhuild#{5} · the pioneer learns to build gates like these: the reminder first | the next gate | |
+| 1 | ehmpathy/rhachet-roles-bhuild#875 · the behaver collapses the ask | 1 | |
+| 2 | ehmpathy/rhachet-roles-ehmpathy#1935 · the architect collapses the design | 2 | |
+| 3 | ehmpathy/rhachet-roles-bhrain#957 · the driver proves each answer, and files what it puts off | 3, 4, 5 | |
+| 4 | ehmpathy/rhachet-roles-bhuild#876 · the shipgate refuses what is unsent, or not in plain sight | 6, 7, 8 | 3, and pull ehmpathy/rhachet-roles-bhuild#601 |
+| 5 | ehmpathy/rhachet-roles-bhuild#874 · the pioneer learns to build gates like these: the reminder first | the next gate | |
 | 6 | ehmpathy/rhachet-roles-bhrain#956 · each fulcrum says whether its call can be taken back once released | 3, 7 | |
 
 1, 2, 3, 5, and 6 go side by side; 3 and 6 change the same driver briefs, so one lands first and the other follows it. then 4. then the behavior is proven whole.

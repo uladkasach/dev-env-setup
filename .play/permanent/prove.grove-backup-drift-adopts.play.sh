@@ -54,7 +54,7 @@ GROVE_BACKUP_RET_LABELED=0 GROVE_BACKUP_RET_CORRECTED=0 GROVE_BACKUP_RET_ADOPTED
 S=user=u/clone=r
 
 echo "   the first read labels, and closes the drift day"
-grove_backup_retention_subject_converge "$S" files
+grove_backup_retention_subject_converge "$S"
 claim "labeled four snapshots" "$GROVE_BACKUP_RET_LABELED" 4
 claim "the first read of a day is a drift read" "$(grove_backup_retention_drift_day_get)" ""
 grove_backup_retention_drift_day_set
@@ -62,7 +62,7 @@ claim "the drift day names today" "$(grove_backup_retention_drift_day_get)" "$(d
 
 echo "   a drift day not due reads naught"
 : >"$CALLS"
-grove_backup_retention_subject_converge "$S" files
+grove_backup_retention_subject_converge "$S"
 claim "a quiet pass sends no tag call" "$(wc -l <"$CALLS" | tr -d ' ')" 0
 
 echo "   a tag set out of band: adopted or corrected, on the next drift day"
@@ -71,7 +71,7 @@ printf '%s\t%s\n' "$(key 2026-12-10)" day >>"$TAGS"            # a stray: the sa
 printf '%s\t%s\n' "$(key 2026-12-01)" migrate >>"$TAGS"        # a hand `migrate` over a `day`
 echo 2026-01-01 >"$ROOT/recs/tags/drift-day.txt"
 GROVE_BACKUP_RET_CORRECTED=0 GROVE_BACKUP_RET_ADOPTED=0 GROVE_BACKUP_RET_LABELED=0; : >"$CALLS"
-grove_backup_retention_subject_converge "$S" files
+grove_backup_retention_subject_converge "$S"
 claim "the stray class is corrected by its dates" "$(bucket_tag 2026-12-10)" week
 claim "each stray is counted corrected" "$GROVE_BACKUP_RET_CORRECTED" 2
 claim "the hand migrate is adopted, never overwritten" "$(bucket_tag 2026-12-01)" migrate
@@ -80,28 +80,28 @@ claim "no snapshot was labeled afresh" "$GROVE_BACKUP_RET_LABELED" 0
 grove_backup_retention_drift_day_set
 : >"$CALLS"
 echo 2026-01-01 >"$ROOT/recs/tags/drift-day.txt"
-grove_backup_retention_subject_converge "$S" files
+grove_backup_retention_subject_converge "$S"
 claim "a migrate stays migrate on the next drift read" "$(bucket_tag 2026-12-01)" migrate
 claim "the adopted migrate is written by no pass" "$(grep -c 'set .*2026-12-01' "$CALLS")" 0
 
 echo "   a tag removed out of band is set again"
 printf '%s\t%s\n' "$(key 2026-12-02)" "" >>"$TAGS"
 echo 2026-01-01 >"$ROOT/recs/tags/drift-day.txt"; : >"$CALLS"
-grove_backup_retention_subject_converge "$S" files
+grove_backup_retention_subject_converge "$S"
 claim "the bare snapshot is labeled again" "$(bucket_tag 2026-12-02)" week
 
 echo "   a recorded snapshot the bucket lost is retired"
 grep -v "2026-12-02" "$LIST" >"$LIST.next" && mv "$LIST.next" "$LIST"
 echo 2026-01-01 >"$ROOT/recs/tags/drift-day.txt"
 GROVE_BACKUP_RET_RETIRED=0
-grove_backup_retention_subject_converge "$S" files
+grove_backup_retention_subject_converge "$S"
 claim "one retired" "$GROVE_BACKUP_RET_RETIRED" 1
 claim "its record line is gone" "$(grep -c '2026-12-02' "$ROOT/recs/tags/$(grove_backup_mark_id "$S").tsv")" 0
 
 echo "   a faulted list retires none"
 grove_backup_s3_list() { return 5; }
 echo 2026-01-01 >"$ROOT/recs/tags/drift-day.txt"; GROVE_BACKUP_RET_RETIRED=0; GROVE_BACKUP_TAG_FAULT=0
-grove_backup_retention_subject_converge "$S" files
+grove_backup_retention_subject_converge "$S"
 claim "the fault is flagged" "$GROVE_BACKUP_TAG_FAULT" 1
 claim "no record line retired" "$GROVE_BACKUP_RET_RETIRED" 0
 grove_backup_s3_list() { cp "$LIST" "$2"; }

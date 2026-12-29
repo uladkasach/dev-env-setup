@@ -10,8 +10,8 @@
   "grove": "grove-1",
   "last_ok": "<date>T<hh:mm>Z",
   "origin_unchecked": 0,
-  "put": 3,
-  "skipped": 5,
+  "put": 0,
+  "skipped": 8,
   "units": 8,
   "verdict": "ok",
   "version": 1

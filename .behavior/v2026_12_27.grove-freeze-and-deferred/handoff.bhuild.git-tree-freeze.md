@@ -41,15 +41,19 @@ these are the parts a plain copy would get wrong.
 
 a warm crew has no claude process. to `git.crew.heal` that is a **husk**, and `git.crew.poll --healable` would name it, so the next babysit tick would wake every crew a freeze put down. a cool or cold crew reads as down, and a deep one as a stale entry whose tree is gone.
 
-⇒ one reader of a crew's tier in `skills/work/`, asked **before** any other verdict. poll, heal, boot, reboot, fell, ledger, and saturation all call it, so no two can disagree.
+⇒ one reader in `skills/work/`, asked **before** any other verdict. poll, heal, boot, reboot, fell, ledger, and saturation all call it, so no two can disagree.
+
+⚠️ it must ask whether the crew was **put down on purpose**, and never its tier alone. a crew whose clone crashed has a dir and no clone, so it reads `warm` too, and a heal that refused on the tier would refuse every crew it exists for. the engine answers the two apart: the tier, and `put_down`, since when and by which command. it is void once the crew woke by any other hand, so a later crash is healed as ever. below, "frozen" means `put_down` says so, but for the fell, which asks the tier.
 
 | verb | on a frozen crew |
 |---|---|
 | `git.crew.poll` | shows it as frozen, with its tier and since when. never healable, and never fellable for its silence |
-| `git.crew.heal`, `git.crew.boot`, `git.crew.reboot`, `git.crew.send` | ✋, and names the `git.tree.rethaw` line |
-| `git.crew.fell`, `git.tree.del` | ✋, and names `git.tree.rethaw --into warm` first. a fell of a deep crew would leave its backup kept for good, with no one to claim it |
+| `git.crew.heal`, `git.crew.boot`, `git.crew.reboot`, `git.crew.send` | ✋, and names the `git.tree.rethaw` line. `put_down` is written before the first clone ends, so a crew in the midst of a freeze reads the same |
+| a crew that crashed | healed, as ever. one still idle past a sweep's wait is frozen, and comes back in the conversation it was in |
+| `git.crew.fell`, `git.tree.del` | **at warm and cool: goes on.** its dir is there, so the verb's own checks decide, as for any crew. **at cold and deep: ✋**, and names `git.tree.rethaw --into warm` first; that done, the same fell goes on. a fell there would leave its packed copy kept for good, with no one to claim it. ⚠️ ask the tier here, never `put_down`: a rethaw into warm sets `put_down`, so a refusal by it would print a fix that ends in the same refusal. |
 | `git.crew.ledger` | keeps the entry, and its tier. a deep crew is not stale |
-| `git.tree.set`, `git.tree.behavior` | ✋ on a name a frozen crew still owns |
+| `git.tree.set`, `git.tree.behavior` | ✋ on a name a frozen crew still owns. (a repo's own clone never leaves its grove, so a new tree finds it there) |
+| `git.pull.watch` | no change. a watch ends with its clone, as at any stop. the clone is told as it wakes, and sets it again |
 
 ### 2. the word `frozen` changes hands
 
@@ -68,13 +72,28 @@ the family runs on the grove itself. here a supervisor runs it from another mach
 
 ### 4. the backup engine stays where it is
 
-the pack, the lay, and the timer are installed on each grove by `uladkasach/dev-env-setup`, at `/usr/local/lib/grove-backup/`. the verbs call that copy. absent on a grove: ✋, with the provision line that installs it. a second engine in this role would be a second backup format.
+the pack, the lay, and the timer are installed on each grove by `uladkasach/dev-env-setup`, at `/usr/local/lib/grove-backup/`. the verbs call that copy. a second engine in this role would be a second backup format.
+
+the crew's record, the rule that tells its tier, its dirs on the box, and its lock live there too, since the timer reads all of them. ⇒ `skills/work/`'s one reader of a tier (part 1) asks the engine, and keeps no rule of its own.
+
+the two are released apart, so an engine can be older or newer than the verb that calls it. bash drops an argument it does not know, so an old one would answer a new ask with the wrong pack and no error. the engine has one number, and each verb asks it as it loads. no engine, or an older one: ✋, with the provision line. a newer one: ✋, with the line that upgrades this role. the number moves only when a call between the two changes. ⚠️ from then until both are out on a grove, no crew there can be frozen or called back, so release the two together.
+
+### 5. one read of who is open, and one boot by id
+
+a freeze has to know each clone that is open, its duct, and its conversation, and a rethaw has to put each back. `git.crew.heal` and `git.crew.boot --resume` need the same two answers, and have weaker ones today:
+
+| | today | after |
+|---|---|---|
+| who is open, and where | no answer. the duct's registry has a `sessionId` field, with a reader and a writer that no one calls | `crew_seats_of`: one seat per duct, from the record claude itself keeps of each clone (`sessions/<pid>.json`: its session, its duct, its entrypoint). read at the moment it is asked, so naught has to be kept up to date. a crash leaves that record behind, so a crashed clone is found too |
+| how it is booted again | by the role's name, `--resume mechanic`, which can open a picker, and can pick another conversation of that name | `crew_seat_boot`: by session id, in the duct it left, then proven by that same id |
+
+both join `crewwork.*`. heal, boot, freeze, and rethaw all call them, and the unused `sessionId` field goes. a crash that heal revives then wakes in its own conversation, by the same code a rethaw uses.
 
 ## .what the role's own practice asks for
 
 | part | what is owed |
 |---|---|
-| `skills/` | the three skills (`git.tree.freeze`, `git.tree.rethaw`, `git.tree.backup`), and one `skills/work/freezework.sh` |
+| `skills/` | the three skills (`git.tree.freeze`, `git.tree.rethaw`, `git.tree.backup`), and the pure rules as `skills/work/freezework.rules.sh`. who a crew is, and how it is stopped and booted, joins `crewwork.*`; the shared arguments and refusals use the role's own |
 | tests | each beside its skill, on real captures in `skills/work/.test/.assets/`: a warm pane, a husk, and a stalled pane told apart, each red without the cure |
 | `briefs/tools/rule.always.entool-the-layer-you-drop-below.md` and `.md.min` | the new verbs in its verb table |
 | `briefs/glossary.of=supervisor.md` and `.md.min` | one line each: freeze, rethaw, the five tiers, stalled |
@@ -93,8 +112,15 @@ the directors' own freeze verbs were paid for with these. each owes a test here.
 |---|---|
 | a frozen crew woke in a fresh conversation, not its own | the record names each clone's role and session, and the rethaw resumes that session or fails |
 | a freeze had no sure way back | the way back is proven on a live crew before the family is dispatched |
-| a crew at rest was misread as busy, so it could not be frozen | idle is read by the panes, with the pane kept as a fixture |
-| crews sat frozen, and no one knew who did it | the record says who froze it, when, and why |
+| a crew at rest was misread as busy, so it could not be frozen | idle is read from the record claude itself keeps of each session, never from the look of a pane |
+| crews sat frozen, and no one knew who did it | the record says when, and by which command |
+
+and two found as this family was designed:
+
+| what would go wrong | what this family does |
+|---|---|
+| the seat's keyrack daemon was started by one crew, so to end that crew's processes would sign out the rest | a daemon that serves the whole seat is told by name, and no freeze ends it. the crew whose packages it runs from goes to warm and no lower, with the way out printed |
+| tmux writes `_` for each `.`, so two trees can share a session name | a session is a crew's when its name fits and its pane works in the tree |
 
 ## .not in this handoff
 
@@ -105,6 +131,11 @@ the directors' own freeze verbs were paid for with these. each owes a test here.
 
 - one crew goes live → deep → live from a supervisor's own machine, and each clone answers in the conversation it left
 - a babysit tick over a frozen fleet heals none of it and fells none of it
+- a crew whose pr merged is felled from each tier, by the printed lines alone; none reads as frozen after
+- two clones open, one of them crashed: a rethaw has both back, each in its own duct and conversation. `git.crew.heal` on such a crash, with no freeze, does the same by the same two functions
+- a sweep refuses by name a crew whose pane a human typed in a minute ago, with naught sent, and the rest go
+- each line a verb prints runs from any repo that has the role; the `cd` in front of it goes, since the role is linked there
+- a crew that a freeze is at work on is not healed, and one that crashed is
 - a search of this role for `git.crew.freeze`, `git.crew.pause`, `git.crew.unpause`, and `git.crew.mem` finds none
 
 ## .after it lands: the directors' branches
@@ -119,7 +150,7 @@ theirs to do, once they enroll the version that has the family.
 | `git.crew.mem` | `git.tree.freeze get` |
 | the gate freeze | `git.tree.freeze set --idle <time> --into <tier> --skip <tree>…` |
 
-in order: wake each crew the old verbs froze, since the new ones cannot read their record · move each caller over · remove the verbs, their libraries, their tests, and the briefs that teach them. done when a search of each branch for the four names finds none.
+in order: the ticks that freeze, heal, or boot, paused since the first sweep, stay paused until each caller is moved over · a crew the old verbs froze needs no wake first, since the new ones find its conversation on disk · move each caller over · remove the verbs, their libraries, their tests, and the briefs that teach them. done when a search of each branch for the four names finds none.
 
 ---
 
