@@ -28,28 +28,36 @@ grove_provision_3_3_desktop_configure_upsert() {
   ####################################################################
   # 1. the custom keybinds
   #
-  # 🛑 bare super and super+escape are DISABLED, never merely omitted
-  #   - an omitted key falls back to cosmic's `defaults`, which binds bare
-  #     super → launcher and super+escape → lock
-  #   - both fire on accident: super is half of every super-chord, and a
-  #     stray lock costs a password mid-thought
+  # .bare super → the box's `desktop.super-tap` preference (`src/grove.prefs.sh`)
+  #   - the default is `disable`: super is half of every super-chord, so a bare
+  #     press fires by accident
+  #   - a human who reorders workspaces from the overview elects
+  #     `workspace-overview` on their own box: `rhx grove.prefs.set`
+  #   - read BEFORE the write, so an unusable marker leaves the prior file intact
+  #
+  # 🛑 super+escape is DISABLED, never merely omitted
+  #   - an omitted key falls back to cosmic's `defaults`, which binds it → lock
+  #   - a stray lock costs a password mid-thought
   #   - ⇒ `Disable` is the only value that leaves the key inert
   #   - the LockScreen ACTION stays armed: `machine.lock` and the panel's
   #     power applet still lock this box (see section 2)
   ####################################################################
   local shortcuts_dir="$HOME/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1"
+  local super_tap_pref super_tap_action
+  super_tap_pref="$(grove_pref_get desktop.super-tap)" || return 1
+  super_tap_action="$(grove_provision_3_3_desktop_super_tap_action)" || return 1
   mkdir -p "$shortcuts_dir" || return 1
 
-  cat > "$shortcuts_dir/custom" <<'SHORTCUTS'
+  cat > "$shortcuts_dir/custom" <<SHORTCUTS
 {
-    (modifiers: [Super]): Disable,
+    (modifiers: [Super]): $super_tap_action,
     (modifiers: [Super], key: "Escape"): Disable,
     (modifiers: [Super], key: "slash"): System(Launcher),
     (modifiers: [], key: "Print"): System(Screenshot),
     (modifiers: [Ctrl, Shift, Alt], key: "p"): System(Screenshot),
 }
 SHORTCUTS
-  echo "   • keybinds: super and super+escape inert, super+/ → search, Print → screenshot"
+  echo "   • keybinds: super → $super_tap_pref ($(grove_pref_source desktop.super-tap)), super+escape inert, super+/ → search, Print → screenshot"
 
   ####################################################################
   # 2. the system actions — kitty as the terminal, power keys disarmed
@@ -128,19 +136,23 @@ WINGS
   echo "   • top panel: status area left, controls right"
 
   ####################################################################
-  # 7. touchpad scroll — natural (content follows the fingers, as on a mac)
+  # 7. touchpad scroll — the box's `touchpad.scroll` preference
   #
   #   - cosmic ships `natural_scroll:None`, which defers to libinput's
-  #     default: traditional scroll, backwards on a magic trackpad
+  #     default; declared `Some(true|false)` so the direction is a fact of
+  #     this repo and the box's marker, never of a driver default
   #   - DERIVED from the system copy, as the action table above is: only
   #     that one field changes, so tap and click keep cosmic's own defaults
   #   - it covers every touchpad, builtin and magic trackpad alike; a mouse
   #     wheel reads `input_default`, which this leaves alone
   ####################################################################
   local touchpad_system="/usr/share/cosmic/com.system76.CosmicComp/v1/input_touchpad"
+  local scroll_pref natural_scroll
+  scroll_pref="$(grove_pref_get touchpad.scroll)" || return 1
+  natural_scroll="$(grove_provision_3_3_desktop_natural_scroll)" || return 1
   if [[ -f "$touchpad_system" ]] && grep -F 'natural_scroll:None' "$touchpad_system" >/dev/null; then
-    sed 's/natural_scroll:None/natural_scroll:Some(true)/' "$touchpad_system" > "$comp_dir/input_touchpad" || return 1
-    echo "   • touchpad scroll: natural"
+    sed "s/natural_scroll:None/natural_scroll:$natural_scroll/" "$touchpad_system" > "$comp_dir/input_touchpad" || return 1
+    echo "   • touchpad scroll: $scroll_pref ($(grove_pref_source touchpad.scroll))"
   else
     echo "   🌙 no system touchpad config with natural_scroll:None at $touchpad_system,"
     echo "      so the scroll direction was not declared"

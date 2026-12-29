@@ -39,9 +39,7 @@ grove_provision_1_3_1_firefox_configure_verify() {
   local pair
   for pair in \
     "autoconfig.js:$ext_dir/defaults/pref/autoconfig.js" \
-    "firefox.cfg:$ext_dir/firefox.cfg" \
-    "policies.json:$ext_dir/policies/policies.json" \
-    "gtk.css:$HOME/.var/app/org.mozilla.firefox/config/gtk-3.0/gtk.css"
+    "policies.json:$ext_dir/policies/policies.json"
   do
     local name="${pair%%:*}"
     local dst="${pair#*:}"
@@ -50,7 +48,7 @@ grove_provision_1_3_1_firefox_configure_verify() {
     if [[ ! -f "$dst" ]]; then
       echo "   ✋ $name is absent from $dst" >&2
       echo "      ⇒ without it firefox keeps a default the terminal contradicts —" >&2
-      echo "        alt+N tabs, ctrl+w close-tab, a ctrl+w that deletes no word —" >&2
+      echo "        alt+N tabs —" >&2
       echo "        or, for policies.json, never installs the three extensions" >&2
       echo "      fix: rhx grove.provision --what 1.3.browser --mode apply" >&2
       failed=$(( failed + 1 ))
@@ -67,6 +65,45 @@ grove_provision_1_3_1_firefox_configure_verify() {
       failed=$(( failed + 1 ))
     fi
   done
+
+  # firefox.cfg is RENDERED with the box's close-tab preference, so it is
+  # compared against the same renderer the upsert wrote it from
+  local close_tab_pref ff_cfg_rendered
+  close_tab_pref="$(grove_pref_get firefox.close-tab)" || return 1
+  ff_cfg_rendered="$(grove_provision_1_3_1_firefox_cfg_render)" || return 1
+  if [[ ! -f "$ext_dir/firefox.cfg" ]]; then
+    echo "   ✋ firefox.cfg is absent from $ext_dir" >&2
+    echo "      ⇒ firefox keeps alt+N tabs and its own close-tab keys" >&2
+    echo "      fix: rhx grove.provision --what 1.3.browser --mode apply" >&2
+    failed=$(( failed + 1 ))
+  elif cmp -s <(printf '%s\n' "$ff_cfg_rendered") "$ext_dir/firefox.cfg"; then
+    echo "   • firefox.cfg matches this checkout, close-tab $close_tab_pref ✔"
+  else
+    echo "   ✋ the installed firefox.cfg DIFFERS from this checkout + close-tab $close_tab_pref" >&2
+    echo "      ⇒ firefox loads the STALE copy, or one rendered for another close-tab choice" >&2
+    echo "      fix: rhx grove.provision --what 1.3.browser --mode apply" >&2
+    failed=$(( failed + 1 ))
+  fi
+
+  # the ctrl+w delete-word gtk.css is present exactly when close-tab frees ctrl+w
+  # — see configure.upsert 0b
+  local gtk_css="$HOME/.var/app/org.mozilla.firefox/config/gtk-3.0/gtk.css"
+  if grove_provision_1_3_1_firefox_gtk_css_wanted; then
+    if cmp -s "$ff_assets/gtk.css" "$gtk_css"; then
+      echo "   • gtk.css matches this checkout — ctrl+w deletes a word ✔"
+    else
+      echo "   ✋ firefox's gtk.css is absent or differs from this checkout" >&2
+      echo "      ⇒ ctrl+w in a text field does naught, rather than delete a word" >&2
+      echo "      fix: rhx grove.provision --what 1.3.browser --mode apply" >&2
+      failed=$(( failed + 1 ))
+    fi
+  elif [[ -e "$gtk_css" ]]; then
+    echo "   ✋ a stale ctrl+w delete-word gtk.css remains at $gtk_css" >&2
+    echo "      fix: rhx grove.provision --what 1.3.browser --mode apply" >&2
+    failed=$(( failed + 1 ))
+  else
+    echo "   • no ctrl+w delete-word gtk.css — ctrl+w closes the tab ✔"
+  fi
 
   echo "   🌙 unverified — whether a LIVE firefox has read them. autoconfig is"
   echo "      read once at start, so a full quit is what makes the rebind take"

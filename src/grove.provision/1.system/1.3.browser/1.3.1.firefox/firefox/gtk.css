@@ -3,8 +3,9 @@
  *
  * ctrl+w deletes the word before the cursor in a text field, as in the terminal.
  * firefox routes text-field edits through gtk's native keybinds, but only for a
- * key no browser shortcut claims first — firefox.cfg frees ctrl+w (close-tab
- * moves to ctrl+q), which is what lets this bind reach the field
+ * key no browser shortcut claims first. so this file is installed only where the
+ * box's `firefox.close-tab` preference is `ctrl-q-only`: firefox.cfg then frees
+ * ctrl+w (close-tab moves to ctrl+q), which is what lets this bind reach the field
  *
  * .note = `@binding-set` and `-gtk-key-bindings` are gtk's own syntax
  */

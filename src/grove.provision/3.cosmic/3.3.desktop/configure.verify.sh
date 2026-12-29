@@ -25,16 +25,20 @@ grove_provision_3_3_desktop_configure_verify() {
   local shortcuts_dir="$HOME/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1"
 
   ####################################################################
-  # 1. the custom keybinds hold the launcher entry
+  # 1. the custom keybinds carry the launcher entry, and bare super is bound
+  #    to the box's `desktop.super-tap` preference
   ####################################################################
+  local super_tap_pref super_tap_action
+  super_tap_pref="$(grove_pref_get desktop.super-tap)" || return 1
+  super_tap_action="$(grove_provision_3_3_desktop_super_tap_action)" || return 1
   if [[ -r "$shortcuts_dir/custom" ]] \
     && grep -F 'System(Launcher)' "$shortcuts_dir/custom" >/dev/null \
-    && grep -F '(modifiers: [Super]): Disable' "$shortcuts_dir/custom" >/dev/null \
+    && grep -F "(modifiers: [Super]): $super_tap_action," "$shortcuts_dir/custom" >/dev/null \
     && grep -F '(modifiers: [Super], key: "Escape"): Disable' "$shortcuts_dir/custom" >/dev/null; then
-    echo "   • the custom keybinds are declared — super and super+escape inert ✔"
+    echo "   • the custom keybinds are declared — super → $super_tap_pref, super+escape inert ✔"
   else
-    echo "   ✋ the custom keybinds are ABSENT or incomplete" >&2
-    echo "      ⇒ cosmic's defaults return: a stray super opens the launcher and a" >&2
+    echo "   ✋ the custom keybinds are ABSENT, incomplete, or bind super to aught but $super_tap_pref" >&2
+    echo "      ⇒ cosmic's defaults return: a bare super opens the launcher, a" >&2
     echo "        stray super+escape locks the screen, and super+/ may open naught" >&2
     echo "      fix: rhx grove.provision --what 3.3.desktop --mode apply" >&2
     failed=1
@@ -201,15 +205,17 @@ grove_provision_3_3_desktop_configure_verify() {
   fi
 
   ####################################################################
-  # 7. touchpad scroll is natural
+  # 7. touchpad scroll matches the box's `touchpad.scroll` preference
   ####################################################################
   local touchpad="$HOME/.config/cosmic/com.system76.CosmicComp/v1/input_touchpad"
-  if [[ -r "$touchpad" ]] && grep -F 'natural_scroll:Some(true)' "$touchpad" >/dev/null; then
-    echo "   • touchpad scroll is natural ✔"
+  local scroll_pref natural_scroll
+  scroll_pref="$(grove_pref_get touchpad.scroll)" || return 1
+  natural_scroll="$(grove_provision_3_3_desktop_natural_scroll)" || return 1
+  if [[ -r "$touchpad" ]] && grep -F "natural_scroll:$natural_scroll" "$touchpad" >/dev/null; then
+    echo "   • touchpad scroll is $scroll_pref ✔"
   else
-    echo "   ✋ touchpad scroll is not declared natural" >&2
-    echo "      ⇒ cosmic defers to libinput, whose traditional scroll runs" >&2
-    echo "        backwards on a magic trackpad" >&2
+    echo "   ✋ touchpad scroll is not declared $scroll_pref" >&2
+    echo "      ⇒ the trackpad scrolls opposite to this box's preference" >&2
     echo "      fix: rhx grove.provision --what 3.3.desktop --mode apply" >&2
     failed=1
   fi

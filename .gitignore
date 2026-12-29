@@ -64,3 +64,9 @@ node_modules
 # the radio symlink each clone makes to its own local radio dir. its target is
 # an absolute path that names a home dir, so it stays untracked
 /.radio
+
+# the link `grove.prefs.set` makes to THIS box's handoff note
+# (~/.config/grove/prefs/handoff.md), so a robot here reads it among the briefs.
+# its target names a home dir and exists on one box, so it stays untracked
+# (howto.choose-a-per-box-preference)
+/.agent/repo=.this/role=any/briefs/grove/prefs.this-box.md

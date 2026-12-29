@@ -345,6 +345,10 @@ source "$HERE/grove.for.sh"
 # `aws.reach.*` skills, so one rule decides which endpoint every body names
 source "$HERE/grove.aws.sh"
 
+# the per-box preferences — the catalog of choices, and the one reader every
+# bundle and the `grove.prefs.*` skills share
+source "$HERE/grove.prefs.sh"
+
 grove_env_derive --for "$FOR" || exit 2
 FOR="${FOR:-$(grove_for_detect)}"
 

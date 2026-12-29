@@ -1,0 +1,19 @@
+{
+  "key": "102d5e1a1279745b",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-bhrowser"
+  },
+  "exid": null,
+  "title": "fix(playwright): browser.snapshot --url refuses a tab whose url contains the pattern",
+  "description": "## .what\n\n`browser.snapshot --tab N --url <pattern>` refuses a tab whose url plainly contains the pattern.\n\n```\n$ rhx browser.snapshot meta --session crafts --tab 0 --url duckduckgo\n✋ ConstraintError: URL verification failed\n   context: {\"tab\":0,\"expected\":\"duckduckgo\",\"actual\":\"html.duckduckgo.com/html/?q=craft%20workshop%20Panama%20City%20Beach%20December%202%202026\"}\n```\n\n`--help` says `--url 'pattern': verify tab URL contains pattern`. `actual` contains `duckduckgo`, so the check should pass.\n\n## .repro\n\n1. `rhx browser.start --mode headless --session s`\n2. a playbook navigates tab 0 to `https://html.duckduckgo.com/html/?q=crafts`\n3. `rhx browser.snapshot meta --session s --tab 0 --url duckduckgo` → refused\n4. `rhx browser.snapshot html --session s --focused` on the same tab → works\n\n## .suspects\n\n- the match may compare against a value other than the displayed `actual` (an exact match, or a prefix match from the scheme)\n- or the query string / percent-encoded characters in the url break the match\n\n## .why it matters\n\nthe role briefs (`rule.require.snapshot-before-assume`, `rule.require.snapshot-latest-tab`) steer a driver to `--tab N --url`. a false refusal takes the diagnostic away exactly when it is needed, and the error hint (`browser.describe`) sends the driver to verify a tab that was already correct.\n\nseen on rhachet-roles-bhrowser@0.3.0.",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": null,
+  "heldSeq": 20,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "60"
+}
