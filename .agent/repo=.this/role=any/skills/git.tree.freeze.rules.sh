@@ -218,6 +218,7 @@ crew_lines_of() {
         print "C", c, (live ? "live" : "crashed"), p, (s ~ /\/./ ? last_of(s) : ""), r[8], dir, r[4], r[5], r[6], r[7], (key in panesocket ? panesocket[key] : "")
       }
 
+      for (p in comm) if (comm[p] ~ /^claude/) launches[ppid[p]] = 1
       for (i = 1; i <= workers; i++) {
         split(worker[i], w, SUBSEP); c = w[1]; p = w[2]
         if (!(p in ppid) || (p in mine) || comm[p] ~ /^tmux: server/) continue
@@ -230,6 +231,8 @@ crew_lines_of() {
         print "P", c, p, (why == "" ? "crew" : "stray"), rss[p], why, args[p], start[p]
         # a clone with no record: its conversation cannot be told
         if (why != "" || (comm[p] !~ /^claude/ && args[p] !~ /^([^ ]*\/)?claude( |$)/)) continue
+        # pnpm starts claude by a shell of its own, which waits on it: that claude is the clone, and is judged by itself
+        if (p in launches && args[p] ~ /^([^ ]*\/)?(ba|da|z)?sh /) continue
         for (q = p; q > 1 && (q in ppid) && !(q in recorded); q = ppid[q]) ;
         if (!(q in recorded)) print "U", c, p, args[p]
       }

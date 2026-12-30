@@ -9,6 +9,7 @@
 #   rhx git.tree.freeze set --name svc-quotes.feat-x --into deep                  # plan: what would go, and what would refuse
 #   rhx git.tree.freeze set --name svc-quotes.feat-x --into deep --mode apply
 #   rhx git.tree.freeze set --idle 2d --into deep --skip svc-core.main-line       # each crew idle for 2 days, less one
+#   rhx git.tree.freeze set --idle 2d --into deep --until-free 90gb               # longest idle first, until 90 GB is free
 #
 # .the tiers, each one all of the one above it, and one part more let go
 #   warm  its clones and its terminals are ended; what each needs to come back is written down
@@ -31,11 +32,12 @@ help() {
   echo "usage:"
   echo "  rhx git.tree.freeze get [--name <tree>] [--all]"
   echo "  rhx git.tree.freeze set --name <tree> --into warm|cool|cold|deep [--mode plan|apply]"
-  echo "  rhx git.tree.freeze set --idle <time> --into warm|cool|cold|deep [--skip <tree>]… [--all] [--mode plan|apply]"
+  echo "  rhx git.tree.freeze set --idle <time> --into warm|cool|cold|deep [--until-free <size>] [--skip <tree>]… [--all] [--mode plan|apply]"
   echo ""
   echo "options:"
   echo "  --name <tree>        the crew, by its tree's name; <org>/<tree> where two orgs have one"
   echo "  --idle <time>        each crew that showed no sign of work for this long: 2d, 12h, 30m"
+  echo "  --until-free <size>  longest idle first, and stop once this much disk is free here: 90gb, 500mb"
   echo "  --skip <tree>        leave this one out of --idle; as many as you like"
   echo "  --into <tier>        how far down (required by set)"
   echo "                         warm  its clones and terminals end; ram comes back"
@@ -365,11 +367,11 @@ freeze_set_name() {
 freeze_main() {
   local see="see: rhx git.tree.freeze --help"
   if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi
-  verb_args_set git.tree.freeze "name into mode idle skip all" "$@"
+  verb_args_set git.tree.freeze "name into mode idle until-free skip all" "$@"
   [[ "${ARG_WORDS[*]}" == set || "${ARG_WORDS[*]}" == get ]] || constraint "say what to do: set, or get" "$see"
   FREEZE_SAY_LEAD="" FREEZE_AT_LEAD=""
   if [[ "${ARG_WORDS[*]}" == get ]]; then
-    [[ -z "$ARG_INTO$ARG_IDLE" && "${#ARG_SKIP[@]}" -eq 0 && " $* " != *" --mode "* ]] || constraint "get only reads: it takes --name and --all" "to put a crew down: rhx git.tree.freeze set --help"
+    [[ -z "$ARG_INTO$ARG_IDLE$ARG_UNTIL_FREE" && "${#ARG_SKIP[@]}" -eq 0 && " $* " != *" --mode "* ]] || constraint "get only reads: it takes --name and --all" "to put a crew down: rhx git.tree.freeze set --help"
     [[ -z "$ARG_NAME" || "$ARG_ALL" -eq 0 ]] || constraint "--all names every crew, and --name is one of them" "$see"
     freeze_engine_load grove_backup_frozen_cold=grove.backup.frozen.acts.sh
     [[ -n "$ARG_NAME" ]] && { freeze_get_name; return; }
@@ -378,7 +380,7 @@ freeze_main() {
   fi
   [[ -n "$ARG_NAME" || -n "$ARG_IDLE" ]] || constraint "say which: --name <tree>, or --idle <time> for each that sat still that long" "$see"
   [[ -z "$ARG_NAME" || -z "$ARG_IDLE" ]] || constraint "--name is one crew, and --idle is each that sat still: name one of the two" "$see"
-  [[ -z "$ARG_NAME" || ( "${#ARG_SKIP[@]}" -eq 0 && "$ARG_ALL" -eq 0 ) ]] || constraint "--skip and --all go with --idle" "$see"
+  [[ -z "$ARG_NAME" || ( "${#ARG_SKIP[@]}" -eq 0 && "$ARG_ALL" -eq 0 && -z "$ARG_UNTIL_FREE" ) ]] || constraint "--until-free, --skip, and --all go with --idle" "$see"
   freeze_tier_rank "$ARG_INTO" >/dev/null && [[ "$ARG_INTO" != live ]] || constraint "--into takes warm, cool, cold, or deep, got '${ARG_INTO:-naught}'" "$see"
   freeze_engine_load grove_backup_frozen_cold=grove.backup.frozen.acts.sh
   [[ -n "$ARG_NAME" ]] && { freeze_set_name; return; }

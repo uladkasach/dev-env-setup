@@ -201,6 +201,8 @@ rethaw_tell_write() {
   [[ -z "$let_go" ]] || printf -- '- not kept: %s\n' "$let_go"
   [[ -z "${CREW_INSTALL_WHY:-}" ]] || printf -- '- the install failed, and went on with no scripts: %s\n' "$CREW_INSTALL_WHY"
   [[ "${#CREW_INSTALL_CHANGED[@]}" -eq 0 ]] || printf -- '- the install changed: %s\n' "$(rethaw_changed_said)"
+  # a clone that reads "you are called back" takes it for an order, and goes on with work no one asked for since
+  printf '%s\n' '- this asks naught of you: say ok, start no work, and rest until you are asked'
 }
 
 ######################################################################

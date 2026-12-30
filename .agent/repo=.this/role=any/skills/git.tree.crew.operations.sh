@@ -40,9 +40,11 @@ grove_facts_get() {
   # claude's own records first: a clone that starts after this read is one with no record, which refuses
   : >"$d/records"
   if [[ "${#records[@]}" -gt 0 ]]; then
-    jq -rR '(try fromjson catch null) | select(type == "object")
-      | [input_filename, .pid, .procStart, .status, .statusUpdatedAt, .startedAt, .entrypoint, .sessionId, .tmux] | map(. // "" | tostring) | @tsv' \
-      "${records[@]}" >"$d/records" 2>/dev/null || { CREW_FACTS_WHY="claude's session records could not be read"; return 1; }
+    # claude ends a record with no newline, and jq reads files of raw lines as one: two records would be one line
+    { grep -aHsZ '' -- "${records[@]}" || :; } | tr '\0' '\t' | jq -rR '
+      index("\t") as $i | .[:$i] as $file | (.[$i + 1:] | try fromjson catch null) | select(type == "object")
+      | [$file, .pid, .procStart, .status, .statusUpdatedAt, .startedAt, .entrypoint, .sessionId, .tmux] | map(. // "" | tostring) | @tsv' \
+      >"$d/records" 2>/dev/null || { CREW_FACTS_WHY="claude's session records could not be read"; return 1; }
   fi
 
   # a process that ends as it is read is no fault, so each read is judged by what it brought back
@@ -149,7 +151,7 @@ crew_facts_get() {
   jq -nc --slurpfile who "$d/who" --slurpfile record "$d/record" --slurpfile history "$d/history" \
     --arg name "${CREW_NAME:-$tree}" --arg org "$org" --arg repo "$repo" --arg tree "$tree" --arg kind "$kind" --arg path "$path" --arg unit "$unit" \
     --arg tier "${tier%%$'\t'*}" --arg beside "${tier##*$'\t'}" --arg beside_branch "$beside_branch" --arg why "$record_why" --arg gd "$gd" --arg file "$GROVE_BACKUP_FROZEN_RECORD_NAME" \
-    --argjson now "$(grove_backup_now)" --argjson modules "$modules" --argjson lockfile "$lockfile" --argjson bucket "$bucket" --slurpfile packed "$d/packed" --arg talked "$talked" --arg moved "$moved" \
+    --argjson now "${CREW_FACTS_NOW:-$(grove_backup_now)}" --argjson modules "$modules" --argjson lockfile "$lockfile" --argjson bucket "$bucket" --slurpfile packed "$d/packed" --arg talked "$talked" --arg moved "$moved" \
     --argjson begun "$begun" --argjson finish "$([[ "$there" == true && -z "$unfinished" && "${tier##*$'\t'}" != cold && -e "$frozen" ]] && echo true || echo false)" \
     --arg branch "$branch" --arg head "$head" --arg upstream "$upstream" --argjson in_way "$in_way" '
       def text: if . == "" then null else . end;

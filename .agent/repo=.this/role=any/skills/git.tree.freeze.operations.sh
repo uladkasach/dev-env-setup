@@ -157,6 +157,8 @@ freeze_as_list() { jq -cnR '[inputs | select(. != "")]'; }
 
 # .what = the disk the home sits on, in use, in kb
 freeze_disk_used() { df -Pk -- "$(grove_backup_seat_home)" 2>/dev/null | awk 'NR == 2 { print $3 }'; }
+# .what = the same disk, free, in kb
+freeze_disk_free() { df -Pk -- "$(grove_backup_seat_home)" 2>/dev/null | awk 'NR == 2 { print $4 }'; }
 
 # .what = what a crew takes with it, in the words a human counts it by
 freeze_carried_said() { # <record file>

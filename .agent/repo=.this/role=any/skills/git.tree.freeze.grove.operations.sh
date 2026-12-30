@@ -3,18 +3,19 @@
 # .what = each crew of this grove in one read: its facts, what it weighs, and what a set of them gives back
 #
 # .why  = `freeze get` and a sweep both ask of every crew at once. the process table, tmux, and the bucket's list
-#         are read once for all of them, and what is asked per crew is asked of eight at a time
+#         are read once for all of them, and what is asked per crew is asked of many at a time
 #
 # .why SOURCED, never run: it declares, and acts on naught until a verb asks
 ######################################################################
 
-# how many crews are read at one time
-GROVE_CREWS_SLICES=8
+# how many crews are read at one time: half the cores, so the clones at work keep the other half
+GROVE_CREWS_SLICES=$(( $(nproc) / 2 ))
+[[ "$GROVE_CREWS_SLICES" -ge 4 ]] || GROVE_CREWS_SLICES=4
 # how long an act may be silent before a line says it is still at work
 FREEZE_TICK_SECS=30
 
 ######################################################################
-# .what = run one function per crew, eight at a time, and keep the order
+# .what = run one function per crew, many at a time, and keep the order
 # usage: grove_crews_each <function> <crews: a json object per line> <out>
 #   the function finds its crew as the verb's own: CREW_KIND · CREW_PATH · CREW_UNIT · CREW_NAME, its line at
 #   <tmp>/facts.json, and a scratch dir of its own as <tmp>. it prints one line
@@ -54,8 +55,10 @@ grove_crew_take() { IFS=$'\t' read -r CREW_KIND CREW_PATH CREW_UNIT CREW_NAME < 
 # .why the org goes ahead of a name that two of them have: that is the name each verb takes
 ######################################################################
 grove_crews_facts_set() {
-  local tmp="$GROVE_BACKUP_RUN_TMP" index="${1:-}"
+  # one clock for all of them: two that sat still since the same second are told as idle for the same time
+  local tmp="$GROVE_BACKUP_RUN_TMP" index="${1:-}" CREW_FACTS_NOW
   local -a paths=()
+  CREW_FACTS_NOW="$(grove_backup_now)"
   GROVE_CREWS_INDEX=""
   # each crew asks this list for its own lines, so it has no other kind in it
   [[ -n "$index" ]] && { GROVE_CREWS_INDEX="$tmp/index.freezes"; grep -F '/freeze=' "$index" >"$GROVE_CREWS_INDEX"; }
@@ -96,14 +99,18 @@ grove_crews_iron_set() {
   for path in "$(grove_backup_seat_home)"/.local/share/pnpm/global/*/.pnpm; do [[ -d "$path" ]] && links+=("$path"); done
   : >"$tmp/iron.own"
   : >"$tmp/iron.users"
-  [[ "${#dirs[@]}" -eq 0 ]] || du -sk --exclude=node_modules -- "${dirs[@]}" 2>/dev/null | awk -v OFS='\t' '{ kb = $1; sub(/^[0-9]+\t/, ""); printf "%s\t%.0f\n", $0, kb * 1024 }' >"$tmp/iron.own"
+  [[ "${#dirs[@]}" -eq 0 ]] || printf '%s\0' "${dirs[@]}" | xargs -0 -P "$GROVE_CREWS_SLICES" -n 4 du -sk --exclude=node_modules -- 2>/dev/null | awk -v OFS='\t' '{ kb = $1; sub(/^[0-9]+\t/, ""); printf "%s\t%.0f\n", $0, kb * 1024 }' >"$tmp/iron.own"
   jq -r 'select(.tier == "cold") | [.path, ([.packed.files[]?.bytes // 0] | add // 0)] | @tsv' "$tmp/crews.jsonl" >>"$tmp/iron.own"
   [[ "${#links[@]}" -eq 0 ]] || find "${links[@]}" -mindepth 1 -maxdepth 1 -type d ! -name node_modules -printf '%f\t%H\n' 2>/dev/null \
     | awk -F'\t' -v OFS='\t' '{ tree = $2; sub(/\/node_modules\/\.pnpm$/, "", tree); print $1, tree, $2 "/" $1 }' >"$tmp/iron.users"
   # what more than one name points at sits in the shared cache; what one alone does is this copy's own
-  awk -F'\t' '!seen[$1]++ { print $3 }' "$tmp/iron.users" | tr '\n' '\0' | xargs -0 -r sh -c 'exec find "$@" -type f -printf "%H\t%n\t%b\n"' _ 2>/dev/null \
-    | awk -F'\t' '{ n = $1; sub(/^.*\//, "", n); seen[n] = 1; if ($2 > 1) shared[n] += $3 * 512; else alone[n] += $3 * 512 }
-        END { for (n in seen) printf "%s\t%.0f\t%.0f\n", n, shared[n], alone[n] }' >"$tmp/iron.weights"
+  # each lane adds up its own packages, whole, into a file of its own: two that share a pipe would cut each other's lines
+  mkdir -p "$tmp/iron.lanes"
+  awk -F'\t' '!seen[$1]++ { print $3 }' "$tmp/iron.users" | tr '\n' '\0' | LANES="$tmp/iron.lanes" xargs -0 -r -P "$GROVE_CREWS_SLICES" -n 100 sh -c '
+    find "$@" -type f -printf "%H\t%n\t%b\n" | awk -F"\t" "{ n = \$1; sub(/^.*\\//, \"\", n); seen[n] = 1; if (\$2 > 1) shared[n] += \$3 * 512; else alone[n] += \$3 * 512 }
+        END { for (n in seen) printf \"%s\t%.0f\t%.0f\n\", n, shared[n], alone[n] }" >>"$LANES/$$"' _ 2>/dev/null
+  cat "$tmp/iron.lanes"/* >"$tmp/iron.weights" 2>/dev/null
+  return 0
 }
 
 # .what = the facts of crews on stdin, each with `own`, the bytes of its files less its packages

@@ -105,6 +105,7 @@
 you were frozen <when>, and called back <when>. your files, commits, and .temp are as you left them.
 - your process ended, so any watch, loop, timer, or open ask you had is gone. origin may have moved
 - not kept: .env · .log, 1 file, 11 B
+- this asks naught of you: say ok, start no work, and rest until you are asked
 
 ## t10 · exit 0
 🧊 git.tree.freeze set --name gadget.quotes --into deep --mode apply

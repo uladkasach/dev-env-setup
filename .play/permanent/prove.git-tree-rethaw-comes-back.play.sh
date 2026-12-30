@@ -300,6 +300,18 @@ cp "$(tree_of "$t")/pnpm-lock.yaml" "$gd/install-begun"; printf 'a human wrote t
 back "$t"; claim "its second try was cut: the crew's own lockfile is back, and the one that was there is kept" \
   "$? · $([[ "$(lock_of "$t")" == "$mine" ]] && echo mine) · $(cat "$(tree_of "$t")"/.temp/pnpm-lock.*.yaml) · $(has "$gd/install-begun")" "0 · mine · a human wrote this one since · no"; note "a second try was cut"
 
+t=gadget.built; crew_up "$t"; printf '{ "name": "gadget", "scripts": { "build": "x" } }\n' >"$(tree_of "$t")/package.json"
+was="$(crew_digest "$t")"; freeze "$t" cool
+cat >"$fixture/pnpm.act" <<'ACT'
+mkdir -p node_modules/dep; [[ "$*" == *--ignore-scripts* || -e node_modules/built ]] && exit 0
+printf '+ helpful-errors 1.7.3\nIgnored build scripts: @acme/error-fns\nMalfunctionError: no dist to link from\n'; exit 1
+ACT
+printf 'echo "src/a.ts(1,1): error TS2322"; exit 1\n' >"$fixture/pnpm.build"
+back "$t" --into warm; claim "its install needs its build, and that fails: 🌙, with the error, and no package's name" "$? · $(unlike "$was" "$t") · $(grep -c 'no scripts: MalfunctionError: no dist' "$fixture/out")" "0 ·  · 1"
+freeze "$t" cool; printf ': >node_modules/built\n' >"$fixture/pnpm.build"
+back "$t"; claim "its install needs its build: built, then installed whole" "$? · $(has "$(tree_of "$t")/node_modules/built") · $(grep -c 'no scripts' "$fixture/out")" "0 · yes · 0"; note "its install needs its build"
+rm "$fixture/pnpm.act" "$fixture/pnpm.build"
+
 t=gadget.prepare; crew_up "$t"; freeze "$t" cool
 printf 'printf "// by prepare\\n" >>src/quote.ts; printf "made\\n" >made.md; mkdir -p node_modules/dep; sleep 200 & exit 0\n' >"$fixture/pnpm.act"
 back "$t"; claim "its own prepare writes a file: named, and the clones told" "$? · $(grep -c 'the install changed: made.md' "$(talk_of "$t" "$session_a")")" "0 · 1"; note "its own prepare writes a file"

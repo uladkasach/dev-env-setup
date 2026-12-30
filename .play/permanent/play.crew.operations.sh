@@ -25,10 +25,11 @@ crew_seams_set() {
 crew_seams_set
 mkdir -p "$fixture/tmp" "$fixture/bin"
 # an install makes the packages a crew was made with. a play that wants another one writes $fixture/pnpm.act, and
-#   that is run in its place, from the crew's dir
+#   that is run in its place, from the crew's dir; $fixture/pnpm.build is its build
 cat >"$fixture/bin/pnpm" <<PNPM
 #!/bin/bash
 printf '%s\n' "\$*" >>"$fixture/pnpm.calls"
+[[ "\$1" == run && -f "$fixture/pnpm.build" ]] && { source "$fixture/pnpm.build"; exit; }
 [[ "\$1" == install ]] || exit 0
 [[ -f "$fixture/pnpm.act" ]] && { source "$fixture/pnpm.act"; exit; }
 mkdir -p node_modules/dep && printf 'dep\n' >node_modules/dep/index.js
@@ -76,7 +77,8 @@ talk="$CLAUDE_CONFIG_DIR/projects/p/$session.jsonl"
 mkdir -p "$CLAUDE_CONFIG_DIR/sessions" "$CLAUDE_CONFIG_DIR/projects/p"
 # a conversation it left goes on, and is not begun again
 [[ -s "$talk" || -n "${PLAY_UNTYPED:-}" ]] || printf '{"type":"permission-mode","permissionMode":"%s"}\n{"type":"user","text":"hello"}\n' "${PLAY_MODE:-plan}" >"$talk"
-jq -nc --argjson pid "$$" --arg start "$start" --arg status "$status" --argjson now "$now" --arg entry "$entrypoint" --arg session "$session" --arg tmux "${PLAY_SEAT:-}" \
+# with no newline at its end, as claude writes it
+jq -ncj --argjson pid "$$" --arg start "$start" --arg status "$status" --argjson now "$now" --arg entry "$entrypoint" --arg session "$session" --arg tmux "${PLAY_SEAT:-}" \
   '{ pid: $pid, procStart: $start, status: $status, statusUpdatedAt: $now, startedAt: $now, entrypoint: $entry, sessionId: $session, tmux: $tmux, kind: "interactive" }' \
   >"$CLAUDE_CONFIG_DIR/sessions/$$.json.new" && mv "$CLAUDE_CONFIG_DIR/sessions/$$.json.new" "$CLAUDE_CONFIG_DIR/sessions/$$.json"
 trap 'exit 0' TERM
@@ -154,7 +156,7 @@ crew_sat() { # <tree> <secs>
   find "$dir/.agent/.actors" -path '*/projects/*' -name '*.jsonl' -exec touch -d "@$at" {} + 2>/dev/null
   for file in "$dir/$ACTOR_AMBIENT"/sessions/*.json; do
     [[ -f "$file" ]] || continue
-    jq -c --argjson at "$(( at * 1000 ))" '.statusUpdatedAt = $at | .startedAt = $at' "$file" >"$file.new" && mv "$file.new" "$file"
+    jq -cj --argjson at "$(( at * 1000 ))" '.statusUpdatedAt = $at | .startedAt = $at' "$file" >"$file.new" && mv "$file.new" "$file"
   done
 }
 

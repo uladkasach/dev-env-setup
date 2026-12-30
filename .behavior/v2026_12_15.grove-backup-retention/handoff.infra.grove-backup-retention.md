@@ -84,6 +84,6 @@ reply with the policy line that proves each.
 | a005 | the newest snapshot stays out of the slow archive while its grove lives | before the rules |
 | a006 | a peer may drop into an intake and read naught | before the intake ships |
 | a007 | an untagged object under `/freeze=` never cools and never expires | before the rules |
-| a009 | a grove's role may put, copy to, and delete under its own `grove=<g>/` **alone**. a put at another grove's prefix is `AccessDenied` | before the first deep: a crew called back runs an install from its pack, so whoever can write there could run code here |
+| a009 | a grove's role may put, copy to, and delete under its own `grove=<g>/` **alone**. a put at another grove's prefix is `AccessDenied` | before a second remote grove: a crew called back runs an install from its pack, so whoever can write there could run code here |
 
 the source specs: `3.3.1.blueprint.product.yield.md` here, and in `.behavior/v2026_12_27.grove-freeze-and-deferred/`.

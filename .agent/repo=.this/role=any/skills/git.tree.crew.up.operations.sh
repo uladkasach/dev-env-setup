@@ -51,6 +51,7 @@ crew_modules_set() {
     crew_install_try "$path" "$tmp" --no-frozen-lockfile --ignore-scripts
     rc=$?
     crew_lockfile_back "$path" "$gd" || return 1
+    [[ "$rc" -eq 0 ]] && crew_install_built "$path" "$tmp" && first=""
   fi
   [[ "$rc" -eq 0 ]] || { CREW_INSTALL_WHY="$first"; return 1; }
   rm -f -- "$begun"
@@ -59,22 +60,32 @@ crew_modules_set() {
   CREW_INSTALL_WHY="$first"
 }
 
+# .what = build the crew, and install once more, whole. rc 1 = it has no build, or one of the two failed
+# .why a repo's own install may need what its build makes, and no freeze keeps that: a role repo links its hooks
+#   from there, so with no build its clones would run with none of their guards
+crew_install_built() { # <crew path> <scratch>
+  jq -e '.scripts.build' "$1/package.json" >/dev/null 2>&1 || return 1
+  crew_pnpm_run "$1" "$2" run build && crew_install_try "$1" "$2" --frozen-lockfile
+}
+
 # .what = one try, bounded; what it said goes to <scratch>/install.said
 # .why `timeout` keeps the crew's lock, and what it runs does not: a ctrl-c of the verb leaves the install at
 #   work, and a rerun must wait for it; a daemon the install starts must not make one wait for good
-crew_install_try() { # <crew path> <scratch> <flag>…
+crew_install_try() { crew_pnpm_run "$1" "$2" install "${@:3}" --fetch-timeout 60000 --config.confirmModulesPurge=false; } # <crew path> <scratch> <flag>…
+crew_pnpm_run() { # <crew path> <scratch> <word>…
   local path="$1" said="$2/install.said"
   shift 2
   (cd -- "$path" && timeout -k 30 "$CREW_INSTALL_WAIT_SECS" bash -c 'for fd in $1; do exec {fd}>&-; done; shift; exec "$@"' _ "${GROVE_BACKUP_CREW_LOCK_FDS[*]} ${GROVE_BACKUP_RUN_FD:-}" \
-    pnpm install "$@" --fetch-timeout 60000 --config.confirmModulesPurge=false </dev/null >"$said" 2>&1)
+    pnpm "$@" </dev/null >"$said" 2>&1)
 }
 
 # .what = the one line of an install that says why it failed
+# .why `error` as a word of its own, or the end of one: a package may have it in its name, as helpful-errors does
 crew_install_error() { # <what it said> <its rc>
   [[ "$2" -ne 124 && "$2" -ne 137 ]] || { printf 'it did not end in %sm' "$(( CREW_INSTALL_WAIT_SECS / 60 ))"; return 0; }
   sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$1" | LC_ALL=C tr -d '\000-\010\013-\037\177' | awk -v rc="$2" '
     /[^ \t]/ { last = $0 }
-    !found && tolower($0) ~ /error|err_|elifecycle/ { found = $0 }
+    !found && tolower($0) ~ /(^|[^a-z-])[a-z]*error([: ]|$)|err_|elifecycle/ { found = $0 }
     END { s = found != "" ? found : (last != "" ? last : "it ended with " rc); sub(/^[ \t]+/, "", s); print substr(s, 1, 200) }'
 }
 

@@ -7,9 +7,9 @@
    │  ├─ … 2 more, --all prints each
    │  └─ unread: gadget.odd, a clone that says "dreamy", pid <pid>. a sweep leaves it alone
    ├─ warm   6 · 1 put down
-   │  ├─ widget.feat-x   idle 30d   4 uncommitted, 3 unpushed   files <size>
-   │  ├─ widget.spike    idle 30d   0 uncommitted, 2 unpushed   files <size>
    │  ├─ solo            idle 30d   1 uncommitted, 1 unpushed   files <size>
+   │  ├─ widget          idle 30d   7 uncommitted, 1 unpushed   files <size>
+   │  ├─ widget.feat-x   idle 30d   4 uncommitted, 3 unpushed   files <size>
    │  └─ … 3 more, --all prints each
    ├─ cool   3 · 1 put down
    │  ├─ gadget        idle 30d   0 uncommitted, 0 unpushed   files <size>

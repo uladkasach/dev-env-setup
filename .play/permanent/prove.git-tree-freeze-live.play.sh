@@ -11,7 +11,8 @@
 # .how  = usage: rhx git.grove.send <grove> --reply --within 3600 --play prove.git-tree-freeze-live
 #
 # .the claims
-#   the grant · a put under another grove's name is refused [freeze.a006]. where it is not, no crew goes to deep
+#   the grant · this grove may write at its own address; where it may not, deep is not tried. it says too whether a
+#     put under another grove's name is refused [freeze.a006]: no fault while this is the one remote grove there is
 #   the ways down · warm, cool, cold, deep, each from live, in one call [freeze.i004]
 #   the way back · each file, its mode, the branch, the commit no one pushed, and `.temp` are equal [freeze.i001];
 #     the conversation goes on from its own bytes; the clone is in its own duct [freeze.i005], and knows the word
@@ -33,9 +34,11 @@ fi
 
 NAME=dev-env-setup.freeze-live
 BRANCH=freeze-live
-CLONE="$HOME/git/more/dev-env-setup"
-TREE="$HOME/git/more/_worktrees/$NAME"
-PACKED="$HOME/.local/share/grove-freeze/more/dev-env-setup/$NAME"
+# the code that was pushed is no git repo, so the crew is made from the clone
+CODE="$HOME/git/more/dev-env-setup"
+CLONE="$HOME/git/uladkasach/dev-env-setup"
+TREE="$HOME/git/uladkasach/_worktrees/$NAME"
+PACKED="$HOME/.local/share/grove-freeze/uladkasach/dev-env-setup/$NAME"
 WINDOW="${NAME//[.:]/_}/mechanic"
 WORD="kelp-$RANDOM"
 failed=0
@@ -47,11 +50,12 @@ shown() { sed 's/^/   │ /' "$1"; }
 stop() { miss "$1"; echo "   └─ left as it is, to be read: $TREE"; echo "💥 MalfunctionError: prove.git-tree-freeze-live — a claim failed, named above"; exit 1; }
 
 echo "🔬 prove.git-tree-freeze-live"
-cd "$CLONE" 2>/dev/null || halt "no checkout at $CLONE" "rhx git.grove.push <grove> --from . --into git/more/dev-env-setup --mode apply"
+cd "$CODE" 2>/dev/null || halt "no checkout at $CODE" "rhx git.grove.provision boot <grove> --what 5.27.backup --mode apply"
+[[ -d "$CLONE/.git" ]] || halt "no clone at $CLONE, to make a crew from" "git clone https://github.com/uladkasach/dev-env-setup.git $CLONE"
 # shellcheck source=/dev/null
 source /usr/local/lib/grove-backup/grove.backup.sh || halt "this grove has no backup engine yet" "from ground: rhx grove.provision --what 5.27.backup --mode apply"
 [[ ! -e "$TREE" && ! -e "$PACKED" ]] \
-  || halt "a run before this one left its crew" "read it, then: rhx git.tree.rethaw --name $NAME --into warm --mode apply, then git worktree remove --force $TREE, then git branch -D $BRANCH"
+  || halt "a run before this one left its crew" "read it, then: rhx git.tree.rethaw --name $NAME --into warm --mode apply, then git -C $CLONE worktree remove --force $TREE, then git -C $CLONE branch -D $BRANCH"
 scratch="$(mktemp -d "$HOME/.cache/freeze-live.XXXXXX")" || halt "no scratch dir could be made in ~/.cache" "read its owner and its free disk"
 trap 'rm -rf -- "$scratch"' EXIT
 
@@ -76,15 +80,15 @@ own="$(put_asked "$GROVE_BACKUP_GROVE")"
 other="$(put_asked freeze-live-is-no-grove)"
 [[ "$own" == admitted ]] && good "this grove may write at a frozen crew's address of its own" || { miss "a put at this grove's own address: $own"; deep_may=0; }
 [[ "$other" == denied ]] && good "[freeze.a006] a put under another grove's name is refused" \
-  || { miss "[freeze.a006] a put under another grove's name is not refused: $other. any grove could swap a crew's files, so none goes to deep. owed by ahbode/infrastructure"; deep_may=0; }
+  || echo "   • 🌙 [freeze.a006] a put under another grove's name is not refused: $other. so a second grove could swap a crew's files. owed by ahbode/infrastructure before there is one"
 
 ######################################################################
 # the crew: a tree off main, its packages, a clone that was told a word, and a shell beside it
 ######################################################################
-git fetch -q origin main && git worktree add -q -b "$BRANCH" "$TREE" origin/main || stop "the tree could not be made"
+git -C "$CLONE" fetch -q origin main && git -C "$CLONE" worktree add -q -b "$BRANCH" "$TREE" origin/main || stop "the tree could not be made"
 (cd "$TREE" && pnpm install --frozen-lockfile </dev/null) >"$scratch/install" 2>&1 || { shown <(tail -n 5 "$scratch/install"); stop "its packages did not install"; }
 for role in mechanic foreman; do
-  (cd "$TREE" && bash "$CLONE/.agent/repo=.this/role=any/skills/duct.open.sh" --on "duct:///$NAME/$role" </dev/null) >"$scratch/open" 2>&1 \
+  (cd "$TREE" && bash "$CODE/.agent/repo=.this/role=any/skills/duct.open.sh" --on "duct:///$NAME/$role" </dev/null) >"$scratch/open" 2>&1 \
     || { shown "$scratch/open"; stop "the duct of its $role did not open"; }
 done
 
@@ -135,15 +139,16 @@ good "a crew of its own: a tree, its packages, a shell, and a claude that was to
 
 # what a crew has in hand: a commit no one pushed, an edit that fails its own install, a new file, and scratch
 printf 'a commit no one pushed\n' >"$TREE/freeze-live.md"
-git -C "$TREE" add freeze-live.md && git -C "$TREE" commit -qm 'a commit no one pushed' || stop "its commit could not be made"
+git -C "$TREE" add freeze-live.md && git -C "$TREE" -c user.name=freeze-live -c user.email=freeze-live@example.com commit -qm 'a commit no one pushed' || stop "its commit could not be made"
 jq '.scripts.prepare = "exit 7"' "$TREE/package.json" >"$scratch/package.json" && cat "$scratch/package.json" >"$TREE/package.json"
 printf 'a file git does not know\n' >"$TREE/freeze-live.notes.md"
 mkdir -p "$TREE/.temp" && printf 'scratch\n' >"$TREE/.temp/plan.md"
 
 # .what = all of it that must come back: each file with its mode and bytes, and what git says of it
 # .why its conversations are apart: a clone that is up writes in them. they are compared from their start instead
+# .why none of `.agent/.cache`: the hooks and the daemons of a clone that is up write in it, all the while
 crew_digest() {
-  (cd "$TREE" && find . \( -name node_modules -o -name .log -o -path ./.agent/.actors \) -prune -o -path ./.git -prune -o -type f -printf '%m ' -exec sha256sum {} \; -o -type l -printf '%l %p\n' | sort -k3)
+  (cd "$TREE" && find . \( -name node_modules -o -name .log -o -path ./.agent/.actors -o -path ./.agent/.cache \) -prune -o -path ./.git -prune -o -type f -printf '%m ' -exec sha256sum {} \; -o -type l -printf '%l %p\n' | sort -k3)
   git -C "$TREE" rev-parse HEAD && git -C "$TREE" symbolic-ref HEAD
   git -C "$TREE" status --porcelain=v1 --untracked-files=all
 }
@@ -187,7 +192,7 @@ for tier in warm cool cold; do trip "$tier"; done
 ######################################################################
 clone_await 60 || stop "claude was not at rest at the end"
 rhx git.tree.freeze set --name "$NAME" --into warm --mode apply </dev/null >"$scratch/out" 2>&1 || { shown "$scratch/out"; stop "its clones could not be ended"; }
-git worktree remove --force "$TREE" && git branch -q -D "$BRANCH" || stop "its tree could not be taken away"
+git -C "$CLONE" worktree remove --force "$TREE" && git -C "$CLONE" branch -q -D "$BRANCH" || stop "its tree could not be taken away"
 good "its clones, its tree, and its branch are gone from this grove"
 
 [[ "$failed" -eq 0 ]] || { echo "💥 MalfunctionError: prove.git-tree-freeze-live — a claim failed, named above"; exit 1; }

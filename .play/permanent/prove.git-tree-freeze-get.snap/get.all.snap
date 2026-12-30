@@ -8,10 +8,10 @@
    │  ├─ gadget.young   idle 3h   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  └─ unread: gadget.odd, a clone that says "dreamy", pid <pid>. a sweep leaves it alone
    ├─ warm   6 · 1 put down
-   │  ├─ widget.spike     idle 30d   0 uncommitted, 2 unpushed   files <size>
    │  ├─ solo             idle 30d   1 uncommitted, 1 unpushed   files <size>
    │  ├─ widget           idle 30d   7 uncommitted, 1 unpushed   files <size>
    │  ├─ widget.feat-x    idle 30d   4 uncommitted, 3 unpushed   files <size>
+   │  ├─ widget.spike     idle 30d   0 uncommitted, 2 unpushed   files <size>
    │  ├─ gadget.warm      idle 6d    put down <a while> ago by `set --name gadget.warm --into warm`   2 uncommitted, 1 unpushed   files <size>
    │  └─ gadget.crashed   idle 4d   2 uncommitted, 1 unpushed   files <size>
    ├─ cool   3 · 1 put down

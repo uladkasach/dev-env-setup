@@ -17,7 +17,7 @@
    └─ see: rhx git.tree.freeze --help
 
 ## --skip with --name
-✋ ConstraintError: --skip and --all go with --idle
+✋ ConstraintError: --until-free, --skip, and --all go with --idle
    └─ see: rhx git.tree.freeze --help
 
 ## no tier

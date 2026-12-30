@@ -1,0 +1,13 @@
+## no size
+✋ ConstraintError: --until-free takes a size, such as 90gb, or 500mb, got 'lots'
+   └─ see: rhx git.tree.freeze --help
+
+## into warm
+✋ ConstraintError: --until-free is about disk, and warm frees ram alone
+   └─ name a lower tier: --into cool, cold, or deep
+
+## with --name
+✋ ConstraintError: --until-free, --skip, and --all go with --idle
+   └─ see: rhx git.tree.freeze --help
+
+

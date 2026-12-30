@@ -4,6 +4,9 @@
 #
 # .why each crew goes by the same walk as one named by hand (freeze_ready, freeze_go): a sweep asks no less of it
 # .why smallest first: each one makes room for the next, on a grove with little to spare
+# .why longest idle first where --until-free says when to stop: then it matters who goes, and they are missed least
+# .why it names the room there should be, and not how much to add: the same line again, after a cut or a week later,
+#   goes on to that much room, or does naught
 # .why a refusal ends one crew, and a fault the next would meet too ends the sweep: so one lapsed credential never
 #   puts a whole grove down
 #
@@ -19,14 +22,27 @@ freeze_idle_secs() {
   case "${BASH_REMATCH[2]}" in d) echo $(( BASH_REMATCH[1] * 86400 )) ;; h) echo $(( BASH_REMATCH[1] * 3600 )) ;; m) echo $(( BASH_REMATCH[1] * 60 )) ;; esac
 }
 
+# .what = a size as a human types it, in bytes: 90gb · 500mb; rc 1 = it is none
+freeze_size_bytes() {
+  [[ "${1,,}" =~ ^([1-9][0-9]{0,5})(gb|mb)$ ]] || return 1
+  case "${BASH_REMATCH[2]}" in gb) echo $(( BASH_REMATCH[1] * 1073741824 )) ;; mb) echo $(( BASH_REMATCH[1] * 1048576 )) ;; esac
+}
+
 ######################################################################
-# .what = the sweep: rc 0 · 1 = a crew met a fault · 2 = a crew was refused
+# .what = the sweep: rc 0 · 1 = a crew met a fault · 2 = a crew was refused, and the room asked for is not there
 ######################################################################
 freeze_set_idle() {
-  local tmp skip
+  local tmp skip free
   local -a names=()
   FREEZE_SWEEP_WAIT="$(freeze_idle_secs "$ARG_IDLE")" || constraint "--idle takes a count of days, hours, or minutes, such as 2d, 12h, or 30m, got '$ARG_IDLE'" "see: rhx git.tree.freeze --help"
   FREEZE_SWEEP_BY="set --idle $ARG_IDLE --into $ARG_INTO"
+  # what the crews that go must give back, in bytes; 0 = each idle one goes
+  FREEZE_SWEEP_NEED=0 FREEZE_SWEEP_SPARED=0
+  if [[ -n "$ARG_UNTIL_FREE" ]]; then
+    FREEZE_SWEEP_NEED="$(freeze_size_bytes "$ARG_UNTIL_FREE")" || constraint "--until-free takes a size, such as 90gb, or 500mb, got '$ARG_UNTIL_FREE'" "see: rhx git.tree.freeze --help"
+    [[ "$ARG_INTO" != warm ]] || constraint "--until-free is about disk, and warm frees ram alone" "name a lower tier: --into cool, cold, or deep"
+    FREEZE_SWEEP_BY+=" --until-free $ARG_UNTIL_FREE"
+  fi
   FREEZE_SWEEP_LINE="$FREEZE_SWEEP_BY"
   for skip in "${ARG_SKIP[@]}"; do FREEZE_SWEEP_LINE+=" --skip $skip"; done
   FREEZE_SWEEP_SKIP="$(printf '%s\n' "${ARG_SKIP[@]}" | freeze_as_list)"
@@ -39,6 +55,13 @@ freeze_set_idle() {
   grove_backup_run_begin || malfunction "no scratch dir could be made under $(grove_backup_state_dir)" "read its disk and its permissions, then run this again"
   trap grove_backup_run_end EXIT
   tmp="$GROVE_BACKUP_RUN_TMP"
+  if [[ -n "$ARG_UNTIL_FREE" ]]; then
+    free="$(freeze_disk_free)"
+    [[ -n "$free" ]] || malfunction "df could not read the disk of $(grove_backup_seat_home)" "naught was frozen. see what it says: df -h ~"
+    FREEZE_SWEEP_NEED=$(( FREEZE_SWEEP_NEED - free * 1024 ))
+    [[ "$FREEZE_SWEEP_NEED" -gt 0 ]] || { echo "   └─ naught to do: $(grove_backup_bytes_human $(( free * 1024 ))) is free already"; return 0; }
+    echo "   ├─ free now: $(grove_backup_bytes_human $(( free * 1024 ))), so $(grove_backup_bytes_human "$FREEZE_SWEEP_NEED") to go"
+  fi
   freeze_tick_begin
   # asked before any crew is touched: one that does not answer would stop each of them halfway
   freeze_at "asks the backup what it has"
@@ -58,10 +81,34 @@ freeze_set_idle() {
   freeze_at "weighs each crew"
   grove_crews_iron_set
   freeze_class_of_facts "$ARG_INTO" "$FREEZE_SWEEP_WAIT" "$FREEZE_SWEEP_SKIP" <"$tmp/crews.jsonl" | grove_crews_weighed >"$tmp/classed.jsonl"
-  jq -sc '[.[] | select(.class == "go")] | sort_by(.own, .name)[]' "$tmp/classed.jsonl" >"$tmp/queue.jsonl"
+  # a repo's own clone goes to warm, which frees no disk: it is no part of a sweep for room
+  jq -sc --argjson need "$FREEZE_SWEEP_NEED" '[.[] | select(.class == "go" and ($need <= 0 or .target != "warm"))] | sort_by((if $need > 0 then -(.idle // 0) else .own end), .name)[]' "$tmp/classed.jsonl" >"$tmp/queue.jsonl"
   [[ "${#ARG_SKIP[@]}" -eq 0 ]] || echo "   ├─ skipped: $(jq -r 'select(.class == "skipped") | .name' "$tmp/classed.jsonl" | freeze_joined)"
 
   "freeze_sweep_$ARG_MODE"
+}
+
+# .what = the disk that the crews of <ended.jsonl> which went give back at least, in bytes
+freeze_sweep_freed() { jq -r 'select(.how == "gone" and .target != "warm") | [.path, (if .target == "deep" then "yes" else "no" end)] | @tsv' "$1" | grove_crews_iron_of; }
+
+# .what = is that the room --until-free asks for? never, where it was not asked
+freeze_sweep_enough() { [[ "$FREEZE_SWEEP_NEED" -gt 0 && "$(freeze_sweep_freed "$1")" -ge "$FREEZE_SWEEP_NEED" ]]; }
+
+# .what = cut a plan where an apply would stop: at the first crew that makes it enough. each one more frees no less,
+#   so it is found by halves
+freeze_sweep_cut() {
+  local ended="$GROVE_BACKUP_RUN_TMP/ended.jsonl" part="$GROVE_BACKUP_RUN_TMP/ended.part" low=1 high mid
+  freeze_sweep_enough "$ended" || return 0
+  high="$(wc -l <"$ended")"
+  FREEZE_SWEEP_SPARED="$high"
+  while [[ "$low" -lt "$high" ]]; do
+    mid=$(( (low + high) / 2 ))
+    head -n "$mid" "$ended" >"$part"
+    if freeze_sweep_enough "$part"; then high="$mid"; continue; fi
+    low=$((mid + 1))
+  done
+  head -n "$high" "$ended" >"$part" && mv -f -- "$part" "$ended"
+  FREEZE_SWEEP_SPARED=$((FREEZE_SWEEP_SPARED - high))
 }
 
 ######################################################################
@@ -79,6 +126,7 @@ freeze_sweep_plan() {
   fi
   freeze_at "asks each crew what would refuse it"
   grove_crews_each freeze_sweep_ask "$tmp/queue.jsonl" "$tmp/ended.jsonl" || freeze_refuse $?
+  freeze_sweep_cut
   freeze_tick_end
   rc="$(freeze_sweep_rc)"
   {
@@ -87,6 +135,7 @@ freeze_sweep_plan() {
     freeze_sweep_left_alone_say
     freeze_sweep_let_go_say "would let go"
     freeze_sweep_iron_say
+    freeze_sweep_room_say
     [[ "$ARG_INTO" == cold || "$ARG_INTO" == deep ]] && echo "   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed"
     freeze_sweep_next_say "$rc" 0
   } | verb_sink
@@ -124,6 +173,7 @@ freeze_sweep_apply() {
     grove_crew_take
     freeze_sweep_one "$n of $total"
     [[ "$GROVE_BACKUP_FROZEN_SHARED" -eq 0 ]] || break
+    freeze_sweep_enough "$tmp/ended.jsonl" && { FREEZE_SWEEP_SPARED=$((total - n)); total="$n"; break; }
   done
   FREEZE_AT_LEAD=""
   freeze_at "lets go of the packages no tree uses any more"
@@ -139,6 +189,7 @@ freeze_sweep_apply() {
     freeze_sweep_let_go_say "let go"
     echo "   ├─ disk: $(grove_backup_bytes_human $(( disk * 1024 ))) used → $(grove_backup_bytes_human $(( $(freeze_disk_used) * 1024 )))"
     echo "   ├─ ram: $(grove_backup_bytes_human "${ram%%$'\t'*}") used → $(grove_backup_bytes_human "$(grove_ram_used | cut -f1)")"
+    freeze_sweep_room_say
     freeze_sweep_next_say "$rc" $((total - n))
   } | verb_sink
   return "$rc"
@@ -202,19 +253,25 @@ freeze_sweep_note() { # <rc> <secs it took>
 }
 
 # .what = the exit of a sweep: 1 where any crew met a fault, else 2 where any was refused
-freeze_sweep_rc() { jq -s 'if any(.[]; .rc == 1) then 1 elif any(.[]; .rc != 0) then 2 else 0 end' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"; }
+# .why a refusal is no short measure where the room asked for is there: the next crew went in its place
+freeze_sweep_rc() {
+  local ended="$GROVE_BACKUP_RUN_TMP/ended.jsonl" rc
+  rc="$(jq -s 'if any(.[]; .rc == 1) then 1 elif any(.[]; .rc != 0) then 2 else 0 end' "$ended")"
+  [[ "$rc" -eq 2 ]] && freeze_sweep_enough "$ended" && rc=0
+  echo "$rc"
+}
 
 ######################################################################
 # the words
 ######################################################################
 
 freeze_sweep_would_say() {
-  jq -rs --arg into "$ARG_INTO" --argjson all "$ARG_ALL" "$FREEZE_WORDS_DEF"'
+  jq -rs --arg into "$ARG_INTO" --argjson all "$ARG_ALL" --argjson need "$FREEZE_SWEEP_NEED" "$FREEZE_WORDS_DEF"'
     def counts: if . == null then "" else "\(.uncommitted) uncommitted, \(.unpushed) unpushed" end;
     [.[] | select(.how == "gone" and .target == $into)] as $go
     | select(($go | length) > 0)
     | (if $all == 1 then $go else $go[0:3] end) as $said
-    | "   ├─ would \(if $into == "deep" then "eject" else "go to \($into)" end): \($go | length | of("crew"; "crews")), smallest first",
+    | "   ├─ would \(if $into == "deep" then "eject" else "go to \($into)" end): \($go | length | of("crew"; "crews")), \(if $need > 0 then "longest idle" else "smallest" end) first",
       ([$said[] | [.name, "\(.tier) → \(.target)", "idle \(.idle | idle_said)", (.counts | counts), "files \(.own | bytes_said)"]] | columns
         + (if ($go | length) > ($said | length) then ["… \(($go | length) - ($said | length)) more, --all prints each"] else [] end) | branches("   │  "))' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
   freeze_sweep_clones_say "would go to warm"
@@ -267,9 +324,17 @@ freeze_sweep_let_go_say() { # <what came of them>
 freeze_sweep_iron_say() {
   local disk ram
   [[ "$(jq -s '[.[] | select(.how == "gone")] | length' "$GROVE_BACKUP_RUN_TMP/ended.jsonl")" -gt 0 ]] || return 0
-  disk="$(jq -r 'select(.how == "gone" and .target != "warm") | [.path, (if .target == "deep" then "yes" else "no" end)] | @tsv' "$GROVE_BACKUP_RUN_TMP/ended.jsonl" | grove_crews_iron_of)"
+  disk="$(freeze_sweep_freed "$GROVE_BACKUP_RUN_TMP/ended.jsonl")"
   ram="$(jq -s '[.[] | select(.how == "gone") | .ram] | add // 0 | . * 1024' "$GROVE_BACKUP_RUN_TMP/ended.jsonl")"
   echo "   ├─ iron back: at least $(grove_backup_bytes_human "$disk") of disk, $(grove_backup_bytes_human "$ram") of ram"
+}
+
+# .what = where --until-free was asked: is the room there, and who stays for it
+freeze_sweep_room_say() {
+  [[ "$FREEZE_SWEEP_NEED" -gt 0 ]] || return 0
+  freeze_sweep_enough "$GROVE_BACKUP_RUN_TMP/ended.jsonl" \
+    && { echo "   ├─ that is room enough: $(grove_backup_plural "$FREEZE_SWEEP_SPARED" "other idle crew") $([[ "$ARG_MODE" == plan ]] && echo 'would stay' || echo 'stayed') as they are"; return 0; }
+  echo "   ├─ 🌙 short of $ARG_UNTIL_FREE free: these give back $(grove_backup_bytes_human "$(freeze_sweep_freed "$GROVE_BACKUP_RUN_TMP/ended.jsonl")") of the $(grove_backup_bytes_human "$FREEZE_SWEEP_NEED") it asks for"
 }
 
 # .what = the last line: the act that is due next, whatever came of the sweep

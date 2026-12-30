@@ -37,16 +37,16 @@ verb_sink() { LC_ALL=C tr -d '\000-\010\013-\037\177' | LC_ALL=C sed 's/\xc2[\x8
 
 ######################################################################
 # .what = read a verb's arguments, each verb with the ones it takes, and refuse any other
-# usage: verb_args_set "<skill>" "<flags it takes: name mode into idle skip all>" "$@"
+# usage: verb_args_set "<skill>" "<flags it takes: name mode into idle until-free skip all>" "$@"
 #   sets ARG_WORDS (each plain word, such as `set`) · ARG_NAME · ARG_MODE (plan unless named) · ARG_INTO ·
-#   ARG_IDLE · ARG_SKIP (each one) · ARG_ALL
+#   ARG_IDLE · ARG_UNTIL_FREE · ARG_SKIP (each one) · ARG_ALL
 # .why one reader: a flag one verb misreads and a peer refuses is a surprise a human meets on a crew
 ######################################################################
 verb_args_set() {
   local skill="$1" takes=" $2 " flag see
   shift 2
   see="see: rhx $skill --help"
-  ARG_WORDS=() ARG_NAME="" ARG_MODE=plan ARG_INTO="" ARG_IDLE="" ARG_SKIP=() ARG_ALL=0
+  ARG_WORDS=() ARG_NAME="" ARG_MODE=plan ARG_INTO="" ARG_IDLE="" ARG_UNTIL_FREE="" ARG_SKIP=() ARG_ALL=0
   while [[ $# -gt 0 ]]; do
     flag="${1#--}"
     # rhachet injects these three into every skill it runs
@@ -58,7 +58,7 @@ verb_args_set() {
     # a value flag with no value refuses: `shift 2` past the last arg shifts naught, and would loop forever
     [[ $# -ge 2 && "$2" != --* ]] || constraint "$1 needs a value" "$see"
     case "$flag" in
-      name) ARG_NAME="$2" ;; mode) ARG_MODE="$2" ;; into) ARG_INTO="$2" ;; idle) ARG_IDLE="$2" ;; skip) ARG_SKIP+=("$2") ;;
+      name) ARG_NAME="$2" ;; mode) ARG_MODE="$2" ;; into) ARG_INTO="$2" ;; idle) ARG_IDLE="$2" ;; until-free) ARG_UNTIL_FREE="$2" ;; skip) ARG_SKIP+=("$2") ;;
     esac
     shift 2
   done

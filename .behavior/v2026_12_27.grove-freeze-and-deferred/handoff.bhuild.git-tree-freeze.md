@@ -21,6 +21,7 @@ a supervisor can put a crew down and call it back whole, with one family of verb
 | `git.tree.freeze get [--name <tree>]` | each crew's tier, idle time, ram, and disk, and what a freeze would give back |
 | `git.tree.freeze set --name <tree> --into <tier>` | one crew down to a tier |
 | `git.tree.freeze set --idle <time> --into <tier> [--skip <tree>]…` | each idle crew down, less the ones named |
+| `git.tree.freeze set --idle <time> --into deep --until-free <size>` | longest idle first, and it stops once that much disk is free. with the room there it does naught, in a second, so a tick may run the same line for good: this one keeps room on a grove with no one's hand on it |
 | `git.tree.rethaw --name <tree> [--into warm]` | the crew back, each clone in the conversation it left |
 | `git.tree.backup --name <tree>` | one crew put into the camp backup, untouched |
 
@@ -112,7 +113,7 @@ the directors' own freeze verbs were paid for with these. each owes a test here.
 |---|---|
 | a frozen crew woke in a fresh conversation, not its own | the record names each clone's role and session, and the rethaw resumes that session or fails |
 | a freeze had no sure way back | the way back is proven on a live crew before the family is dispatched |
-| a crew at rest was misread as busy, so it could not be frozen | idle is read from the record claude itself keeps of each session, never from the look of a pane |
+| a crew at rest was misread as busy, so it could not be frozen | idle is read from the record claude itself keeps of each session, never from the look of a pane. claude ends that file with no newline: a reader that joins many of them by line sees one, and takes each clone for one with no record. read them apart (`grove_facts_get`) |
 | crews sat frozen, and no one knew who did it | the record says when, and by which command |
 
 and two found as this family was designed:

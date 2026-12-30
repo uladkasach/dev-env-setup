@@ -69,7 +69,8 @@ uuid() { printf '%08d-1c1b-4c5e-9f51-0123456789ab' "$1"; }
 n=0
 up() { n=$((n + 1)); crew_make "gadget.$1" && clone_up "gadget.$1" mechanic "$(uuid "$n")" "${3:-idle}"; crew_sat "gadget.$1" "$2"; } # <tree> <secs> [<status>]
 down() { freeze set --name "gadget.$1" --into "$2" --mode apply || { echo "   💥 MalfunctionError: gadget.$1 did not go to $2" >&2; cat "$fixture/out" >&2; exit 1; }; }
-for t in widget solo widget.feat-x widget.spike widget.dropped gadget; do crew_sat "$t" $((30 * day)); done
+# by one clock: a second that passes between two of them would put them in another order
+( at_once="$(grove_backup_now)"; grove_backup_now() { printf '%s' "$at_once"; }; for t in widget solo widget.feat-x widget.spike widget.dropped gadget; do crew_sat "$t" $((30 * day)); done )
 
 # hours, and half an hour more: how long the play takes moves none of them
 up young $((3 * 3600 + 1800)); up idle $((5 * day)); window_up gadget.idle foreman; up odd $((3 * day)) dreamy; up busy $((5 * 3600 + 1800)) busy

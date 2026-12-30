@@ -37,6 +37,16 @@
    ├─ reviewer: up, in the conversation it left · duct:///gadget.cut/reviewer
    └─ live
 
+## its install needs its build
+🌅 git.tree.rethaw --name gadget.built --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool, frozen <a while> ago
+   ├─ installed: its packages
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.built/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.built/reviewer
+   └─ live
+
 ## its own prepare writes a file
 🌅 git.tree.rethaw --name gadget.prepare --mode apply
    ├─ on: grove-1 (cloud), as <seat>

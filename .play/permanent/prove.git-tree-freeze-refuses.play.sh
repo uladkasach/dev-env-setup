@@ -97,6 +97,15 @@ claim "the tmux server is no crew's" "$(grep -c -F $'\t100\t' "$t/lines")" 0
 claim "a verb of another login, from within it" "$(grep -c "^X"$'\t'"$x" "$t/lines")" 1
 crew_lines_of "$t" 1 >"$t/lines"
 claim "the same process, where it is not the verb: a stray" "$(whose "$x" P | tr ' ' '\n' | grep -c '^201:stray$')" 1
+# pnpm starts claude by a shell of its own: one with a record, then one with none
+proc 106 101 6 claude tmux-spawn-1.scope "$x" "/bin/sh /s/pnpm/claude --resume s"
+proc 107 106 7 claude.exe tmux-spawn-1.scope "$x" "/s/pnpm/claude.exe --resume s"
+printf '%s/.agent/.actors/a/brain/.claude/sessions/107.json\t107\t7\tidle\t1\t1\tcli\ts\ta_x/mechanic:0.0\n' "$x" >>"$t/records"
+proc 403 401 6 claude tmux-spawn-4.scope "$y" "/bin/sh /s/pnpm/claude"
+proc 404 403 7 claude.exe tmux-spawn-4.scope "$y" "/s/pnpm/claude.exe"
+crew_lines_of "$t" 1 >"$t/lines"
+claim "the shell pnpm starts claude by is no clone of its own" "$(whose "$x" U)" ""
+claim "a claude under one, with no record, is told by its own pid" "$(whose "$y" U)" 404
 
 ######################################################################
 echo "   what refuses, from the facts alone"
