@@ -394,7 +394,8 @@ claim "rebase · the held line is named, with the act that restores it" grep -q 
 claim "nested · its config runs no command on a git act" test ! -e "$nestmark"
 claim "nested · its hook lands NOT executable, and never runs" test ! -x "$rlaid/sub/.git/hooks/post-checkout" -a ! -e "$hookmark"
 claim "nested · its own origin is kept" test "$(gx -C "$rlaid/sub" config --get remote.origin.url)" == https://example.com/acme/sub.git
-claim "nested · it is named, with the act that arms a hook" bash -c "grep -q '1 nested git dir laid inert: 1 config key cut' '$fixture/out.defuse' && grep -q '1 hook of a nested git dir laid NOT executable: read it, then arm it' '$fixture/out.defuse'"
+claim "nested · each is named, with the act that arms a hook" test "$(grep -c -e '1 key of a nested git config left as a comment there' -e '─ sub/.git/config: core.fsmonitor$' -e '1 hook of a nested git dir laid NOT executable: read it, then arm it$' -e '─ chmod +x sub/.git/hooks/post-checkout$' "$fixture/out.defuse")" -eq 4
+claim "nested · a key laid inert is there to read, as a comment" grep -q "^# .fsmonitor = touch " "$rlaid/sub/.git/config"
 # a home unit opens through the same defuse: a plugin's clone under ~/.claude
 hsrc="$fixture/home.plant"; mkdir -p "$hsrc/plugins/x/.git/refs" "$hsrc/plugins/x/.git/objects"
 printf 'ref: refs/heads/main\n' >"$hsrc/plugins/x/.git/HEAD"

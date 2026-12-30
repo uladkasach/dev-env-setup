@@ -10,23 +10,22 @@ term.synonyms.forbidden:
 - mode
 
 ## .what
-one of the two ways a subject's bytes ride to the bucket. each lane lives under the subject's own key, so a subject owns both:
+which of a grove's two addresses in the bucket a key sits at:
 
-| lane | carries | key, under the subject | a pass puts |
-|---|---|---|---|
-| **full** | the subject's work (for a tree: edits, staged copies, unpushed commits) | `…/repo=<r>/tree=<t>/date=<day>.tar.gz` | one whole tarball, only when the work changed |
-| **chain** | the subject's conversation dir (`.agent/.actors`; for a home, `~/.claude`) | `…/repo=<r>/tree=<t>/actors/chain=<ts>/seg=NNNN.tar.gz` | one segment: only what changed since the last; `seg=0000` is the base |
+| lane | address | who writes it |
+|---|---|---|
+| **the bound** | `grove=<g>/bound=inside/…` | each pass, and each verb |
+| **the old lane** | `grove=<g>/user=…` | no one any more. read until infra has emptied it |
 
-the rules that follow:
-- a chain is per subject, never shared across subjects
-- a pass counts a subject once, whichever lanes it put
-- a restore lays the full lane, then the chain lane: the base, then each segment in order
-- `~/.claude` rides the chain lane alone; `~/.rhachet` rides the full lane alone
-- a chain starts over with a fresh base when its segments outweigh its base, reach the cap, or the pack rules move
+- a snapshot found in both is one snapshot, and the bound's is the one read
+- a pass copies each snapshot of the old lane into the bound; a restore names one it had to read from the old lane
+- a frozen crew sits in the bound alone
+
+never the two files of a tree: those are its contribution and its conversation.
 
 ## .refs
-- src/grove.provision/5.devtools/5.27.backup/grove.backup.operations.sh   # grove_backup_key (full), grove_backup_chain_key (chain)
-- `term=grove.backup.subject` — what owns the lanes
+- src/grove.provision/5.devtools/5.27.backup/grove.backup.operations.sh   # grove_backup_key_parse says a key's lane
+- `grove.backup.contribution` · `grove.backup.conversation`
 
 ## .reason
 - `term=grove.backup.lane._.choice.reason.md`

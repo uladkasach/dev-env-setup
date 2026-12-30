@@ -46,9 +46,12 @@
 #   - two streams, split by WHAT refused: a refusal of the CALL (its args, its
 #     reach, its lock) goes to stderr and no unit runs; each UNIT's verdict, a
 #     refusal included, is a line of the run's tree on stdout, beside its peers
-#   - exit 0 = each unit landed, grafted, was kept, or awaits a thaw ·
-#     1 = a unit failed at run time (named) · 2 = constraint (bad args, no
-#     reach, no such unit, a present target)
+#   - a frozen crew is never laid in its place: `--all` passes it by and counts it,
+#     and `git.tree.rethaw` calls it back
+#   - exit 0 = each unit landed, grafted, was kept, or was passed by; one named
+#     alone may await a thaw · 1 = a unit failed at run time (named) ·
+#     2 = constraint (bad args, no reach, no such unit, a present target), or a
+#     run of `--all` that left a unit behind: refused, or it awaits a thaw
 ######################################################################
 set -uo pipefail
 
@@ -73,6 +76,8 @@ help() {
   echo "  --day <YYYY-MM-DD> lay ONE subject as it was on that day: its newest snapshot at or before it (not with --all)"
   echo ""
   echo "it never overwrites: a present clone grafts, a home dir keeps each present file."
+  echo "a frozen crew is passed by: rhx git.tree.rethaw calls it back. to read a copy of one, name its"
+  echo "freeze as the day: --day <YYYY-MM-DDTHHMMSSZ> --into <dir>"
   echo "see what a grove left first:  rhx git.tree.backup.get --from <grove> --list"
   echo "on a grove, run it as the seat that owns the work, from this repo's checkout:"
   echo "  cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from <grove> --all"
@@ -183,8 +188,17 @@ restore_lists_set() {
 
 # .what = the object this run reads for one subject, or empty
 restore_key_of() {
+  grove_backup_freeze_is_valid "$DAY" && { restore_frozen_key_of "$1"; return; }
   [[ -n "$DAY" ]] && { grove_backup_snapshot_key_by "$1" "$DAY" <"$LAY_WORK/keys"; return; }
   grove_backup_units_latest_field "$LAY_WORK/newest" "$1" key
+}
+
+# .what = the same, of the freeze --day names: a crew's two files sit side by side there; empty where it has none
+restore_frozen_key_of() {
+  local file=contribution key
+  [[ "$1" == */actors ]] && file=conversation
+  key="$(grove_backup_frozen_key "$LAY_FROM" "${1%/actors}" "$DAY" "$file.tar.gz")"
+  awk -F'\t' -v k="$key" '$1 == k { print k; exit }' "$LAY_WORK/keys"
 }
 
 # .what = does the bucket have a chain of <subject> begun by the day asked for, and past <day>, the day of
@@ -325,10 +339,54 @@ restore_unit_dispatch_alone() {
     2) grove_backup_lay_say "💥 MalfunctionError: $GROVE_BACKUP_CREW_LOCK_WHY"; return 1 ;;
   esac
   lock="$GROVE_BACKUP_CREW_LOCK_FD"
+  grove_backup_lay_admits "$1" "$LAY_WORK/frozen" "$DAY"
+  rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    grove_backup_crew_lock_del "$lock"
+    restore_refuse_frozen "$1" "$rc"
+    return
+  fi
   restore_unit_dispatch "$@"
   rc=$?
   grove_backup_crew_lock_del "$lock"
   return "$rc"
+}
+
+######################################################################
+# a frozen crew, and the daily copies it left: `rhx git.tree.rethaw` calls it back whole, with its sessions,
+#   and a daily copy laid in its place would stand in its way
+######################################################################
+
+# .what = the list a frozen crew is looked for in: the one of --from, and what this grove called back of it
+# .why this grove's own too: it may write its own address alone, so a call back of the old one's crew is noted there
+restore_frozen_list_set() {
+  local own
+  own="$(grove_backup_lay_this_grove)"
+  cp -- "$LAY_WORK/keys" "$LAY_WORK/frozen"
+  # a box with no name of its own has called none back
+  [[ "$own" =~ $GROVE_BACKUP_SLUG_PATTERN && "$own" != "$LAY_FROM" ]] && grep -qF '/freeze=' "$LAY_WORK/keys" || return 0
+  grove_backup_s3_list "grove=$own/$GROVE_BACKUP_BOUND_INSIDE/" "$LAY_WORK/own" && grep -F '/freeze=' "$LAY_WORK/own" >>"$LAY_WORK/frozen"
+  return 0
+}
+
+restore_rethaw_line() { printf 'rhx git.tree.rethaw --name %s --mode apply' "$(grove_backup_unit_field "$1" tree)"; }
+restore_newer_line() { # <unit> <day>
+  printf 'rhx git.tree.backup.restore --from %s --of %s/%s --tree %s --day %s' "$LAY_FROM" "$(grove_backup_unit_field "$1" org)" "$(grove_backup_unit_field "$1" repo)" "$(grove_backup_unit_field "$1" tree)" "$2"
+}
+
+# .what = refuse one frozen crew: with its call back, and with the newer tree's line where one wore its name
+restore_refuse_frozen() { # <unit> <rc of the ask>
+  local unit="${1%/actors}"
+  if [[ "$2" -eq 2 ]]; then
+    grove_backup_lay_say "✋ ConstraintError: a frozen crew and a newer tree have this name, so neither is laid"
+    grove_backup_lay_say "   ├─ the newer tree: $(restore_newer_line "$unit" "$GROVE_BACKUP_LAY_NEWER_DAY")"
+    grove_backup_lay_say "   └─ the crew:       $(restore_rethaw_line "$unit")"
+    return "$UNIT_REFUSED"
+  fi
+  grove_backup_lay_say "✋ ConstraintError: this crew is frozen, and a daily copy is not all of it"
+  grove_backup_lay_say "   ├─ to call it back whole: $(restore_rethaw_line "$unit")"
+  grove_backup_lay_say "   └─ to read a copy of it:  the same command, with --into <dir>"
+  return "$UNIT_REFUSED"
 }
 
 ######################################################################
@@ -378,7 +436,9 @@ restore_main() {
   # a day names ONE subject's snapshot, in place of its newest: over --all it reads no subject
   if [[ -n "$DAY" ]]; then
     [[ "$LAY_ALL" -eq 1 ]] && constraint "--day names one subject's snapshot; it does not combine with --all" "name one subject in place of --all"
-    [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && date -u -d "$DAY" +%F >/dev/null 2>&1 \
+    grove_backup_freeze_is_valid "$DAY" && [[ -z "$LAY_INTO" || -z "$TREE" ]] \
+      && constraint "a frozen copy is laid aside alone: it takes --of, --tree, and --into" "to call the crew back in its place: rhx git.tree.rethaw --name ${TREE:-<tree>} --mode apply"
+    grove_backup_freeze_is_valid "$DAY" || { [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && date -u -d "$DAY" +%F >/dev/null 2>&1; } \
       || constraint "--day takes a day as YYYY-MM-DD" "e.g.: --day 2026-12-10; see the days a subject has: rhx git.tree.backup.get --from $LAY_FROM --list"
   fi
   if [[ -n "$LAY_INTO" ]]; then LAY_INTO="$(realpath -m "$LAY_INTO")"; fi
@@ -455,7 +515,9 @@ restore_main() {
            "see what $LAY_FROM holds: rhx git.tree.backup.get --from $LAY_FROM --list"
     # a tree whose contribution never landed is named by its tree, and its conversation is what there is
     awk -F'\t' -v u="$unit/actors" '$1 == u { f = 1; exit } END { exit !f }' "$LAY_WORK/latest" && unit="$unit/actors"
-    restore_unit_assert_held "$unit"
+    grove_backup_freeze_is_valid "$DAY" && [[ -z "$(restore_key_of "$unit")" ]] \
+      && constraint "no freeze of this crew has that time: $DAY" "see each frozen crew and its freeze: rhx git.tree.freeze get"
+    grove_backup_freeze_is_valid "$DAY" || restore_unit_assert_held "$unit"
     targets=("$unit")
   fi
 
@@ -464,9 +526,19 @@ restore_main() {
   echo ""
   echo "🗄️ git.tree.backup.restore $ask"
   VERB_HEADER_OPEN=1
-  local day outcome
+  local day outcome frozen=0
+  local -a beside=()
   local -A tally=([landed]=0 [kept]=0 [waits]=0 [refused]=0 [failed]=0)
+  restore_frozen_list_set
   for unit in "${targets[@]}"; do
+    # of a whole grove, a frozen crew is passed by and counted: hundreds of them would bury the rest
+    if [[ "$LAY_ALL" -eq 1 ]]; then
+      grove_backup_lay_admits "$unit" "$LAY_WORK/frozen"
+      case $? in
+        1) frozen=$((frozen + 1)); continue ;;
+        2) beside+=("${unit%/actors}"$'\t'"$GROVE_BACKUP_LAY_NEWER_DAY"); tally[refused]=$(( tally[refused] + 1 )); continue ;;
+      esac
+    fi
     key="$(restore_key_of "$unit")"
     [[ -n "$key" ]] || restore_has_chain "$unit" || constraint "no snapshot of this subject on or before $DAY" \
       "see the days it has: rhx git.tree.backup.get --from $LAY_FROM --list; a day past its window may return by: rhx git.tree.backup.recover"
@@ -474,7 +546,7 @@ restore_main() {
     day="$(grove_backup_key_day "$key")"
     UNIT_DIR=""
     # printed from a key any box may have written, so a byte outside a key's charset prints as `?`
-    [[ -n "$key" ]] && echo "   ├─ $(grove_backup_unit_without_seat "$unit" | tr -c '[:alnum:]._@+=/-' '?') · ${day//[^0-9-]/?} · ${class//[^A-Z_]/?}"
+    [[ -n "$key" ]] && echo "   ├─ $(grove_backup_unit_without_seat "$unit" | tr -c '[:alnum:]._@+=/-' '?') · ${day//[^0-9TZ-]/?} · ${class//[^A-Z_]/?}"
     [[ -z "$key" ]] && echo "   ├─ $(grove_backup_unit_without_seat "$unit" | tr -c '[:alnum:]._@+=/-' '?')"
     # a snapshot read from the old lane says so, and who else can read it [i010]
     [[ -n "$key" ]] && ! grove_backup_key_is_in_bound "$key" \
@@ -487,7 +559,14 @@ restore_main() {
     tally[$outcome]=$(( tally[$outcome] + 1 ))
   done
 
-  local tally_line="$(grove_backup_plural "${#targets[@]}" subject) · ${tally[landed]} restored · ${tally[kept]} already here · ${tally[waits]} await a thaw · ${tally[refused]} refused · ${tally[failed]} failed"
+  [[ "$frozen" -gt 0 ]] && echo "   ├─ $(grove_backup_plural "$frozen" "frozen crew") passed by · rhx git.tree.freeze get"
+  for unit in "${beside[@]}"; do
+    IFS=$'\t' read -r unit day <<<"$unit"
+    echo "   ├─ ✋ a frozen crew and a newer tree have one name, so neither is laid: $(grove_backup_unit_field "$unit" tree)"
+    echo "   │  ├─ the newer tree: $(restore_newer_line "$unit" "$day")"
+    echo "   │  └─ the crew:       $(restore_rethaw_line "$unit")"
+  done
+  local tally_line="$(grove_backup_plural "$(( ${#targets[@]} - frozen ))" subject) · ${tally[landed]} restored · ${tally[kept]} already here · ${tally[waits]} await a thaw · ${tally[refused]} refused · ${tally[failed]} failed"
   if [[ "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]]; then
     # a peer reads the bound alone: it cannot count what it cannot list, so it names the edge [i013]
     echo "   ├─ $tally_line"
@@ -496,6 +575,8 @@ restore_main() {
   [[ "$GROVE_BACKUP_OLD_LANE_UNREAD" -ne 1 ]] && echo "   └─ $tally_line"
   [[ "${tally[failed]}" -gt 0 ]] && return 1
   [[ "${tally[refused]}" -gt 0 ]] && return 2
+  # a run of a whole grove that left a tree behind is not done, and is run again once the thaw ends
+  [[ "$LAY_ALL" -eq 1 && "${tally[waits]}" -gt 0 ]] && return 2
   return 0
 }
 

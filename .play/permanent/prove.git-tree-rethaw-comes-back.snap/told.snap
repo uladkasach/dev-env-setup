@@ -1,0 +1,4 @@
+hello
+you were frozen <when>, and called back <when>. your files, commits, and .temp are as you left them.
+- your process ended, so any watch, loop, timer, or open ask you had is gone. origin may have moved
+- not kept: .env · .log, 1 file, 11 B

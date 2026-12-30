@@ -55,6 +55,146 @@ one per choice. a case with a file of its own disputes a reviewer. withdrawn = t
 | F49 | `--day` lays, of each half, the newest at or before that day | clean | open | 85% |
 | F50 | a receipt stands though its own file has expired, where a newer one of its subject is there | clean | open | 85% |
 | F51 | the backfill waits for the pass's lock only for a chain of yesterday or later | clean | open | 85% |
+| F52 | where two orgs have a tree of one name, `--name <org>/<tree>` tells them apart | clean | open | 90% |
+| F53 | a dir git dropped is refused by a freeze at every tier | clean | open | 90% |
+| F54 | room for a freeze is three times the crew's size | clean | open | 80% |
+| F55 | the lock files of a review round are not counted as a trace of a crew | clean | open | 85% |
+| F56 | the plan by name has lines no spec drew | clean | open | 85% |
+| F57 | a file a tool left in a worktree's git dir rides whole; only a link, a token, or a config of its own refuses | clean | open | 85% |
+| F58 | a template of a secret, such as `.env.example`, is work: it is never let go | clean | open | 90% |
+| F59 | a crew that was never put down and has no packages counts as warm | clean | open | 85% |
+| F60 | a cold crew's two files go up as its daily copy; where another tree sits at its path, the pass fails it by name | clean | open | 85% |
+| F61 | `--day` picks a newer tree over a frozen one of its name, and `--all` ends at 2 where a copy waits on a thaw | clean | open | 85% |
+| F62 | the verbs type into a window themselves; `duct.send` gets no `--keys` | clean | open | 90% |
+| F63 | a crew's conversation files get the time it slept added, where claude would else delete them by age | clean | open | 80% |
+| F64 | a clone is told it was frozen only by the run that booted it | clean | open | 80% |
+| F65 | no install runs under a clone that is up | clean | open | 85% |
+| F66 | ram is counted by what each process has in it, not by the seat's scope | clean | open | 85% |
+| F67 | too little room to come back: the ✋ points at the list of crews, and picks none | clean | open | 85% |
+| F68 | a crew that was put down keeps the last sign of work it had by then, so a sweep that was cut takes it on again | clean | open | 90% |
+| F69 | files with no git where a frozen crew had its dir: it is still at its tier, and each verb stops until they are moved aside | clean | open | 90% |
+| F70 | a turn that ran for 2 days or more is asked about by name; a shorter one is left alone as work | clean | open | 85% |
+| F71 | where tmux does not answer, `freeze get` says so and ends, and lists no crew | clean | open | 88% |
+
+## F71 — a grove whose tmux does not answer
+
+- the fork: list every crew, each as unread, as the criterion words it (usecase.1); or say that tmux did not answer, and end
+- taken: say it, and end at 1. a seat has one tmux server, so where it is silent every crew is unread at once, and a list of them all with one word tells no more than the line does. a sweep ends the same way, with no crew touched
+- why not higher: the tiers of the crews that are down could still be read, and are not shown
+
+## F70 — a clone mid-turn, in a sweep
+
+- the fork: leave each one alone, however long; or name one that has run for days
+- taken: name it, as a ✋. a turn of two days is one that hangs, and a sweep that passed it by each time would never say so
+- why not higher: a true turn of days is refused by each sweep until it ends, or is left out by `--skip`
+
+## F69 — a dir that came back
+
+- the fork: read such a dir as a tree with no git, as any other; or as in the way of the crew that had it
+- taken: in the way. a tool that writes one log there would else hide the crew from `freeze get`, and a rethaw would say it was never frozen
+- why not higher: no verb moves the files, so a human does
+
+## F68 — how idle a crew is, once it was put down
+
+- the fork: count the freeze itself as its last sign of work; or keep the one it had
+- taken: keep it, on its record. each step of a freeze leaves a trace, so a sweep cut midway would else pass its own crews by, for two days
+- why not higher: a crew a human opened by hand, and closed again with no word typed, reads as idle since before
+
+## F67 — which crew to put down for room
+
+- the fork: name one crew to put down; or point at `git.tree.freeze get`, which lists them by size and by how long each sat
+- taken: point. the ✋ knows how much it is short, and not whose work can wait
+- why not higher: the criteria say "a crew to eject named"
+
+## F66 — how much ram a freeze frees
+
+- the fork: the scope's count, which has the file cache in it; or the sum of what each process has to itself
+- taken: the sum of what is its own alone (`RssAnon`). the file cache is freed with no freeze at all, and the program's own pages stay with the next clone, so to count either would oversell one
+- why not higher: what a process pushed out to swap is not in it, so it says too little there
+
+## F65 — packages, where one clone is up and another crashed
+
+- the fork: install first, as for any crew whose install was cut; or boot the crashed one as things are
+- taken: boot. an install swaps files out from under the clone that runs
+- why not higher: the one that boots may meet a package that is not there
+
+## F64 — who is told
+
+- the fork: read each conversation for whether it was told, on every rethaw; or tell the ones this run booted
+- taken: the ones this run booted. a rerun after a kill between a boot and its word finds the clone up, and leaves it be
+- why not higher: that one clone does not know it slept, until it finds its watch gone
+
+## F63 — claude deletes old conversations
+
+- the fork: refuse a crew that slept past `cleanupPeriodDays`; or move the time of its files on by as long as it slept
+- taken: move them. a crew at deep for two months would else lose its conversations at its first boot, which is the one part no one can make again
+- why not higher: a human who sorts by date sees them as newer than they are
+
+## F62 — keys into a window
+
+- the fork: a `--keys` word on `duct.send`, and the verbs go through it; or the verbs ask tmux themselves
+- taken: themselves. they need its answer too, what the window says and who is in it, and `duct.send` gives none
+- why not higher: when the duct family moves, these lines move with it by hand
+
+## F61 — a restore beside a frozen crew
+
+- the fork: a flag of its own to pick the newer tree of a name; or the day it is of, which the refusal prints
+- taken: the day. `--day` is there already, and the line the ✋ prints is the whole command
+- why not higher: a human who asks for a day for another reason lays the newer tree, and may not see that an older one is frozen
+
+## F60 — a crew at cold, met by a pass
+
+- the fork: unpack it and pack it as a tree; pass it by until it is deep; or send its two files as they are
+- taken: as they are. the file is the same shape as a daily one, and the crew would else have no copy off the grove while it is cold
+- why not higher: where a newer tree wears its name, only one of the two may have the day's address. the live one gets it, and the pass says the other has none, each time, until a human moves one
+
+## F59 — cool, or never installed
+
+- the fork: a tree with no `node_modules` and no record reads cool, or warm
+- taken: warm. a freeze into cool then has naught to do and says so, and its rethaw does not install packages it never had
+- why not higher: one whose packages were deleted by hand reads the same
+
+## F58 — templates
+
+- the fork: `.env.example` is cut by its name, as `.env` is. let it go too, or ask for it to be moved
+- taken: ask. a hand wrote it, and no login gives it back
+- why not higher: a repo with an uncommitted template is refused over a file its author may not miss
+
+## F57 — what a tool leaves beside git's own files
+
+- the fork: refuse any entry of the git dir no list names; or let each plain file ride
+- taken: ride. on the hetzner grove a third of the trees have such files, and a freeze that refused each of those would free naught
+- why not higher: a file that names an absolute path comes back with the old one in it. the path is the same after a rethaw, but not after a restore on another seat
+
+## F56 — the plan by name
+
+- the fork: print the least, `would go: live → deep`; or say what rides, what is let go, and what no plan can foresee
+- taken: say them. each is a line the apply prints later, and a human reads the plan to decide
+- why not higher: the vision drew the plan of a sweep alone
+
+## F55 — the review-round locks in /tmp
+
+- the fork: delete each that may be this crew's; or leave them
+- taken: leave. the name is cut short and hashed, so none says whose it is, and the box sweeps `/tmp` itself
+- why not higher: the promise is no spurious leftovers, and these are a few empty files
+
+## F54 — room
+
+- the fork: three times the tree's size, or a sum of what each step needs
+- taken: three times. the pack has three copies at its worst, and later one pack beside a whole laid copy
+- why not higher: it asks for more than a crew with a large `.log` needs, so on a full disk it may refuse one that would have fit
+
+## F53 — a dir git dropped
+
+- the fork: freeze it by its files alone; or refuse it at each tier
+- taken: refuse. there is no git dir to put a record in, and each pass backs up its files as they are
+- why not higher: its disk stays taken until a hand deletes it
+
+## F52 — one name in two orgs
+
+- the fork: take the first; ask for a path; or take `<org>/<tree>`
+- taken: `<org>/<tree>`, asked for only where a name is not enough
+- why not higher: no crew has needed it yet
 
 ## F51 — the backfill beside a pass
 
@@ -144,7 +284,7 @@ one per choice. a case with a file of its own disputes a reviewer. withdrawn = t
 ## F26 — how idle a tree is, once no clone runs in it
 
 - the fork: count every such tree as idle; or ask for its last sign of work
-- taken: ask. the newest of its tmux session, its last conversation, git's log of its HEAD, and its record. none of the four → unread, so a sweep leaves it alone
+- taken: ask. the newest of its tmux session, its last conversation, git's log of its HEAD, and its record (F68). none of the four → unread, so a sweep leaves it alone. where a clone runs, it alone says: a laptop that opens its tabs again looks at every window at once
 - why not higher: a human who only edits files there, in no tmux session, reads as idle. their edits ride along and come back
 
 ## F25 — a daemon that serves every crew

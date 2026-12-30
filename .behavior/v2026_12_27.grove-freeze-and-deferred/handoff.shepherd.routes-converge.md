@@ -1,6 +1,6 @@
 # draft dispatch: the shepherd's home, as the sponsor named it
 
-status: a draft, for review. not sent. it goes last, once the five new ones have their numbers.
+status: sent.
 
 title: `shepherd: a route converges by itself — on the smallest design that keeps its promise, with no work lost on the way`
 

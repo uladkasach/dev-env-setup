@@ -2,22 +2,24 @@
 
 ## .etymology
 
-a lane is one of two parallel paths on the same road. both lanes of a subject go to the same place (its key), side by side, and carry different loads. the code and the restore output already said "the chain lane" before the word was itemized.
+a lane is one of two parallel paths on the same road. both of a grove's addresses go to the same place, its
+backup, side by side.
 
 chosen over:
 - `track` — reads as a music or audio track, or as "keep track of"
 - `stream` — collides with a byte stream and with the daily `src/stream/` notes
 - `channel` — collides with the dispatcher's radio channels
-- `mode` — names an option of the pass (`--mode plan`), not a path the bytes take
+- `mode` — names an option of the pass (`--mode plan`), not where a key sits
 
 ## .disputes
 
-### dispute: is the chain its own subject — raised 2026-12-06 — status: RESOLVED (it is a lane of its subject)
-- raised.by  = the wisher
-- claim      = the chain rides apart, so it reads as a second subject beside the tree
-- counter    = its key sits under the tree's key (`repo=<r>/tree=<t>/actors/chain=…`), a pass counts both once, and a restore of the tree lays both
-- resolution = per tree, still: one subject, two lanes. see `term=grove.backup.subject`, the matched dispute
+### dispute: the two ways a subject's bytes ride — raised 2026-12-06 — status: RESOLVED (retired 2026-12-29)
+- raised.by  = the wisher, in the grove backup bounds route
+- claim      = the full tarball of a tree's work, and the chain of its conversation, are its two lanes
+- counter    = the chains are gone. a tree is two whole files, each put the same way, so no second way is left to name
+- resolution = that sense leaves. the two files are `grove.backup.contribution` and `grove.backup.conversation`. `lane` keeps the one sense the code and its output use: the bound, or the old address
 
 ## .evidence
 
-enumerated: tree work (full), tree conversation (chain), `~/.rhachet` (full alone), `~/.claude` (chain alone), orphan and setaside (full alone). two lanes cover every case; no subject rides a third.
+enumerated: `grove=<g>/bound=inside/…` and `grove=<g>/user=…`. every key a pass or a verb ever wrote sits at
+one of the two; any other key under a grove is not a backup, and is skipped by each read.

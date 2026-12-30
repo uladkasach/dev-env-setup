@@ -66,7 +66,7 @@ grove_backup_run_fail() {
 #   wait too. that verb puts what it freezes itself, and the next pass is three hours off, so this one is
 #   named and left
 grove_backup_unit_step_alone() { # <kind> <path> <unit> <tmp> <index>
-  local unit="$3" rc lock
+  local kind="$1" path="$2" unit="$3" rc lock now
   grove_backup_crew_lock_set "$unit" "the backup pass" 0
   case $? in
     1) echo "   🌙 $unit · $GROVE_BACKUP_CREW_LOCK_WHO: left for the next pass"
@@ -77,8 +77,14 @@ grove_backup_unit_step_alone() { # <kind> <path> <unit> <tmp> <index>
        return 2 ;;
   esac
   lock="$GROVE_BACKUP_CREW_LOCK_FD"
+  # a freeze or a rethaw may have moved the crew since the walk
+  if [[ "$kind" == packed || ( "$kind" == worktree && ! -d "$path" ) ]]; then
+    now="$(grove_backup_frozen_now "$kind" "$path" "$unit" "$4")"
+    [[ "$now" == deep* ]] && { grove_backup_crew_lock_del "$lock"; return 1; }
+    [[ -n "$now" ]] && kind="${now%%$'\t'*}" path="${now#*$'\t'}"
+  fi
   # the one-subject step (grove.backup.tree.sh): the same code `git.tree.backup` runs
-  grove_backup_unit_step "$@"
+  grove_backup_unit_step "$kind" "$path" "$unit" "$4" "$5"
   rc=$?
   grove_backup_crew_lock_del "$lock"
   return "$rc"
@@ -224,7 +230,7 @@ grove_backup_run() {
   fi
   if [[ "$failed_count" -gt 0 || "$gap_count" -gt 0 ]]; then
     GROVE_BACKUP_CAUSE="$failed_count of $(grove_backup_plural "$total" subject) did not land"
-    [[ "$gap_count" -gt 0 ]] && GROVE_BACKUP_CAUSE="$(grove_backup_plural "$gap_count" "tree's commits ride" "trees' commits ride") in no subject"
+    [[ "$gap_count" -gt 0 ]] && GROVE_BACKUP_CAUSE="$(grove_backup_plural "$gap_count" "tree's work rides" "trees' work rides") in no subject"
     [[ "$gap_count" -gt 0 && "$failed_count" -gt 0 ]] && GROVE_BACKUP_CAUSE="$failed_count of $(grove_backup_plural "$total" subject) did not land, and $GROVE_BACKUP_CAUSE"
     [[ -n "$move_cause" ]] && GROVE_BACKUP_CAUSE="$GROVE_BACKUP_CAUSE; $move_cause"
     GROVE_BACKUP_FIX="each is named in failures (rhx git.tree.backup.get); the run's full text, as ground: sudo journalctl -u grove-backup -n 50"

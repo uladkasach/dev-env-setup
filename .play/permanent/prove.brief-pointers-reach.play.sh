@@ -497,6 +497,14 @@ for f in "${FILES[@]}"; do
       if [[ -n "$roledir" ]]; then
         [[ -f "$roledir/$raw" ]] && continue
         REPORTED[$key]=1
+        # a mod's boot.yml names a brief of its own, or one of the role it mods (`of: <repo>/<role>@<version>`).
+        #   read in the package: the linked role leaves out each brief the mod turned off
+        if [[ "$f" == .agent/repo=.mods/role=*/boot.yml ]]; then
+          modded="$(awk '$1 == "of:" { sub(/@.*/, "", $2); split($2, at, "/"); printf "node_modules/rhachet-roles-%s/dist/domain.roles/%s", at[1], at[2]; exit }' "$f")"
+          [[ -n "$modded" && -f "$modded/$raw" ]] && continue
+          # a checkout with no install cannot say
+          [[ -n "$modded" && ! -d "$modded" ]] && { echo "   │  🌙 $f:$lineno — '$raw' may be of $modded, which is not installed here" >&2; vague=$(( vague + 1 )); continue; }
+        fi
         echo "   │  ✋ $f:$lineno" >&2
         echo "   │     └─ $roledir/$raw" >&2
         dead=$(( dead + 1 ))

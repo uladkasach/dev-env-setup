@@ -1,0 +1,3 @@
+🧊 git.tree.freeze set --idle 2d --into deep --mode apply
+   └─ 💥 MalfunctionError: the bucket could not be listed
+      └─ the endpoint reset the connection

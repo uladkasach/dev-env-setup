@@ -62,7 +62,7 @@ tier_case "a crew just fetched from deep"                                cold no
 tier_case "a deep cut once its record landed"                            cold none                "$none" "$(one f1)" "$none" "$(deep f1)"
 tier_case "frozen again: its older freeze was called back"               cold none                "$none" "$(one f2)" "$none" "$(deep f1 true)"
 
-echo "   another crew of that name is beside it"
+echo "   [freeze.i004] another crew of that name is beside it"
 tier_case "a new tree at the path of a cold crew"                        warm cold                "$(dir)" "$(one f1)" "$none" "$none"
 tier_case "a new tree at work, there too"                                live cold                "$(dir "" "" true)" "$(one f1)" "$none" "$none"
 tier_case "a new tree, and a gone/ that is not its own"                  warm cold                "$(dir)" "$none" "$(one f1)" "$none"
@@ -75,6 +75,92 @@ tier_case "a new tree, a cold crew, and a deep one: the grove's is named first" 
 # the rule goes over a grove's crews in one read, in the order they came
 bulk="$({ jq -nc --argjson d "$(dir)" '{ dir: $d, packed: null, gone: null, bucket: null }'; jq -nc '{ dir: null, packed: { freeze: "f1" }, gone: null, bucket: null }'; } | grove_backup_frozen_tier_of_facts | cut -f1 | paste -sd' ')"
 claim "many crews, one read, in order" "$bulk" "warm cold"
+
+######################################################################
+# the ladder itself, on a fixture grove
+######################################################################
+BUNDLE="$HERE/src/grove.provision/5.devtools/5.27.backup"
+export GROVE_ENV_SERVER=cloud@aws.ec2
+fixture="$(mktemp -d)"
+ME="$(id -un)"
+trap 'crews_down; rm -rf "$fixture"' EXIT
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.grove.operations.sh"
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.crew.operations.sh"
+# shellcheck source=/dev/null
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.freeze.sh"
+# shellcheck source=/dev/null
+source "$BUNDLE/grove.backup.frozen.acts.sh"
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+crew_seams_set
+set +o pipefail
+snapdir="$HERE/.play/permanent/prove.git-tree-freeze-ladder.snap"
+snap() { play_snap_verify dir="$snapdir" name="$1" actual="$(crew_masked <"$fixture/out")" || failed=1; }
+freeze() { ( freeze_main "$@" ) >"$fixture/out" 2>&1; }
+has() { [[ -e "$1" || -L "$1" ]] && echo yes || echo no; }
+
+echo "   the steps from one tier to another"
+steps_case() { claim "$1 → $2$([[ "$3" == false ]] && echo ', a process left')" "$(freeze_steps_of "$1" "$2" "$3" | paste -sd' ')" "$4"; }
+steps_case live deep false "warm cool cold deep"
+steps_case live warm false "warm"
+steps_case warm warm true  ""
+steps_case warm warm false "warm"
+steps_case cool deep true  "warm cool cold deep"
+steps_case cool cool true  ""
+steps_case cold deep true  "deep"
+steps_case cold cold true  ""
+steps_case deep deep true  ""
+steps_case deep cool true  ""
+
+echo "   down, a tier at a time"
+session_a=0b7ef5f1-1c1b-4c5e-9f51-0123456789ab session_b=1c8ef5f1-1c1b-4c5e-9f51-0123456789ab
+q=gadget.feat-q
+qdir="$(tree_of "$q")"
+frozen="$seat/.local/share/grove-freeze/acme/gadget/$q"
+crew_make "$q"
+clone_up "$q" mechanic "$session_a"
+clone_up "$q" reviewer "$session_b" waiting
+window_up "$q" foreman
+before="$(crew_digest "$q")"
+
+freeze set --name "$q" --into deep; claim "no --mode: a plan" "$?" 0; snap plan.live-to-deep
+claim "a plan changes naught" "$([[ "$(crew_digest "$q")" == "$before" ]] && echo same) · $(crew_up_count "$q")" "same · 2 3"
+
+freeze set --name "$q" --into warm --mode apply; claim "live → warm" "$?" 0; snap apply.warm
+claim "its clones and its windows are gone, its files as they were" "$([[ "$(crew_digest "$q")" == "$before" ]] && echo same) · $(crew_up_count "$q")" "same · 0 0"
+record="$gadget/.git/worktrees/$q/grove-freeze.json"
+claim "each clone that was open is on record, with its duct" "$(jq -c '[.seats[] | [.role, .ran, .session, .tmux.session]] | sort' "$record")" \
+  "[[\"foreman\",false,null,\"gadget.feat-q/foreman\"],[\"mechanic\",true,\"$session_a\",\"gadget.feat-q/mechanic\"],[\"reviewer\",true,\"$session_b\",\"gadget.feat-q/reviewer\"]]"
+freeze set --name "$q" --into warm --mode apply; claim "warm again: naught to do" "$?" 0; snap apply.warm.again
+
+freeze set --name "$q" --into cool --mode apply; claim "warm → cool" "$?" 0; snap apply.cool
+claim "its packages are out, and naught else" "$(has "$qdir/node_modules") · $([[ "$(crew_digest "$q")" == "$before" ]] && echo same)" "no · same"
+claim "the seats are still on record" "$(jq '[.seats[] | select(.ran)] | length' "$record")" 2
+
+freeze set --name "$q" --into cold --mode apply; claim "cool → cold" "$?" 0; snap apply.cold
+claim "its dir and its entry are gone, its branch is here" "$(has "$qdir") $(has "$gadget/.git/worktrees/$q") $(gx -C "$gadget" rev-parse -q --verify refs/heads/feat-q >/dev/null && echo yes)" "no no yes"
+claim "two files and a record, and no other" "$(find "$frozen" -type f -printf '%P\n' | sort | paste -sd' ')" "packed/contribution.tar.gz packed/conversation.tar.gz packed/crew.json"
+claim "the seat's alone" "$(stat -c %a "$frozen/packed" "$seat/.local/share/grove-freeze" | paste -sd' ')" "700 700"
+freeze set --name "$q" --into cold --mode apply; claim "cold again: naught to do" "$?" 0; snap apply.cold.again
+
+freeze set --name "$q" --into deep; claim "a plan of the last step" "$?" 0; snap plan.cold-to-deep
+freeze set --name "$q" --into deep --mode apply; claim "cold → deep" "$?" 0; snap apply.deep
+at_deep="$(find "$BUCKET/grove=grove-1/bound=inside/user=$ME/org=acme/repo=gadget/tree=$q" -type f ! -name '*.sha' -printf '%f\n' | sort | paste -sd' ')"
+claim "in the bucket: two files, their label, a record" "$at_deep" "contribution.tar.gz contribution.tar.gz.tag conversation.tar.gz conversation.tar.gz.tag crew.json"
+claim "naught of it is on the grove" "$(has "$frozen") $(gx -C "$gadget" rev-parse -q --verify refs/heads/feat-q >/dev/null && echo yes || echo no) $(has "$seat/.local/share/grove-freeze/acme") $(gx -C "$gadget" config --get-regexp '^branch\.feat-q\.' >/dev/null && echo yes || echo no)" "no no no no"
+freeze set --name "$q" --into deep --mode apply; claim "deep again: naught to do" "$?" 0; snap apply.deep.again
+freeze set --name "$q" --into warm --mode apply; claim "a freeze never calls a crew back up" "$?" 2; snap refuse.upward
+
+echo "   down in one go"
+w=gadget.feat-w
+crew_make "$w"
+clone_up "$w" mechanic "$session_a"
+mkdir -p "$fixture/tmp/claude-$(id -u)/$(crew_slug_of "$(tree_of "$w")")"
+freeze set --name "$w" --into deep --mode apply; claim "live → deep" "$?" 0; snap apply.live-to-deep
+claim "the clone's trace in /tmp went too" "$(find "$fixture/tmp" -mindepth 2 | wc -l)" 0
+claim "pnpm's cache was pruned once a node_modules went" "$(sort -u "$fixture/pnpm.calls")" "store prune"
 
 [[ "$failed" -ne 0 ]] && { echo "💥 MalfunctionError: a claim failed" >&2; exit 1; }
 echo "🌲 all claims passed ✔"

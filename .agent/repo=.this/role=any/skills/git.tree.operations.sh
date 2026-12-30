@@ -103,27 +103,60 @@ engine_source() {
 }
 
 ######################################################################
-# .what = find one crew on this grove by its tree's name, or refuse with the closest ones
-# usage: crew_find <name | org/name>     sets CREW_KIND · CREW_PATH · CREW_UNIT
+# .what = each crew of this grove, wherever it sits: one with a dir, one half-laid, one frozen here, and, where a
+#   list of the bucket is given, one that is deep there → "kind<TAB>path<TAB>unit" lines, one per path
+# usage: crew_walk [<list of the bucket>]
+# .why from each place it may sit: a frozen crew has no tree a walk could find, and the verb that calls it
+#   back must find it by the same name
+# .why a dir with no git goes last: a tool may write a log where a frozen crew had its dir, and that would hide it
+######################################################################
+crew_walk() {
+  local index="${1:-}" home user path unit repo
+  # the seat, as the walk of a pass names it
+  home="$(grove_backup_seat_home)"; user="${home##*/}"
+  {
+    grove_backup_units_walk 2>/dev/null | awk -F'\t' -v OFS='\t' '$1 == "clone" || $1 == "worktree" || $1 == "orphan" { print $1, $3, $4 }'
+    grove_backup_frozen_walk | sed 's/^/worktree\t/'
+    # a lay that was cut: the walk of a pass names it as a gap, and never as a crew
+    for path in "$home"/git/*/_worktrees/*"$GROVE_BACKUP_RESTORE_UNFINISHED_SUFFIX"; do
+      path="${path%"$GROVE_BACKUP_RESTORE_UNFINISHED_SUFFIX"}"
+      [[ -d "$path" ]] && grove_backup_restore_is_unfinished "$path" || continue
+      repo="$(grove_backup_worktree_repo "$path")"
+      [[ "$repo" == _unlinked ]] && continue
+      unit="${path%/_worktrees/*}"
+      printf 'worktree\t%s\tuser=%s/org=%s/repo=%s/tree=%s\n' "$path" "$user" "${unit##*/}" "$repo" "${path##*/}"
+    done
+    [[ -n "$index" ]] && grove_backup_frozen_bucket_walk "$index" | awk -F'\t' -v OFS='\t' -v home="$home" -v me="user=$user/" '
+      $5 == "false" && index($1, me) == 1 { split($1, u, "/"); sub(/^org=/, "", u[2]); sub(/^tree=/, "", u[4]); print "worktree", home "/git/" u[2] "/_worktrees/" u[4], $1 }'
+  } | awk -F'\t' '$1 == "orphan" { last[++n] = $0; next } !seen[$2]++ { print } END { for (i = 1; i <= n; i++) { split(last[i], l, "\t"); if (!seen[l[2]]++) print last[i] } }'
+}
+
+######################################################################
+# .what = find one crew by its tree's name
+# usage: crew_look <name | org/name> [<list of the bucket>]
+#   rc 0, with CREW_KIND · CREW_PATH · CREW_UNIT set · 1 = none or more than one, CREW_HITS names each
 # .why a name alone is enough: it is what a human reads in a tab. where two orgs have one, the org goes ahead
 #   of it, so no guess picks between two crews
 ######################################################################
-crew_find() {
-  local want="$1" kind user path unit org tree
-  local -a hits=() names=()
-  CREW_KIND="" CREW_PATH="" CREW_UNIT=""
-  while IFS=$'\t' read -r kind user path unit _; do
-    [[ "$kind" == clone || "$kind" == worktree || "$kind" == orphan ]] || continue
+crew_look() {
+  local want="$1" kind path unit org tree
+  CREW_KIND="" CREW_PATH="" CREW_UNIT="" CREW_HITS=() CREW_NAMES=()
+  while IFS=$'\t' read -r kind path unit; do
     org="$(grove_backup_unit_field "$unit" org)"
     tree="${path##*/}"
-    names+=("$tree")
+    CREW_NAMES+=("$tree")
     [[ "$tree" == "$want" || "$org/$tree" == "$want" ]] || continue
-    hits+=("$org/$tree")
+    CREW_HITS+=("$org/$tree")
     CREW_KIND="$kind" CREW_PATH="$path" CREW_UNIT="$unit"
-  done < <(grove_backup_units_walk)
-  [[ "${#hits[@]}" -eq 1 ]] && return 0
-  [[ "${#hits[@]}" -gt 1 ]] && constraint "${#hits[@]} crews are named '$want', each of another org" "name the org too: $(printf '%s\n' "${hits[@]}" | paste -sd' ' | sed 's/ / · /g')"
-  constraint "no crew is named '$want' on this grove" "$(crew_names_close "$want" "${names[@]}")"
+  done < <(crew_walk "${2:-}")
+  [[ "${#CREW_HITS[@]}" -eq 1 ]]
+}
+
+# .what = the same, or refuse: with each org that has one, or with the closest names
+crew_find() { # <name | org/name> [<list of the bucket>]
+  crew_look "$@" && return 0
+  [[ "${#CREW_HITS[@]}" -gt 1 ]] && constraint "${#CREW_HITS[@]} crews are named '$1', each of another org" "name the org too: $(printf '%s\n' "${CREW_HITS[@]}" | paste -sd' ' | sed 's/ / · /g')"
+  constraint "no crew is named '$1' on this grove" "$(crew_names_close "$1" "${CREW_NAMES[@]}")"
 }
 
 # .what = the up to three names closest to one that was not found: by the longest run of letters they share

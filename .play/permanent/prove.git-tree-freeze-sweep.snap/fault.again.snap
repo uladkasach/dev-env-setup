@@ -1,0 +1,11 @@
+🧊 git.tree.freeze set --idle 2d --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 1 of 2 · gadget.stray · deep · <size> in <secs>
+   ├─ 2 of 2 · gadget.turn · deep · <size> in <secs>
+   ├─ ejected: 2 crews, <size> of files
+   ├─ left alone: 8 not idle yet · 8 there already
+   ├─ passed by: 1 dir with no git of its own. each pass backs them up
+   ├─ let go: 1 .env, 1 .log, over 1 crew
+   ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
+   └─ way back, each by its name: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name <tree> --mode apply

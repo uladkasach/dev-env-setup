@@ -10,6 +10,12 @@
 #   LAY_FROM    the grove the backup is of, as the lines name it
 #   LAY_INTO    the dir to lay aside at, or empty: in the place it had under the seat's home
 #   LAY_ALL     1 = a tree already here is kept, not refused
+# and those a freeze or a rethaw alone sets, by `local`, so no other caller sees them
+#   LAY_BASE       a repo of what origin has: a tree laid aside is built on it, never on a clone of origin
+#   LAY_DEFUSE     no = lay it as it is: a pack read back to be compared, and deleted at once
+#   LAY_GIT_MORE   yes = each file a tool left in its git dir comes back too
+#   LAY_LEAVE      yes = the clone beside it stays as its neighbors have it, and a branch in use is refused
+#   LAY_KEEP_MARK  yes = the mark of a lay in part stays on: the caller has more to lay
 #
 # what a lay leaves for its caller
 #   LAY_LINES   what it did, one line each; the caller prints them, through a sink that strips
@@ -30,8 +36,8 @@ UNIT_LANDED=0 UNIT_REFUSED=2 UNIT_THAWS=3 UNIT_KEPT=4
 # .why no hook runs on the restore's own acts: a checkout fires post-checkout, a merge
 #   post-merge, an update-ref reference-transaction, and a present clone's `core.hooksPath`
 #   may name a dir the subject's own commit just laid. the defuse guards the NEXT git act; this
-#   guards the acts of the restore itself
-grove_backup_lay_git() { local path="$1"; shift; git -c safe.directory='*' -c core.hooksPath=/dev/null -C "$path" "$@"; }
+#   guards the acts of the restore itself. a present clone's `core.fsmonitor` runs a command too
+grove_backup_lay_git() { local path="$1"; shift; git -c safe.directory='*' -c core.hooksPath=/dev/null -c core.fsmonitor=false -C "$path" "$@"; }
 
 ######################################################################
 # .what = fetch one object into a file, or ask s3 to thaw it
@@ -58,39 +64,60 @@ grove_backup_lay_fetch_locked() {
   return "$UNIT_REFUSED"
 }
 
+# .what = may one object be read now?
+# usage: grove_backup_object_readable_of <key> <class> <scratch file>
+# rc: 0 yes · 1 the ask failed, GROVE_BACKUP_AWS_ERR says why · 3 denied · 4 its thaw is under way · 5 it needs one
+# .why the head is asked past the class: a thaw does not change a file's class, so a list alone cannot say
+grove_backup_object_readable_of() {
+  local rc
+  grove_backup_class_needs_thaw "$2" || return 0
+  grove_backup_s3_head "$1" "$3"
+  rc=$?
+  [[ "$rc" -eq 0 || "$rc" -eq 3 ]] || return 1
+  [[ "$rc" -eq 0 ]] || return 3
+  case "$(grove_backup_s3_head_restore "$3")" in
+    *'request="true"'*) return 4 ;;
+    *'request="false"'*) return 0 ;;
+  esac
+  return 5
+}
+
+# .what = where this seat noted that it asked for a thaw of one object
+grove_backup_lay_thaw_record() { printf '%s/.cache/grove-backup/thaw/%s' "$HOME" "$(printf '%s' "$1" | tr '/=' '__')"; }
+
 grove_backup_lay_fetch() {
-  local key="$1" class="$2" out="$3" facts restore rc stamp record since
-  record="$HOME/.cache/grove-backup/thaw/$(printf '%s' "$key" | tr '/=' '__')"
+  local key="$1" class="$2" out="$3" rc stamp record since
+  # a file on this disk, by its path: what a freeze just packed, or a rethaw just fetched
+  if [[ "$class" == here ]]; then
+    ln -sfT -- "$key" "$out" || { grove_backup_lay_say "💥 MalfunctionError: $key could not be read"; return 1; }
+    grove_backup_lay_object_fits "$out" || return "$UNIT_REFUSED"
+    return 0
+  fi
+  record="$(grove_backup_lay_thaw_record "$key")"
 
-  if grove_backup_class_needs_thaw "$class"; then
-    facts="$LAY_WORK/head"
-    grove_backup_s3_head "$key" "$facts"
+  grove_backup_object_readable_of "$key" "$class" "$LAY_WORK/head"
+  rc=$?
+  [[ "$rc" -eq 3 ]] && { grove_backup_lay_fetch_denied; return; }
+  [[ "$rc" -eq 1 ]] && { grove_backup_lay_say "💥 MalfunctionError: its object could not be read: $GROVE_BACKUP_AWS_ERR"; return 1; }
+  if [[ "$rc" -eq 4 ]]; then
+    since="$(cat "$record" 2>/dev/null)"
+    grove_backup_lay_say "🌙 sits in $class; its thaw is in progress"
+    [[ -n "$since" ]] && grove_backup_lay_say "   ├─ asked $(grove_backup_age $(( $(grove_backup_now) - since ))) ago; eta 12–48h from the ask"
+    grove_backup_lay_say "   └─ resume with the same command, once it reads"
+    return "$UNIT_THAWS"
+  fi
+  if [[ "$rc" -eq 5 ]]; then
+    grove_backup_s3_thaw "$key"
     rc=$?
-    [[ "$rc" -eq 3 ]] && { grove_backup_lay_fetch_denied; return; }
-    [[ "$rc" -ne 0 ]] && { grove_backup_lay_say "💥 MalfunctionError: its object could not be read: $GROVE_BACKUP_AWS_ERR"; return 1; }
-    restore="$(grove_backup_s3_head_restore "$facts")"
-
-    if [[ "$restore" == *'request="true"'* ]]; then
-      since="$(cat "$record" 2>/dev/null)"
-      grove_backup_lay_say "🌙 sits in $class; its thaw is in progress"
-      [[ -n "$since" ]] && grove_backup_lay_say "   ├─ asked $(grove_backup_age $(( $(grove_backup_now) - since ))) ago; eta 12–48h from the ask"
-      grove_backup_lay_say "   └─ resume with the same command, once it reads"
-      return "$UNIT_THAWS"
-    fi
-
-    if [[ "$restore" != *'request="false"'* ]]; then
-      grove_backup_s3_thaw "$key"
-      rc=$?
-      [[ "$rc" -eq 3 ]] && { grove_backup_lay_fetch_locked "$key" "$class"; return; }
-      [[ "$rc" -ne 0 ]] && { grove_backup_lay_say "💥 MalfunctionError: the thaw could not be asked: $GROVE_BACKUP_AWS_ERR"; return 1; }
-      stamp="$(grove_backup_now)"
-      mkdir -p "$(dirname "$record")" && printf '%s\n' "$stamp" >"$record"
-      grove_backup_lay_say "🌙 sits in $class"
-      grove_backup_lay_say "   ├─ thaw requested"
-      grove_backup_lay_say "   ├─ eta: 12–48h"
-      grove_backup_lay_say "   └─ resume with the same command"
-      return "$UNIT_THAWS"
-    fi
+    [[ "$rc" -eq 3 ]] && { grove_backup_lay_fetch_locked "$key" "$class"; return; }
+    [[ "$rc" -ne 0 ]] && { grove_backup_lay_say "💥 MalfunctionError: the thaw could not be asked: $GROVE_BACKUP_AWS_ERR"; return 1; }
+    stamp="$(grove_backup_now)"
+    mkdir -p "$(dirname "$record")" && printf '%s\n' "$stamp" >"$record"
+    grove_backup_lay_say "🌙 sits in $class"
+    grove_backup_lay_say "   ├─ thaw requested"
+    grove_backup_lay_say "   ├─ eta: 12–48h"
+    grove_backup_lay_say "   └─ resume with the same command"
+    return "$UNIT_THAWS"
   fi
 
   grove_backup_s3_get "$key" "$out"
@@ -133,17 +160,25 @@ grove_backup_lay_this_grove() {
 
 # .what = name each path the pack cut as a credential: by shape or by content, it never left the dead grove
 grove_backup_lay_report_cuts() {
-  local u="$1" i
+  local u="$1"
   local -a cuts=()
   # a files unit an older agent wrote holds no manifest: no cut is known, and naught is named
   [[ -f "$u/.grove-backup/meta.json" ]] || return 0
   mapfile -t cuts < <(jq -r '(.cut // [])[] | strings' "$u/.grove-backup/meta.json" 2>/dev/null | tr -c '[:print:]\n' '?')
-  [[ "${#cuts[@]}" -gt 0 ]] || return 0
+  # a rethaw names all that was let go from the crew's own record
+  [[ "${#cuts[@]}" -gt 0 && "${LAY_LEAVE:-}" != yes ]] || return 0
   grove_backup_lay_say "🌙 $(grove_backup_plural "${#cuts[@]}" file) cut as a credential never left $LAY_FROM; re-derive $(grove_backup_lay_each_or_it "${#cuts[@]}") here"
-  for i in "${!cuts[@]}"; do
-    [[ "$i" -ge 8 ]] && { grove_backup_lay_say "   └─ … and $(( ${#cuts[@]} - 8 )) more"; return 0; }
-    [[ "$i" -eq $(( ${#cuts[@]} - 1 )) ]] && { grove_backup_lay_say "   └─ ${cuts[$i]}"; return 0; }
-    grove_backup_lay_say "   ├─ ${cuts[$i]}"
+  grove_backup_lay_say_each "${cuts[@]}"
+}
+
+# .what = a child line each, under the line said last: the first eight, and how many more
+grove_backup_lay_say_each() {
+  local n=0 line
+  for line in "$@"; do
+    n=$((n + 1))
+    [[ "$n" -gt 8 ]] && { grove_backup_lay_say "   └─ … and $(( $# - 8 )) more"; return 0; }
+    [[ "$n" -eq "$#" ]] && { grove_backup_lay_say "   └─ $line"; return 0; }
+    grove_backup_lay_say "   ├─ $line"
   done
 }
 
@@ -196,31 +231,57 @@ grove_backup_lay_todo_defuse() {
   printf '%s' "${n:-0}"
 }
 
-# .what = one git dir, made inert: its config cut to the kept keys, its worktree config
-#   gone, each hook laid NOT executable, each rebase `exec` held as a comment
-# .why its counts land in DEFUSE_KEYS DEFUSE_HOOKS DEFUSE_EXECS, read by grove_backup_lay_unit_defuse
-grove_backup_lay_gitdir_defuse() {
-  local gd="$1" key value origin hook kept="$LAY_WORK/gitdir.config" todo
-  if [[ -f "$gd/config" && ! -L "$gd/config" ]]; then
-    origin="$(git config -f "$gd/config" --get remote.origin.url 2>/dev/null)"
-    grove_backup_url_is_plain "$origin" || origin=""
-    rm -f "$kept" && touch "$kept"
-    # `-f` reads the file alone: no include is followed, and no key of it runs
-    while IFS= read -r -d '' key && IFS= read -r -d '' value; do
-      grove_backup_lay_gitdir_key_is_kept "$key" "$value" "$origin" || { DEFUSE_KEYS=$((DEFUSE_KEYS + 1)); continue; }
+# .what = a name a unit supplied, as a line prints it: each odd byte as `?`, cut at 200
+grove_backup_lay_plain() { printf '%s' "${1:0:200}" | LC_ALL=C tr -c '\040-\176' '?'; }
+
+######################################################################
+# .what = one config of a nested git dir, made inert where a key of it may run a command, else left as it is
+# usage: grove_backup_lay_config_defuse <config file> <its path from the tree's own dir> all|safe
+#   `safe` = the keys a repo needs to open stay in force · `all` = none does
+# .why each line becomes a comment, and none is deleted: it is the work of whoever set it, and a human who reads
+#   it there puts it back by hand
+######################################################################
+grove_backup_lay_config_defuse() {
+  local file="$1" rel="$2" keep="$3" key value origin kept="$LAY_WORK/gitdir.config" unsafe=0
+  origin="$(git config -f "$file" --get remote.origin.url 2>/dev/null)"
+  grove_backup_url_is_plain "$origin" || origin=""
+  rm -f "$kept" && touch "$kept"
+  # `-f` reads the file alone: no include is followed, and no key of it runs
+  git config -f "$file" --list -z >"$kept.list" 2>/dev/null || { unsafe=1; DEFUSE_KEYS+=("$rel: git does not read it"); : >"$kept.list"; }
+  while IFS= read -r -d '' key; do
+    # a key with no `=` lists with no value of its own
+    value=""
+    [[ "$key" == *$'\n'* ]] && value="${key#*$'\n'}"
+    key="${key%%$'\n'*}"
+    if [[ "$keep" == safe ]] && grove_backup_lay_gitdir_key_is_kept "$key" "$value" "$origin"; then
       git config -f "$kept" --add "$key" "$value" || return 1
-    done < <(git config -f "$gd/config" --list -z 2>/dev/null | while IFS= read -r -d '' e; do printf '%s\0%s\0' "${e%%$'\n'*}" "${e#*$'\n'}"; done)
-    mv "$kept" "$gd/config" || return 1
-  fi
-  # a linked config is read through its link: it may point at any file the unit holds
-  [[ -L "$gd/config" ]] && { rm -f "$gd/config"; DEFUSE_KEYS=$((DEFUSE_KEYS + 1)); }
-  [[ -e "$gd/config.worktree" || -L "$gd/config.worktree" ]] && { rm -f "$gd/config.worktree"; DEFUSE_KEYS=$((DEFUSE_KEYS + 1)); }
-  if [[ -L "$gd/hooks" ]]; then rm -f "$gd/hooks"; DEFUSE_HOOKS=$((DEFUSE_HOOKS + 1)); fi
+      continue
+    fi
+    unsafe=1
+    DEFUSE_KEYS+=("$rel: $(grove_backup_lay_plain "$key")")
+  done <"$kept.list"
+  [[ "$unsafe" -eq 1 ]] || return 0
+  { printf '# as it was, each line a comment since a key of it can run a command:\n'; sed 's/^/# /' "$file"; printf '\n'; } >>"$kept" && mv -f -- "$kept" "$file"
+}
+
+# .what = one git dir, made inert: each config with a key that can run a command turned to comments, each hook
+#   laid NOT executable, each rebase `exec` turned to a comment
+# .why its finds land in DEFUSE_KEYS DEFUSE_HOOKS DEFUSE_EXECS, read by grove_backup_lay_unit_defuse
+grove_backup_lay_gitdir_defuse() { # <git dir> <its path from the tree's own dir>
+  local gd="$1" rel="$2" hook todo
+  # a linked config is read through its link: it may point at any file the unit has
+  for todo in config config.worktree; do
+    [[ -L "$gd/$todo" || ( -e "$gd/$todo" && ! -f "$gd/$todo" ) ]] && { grove_backup_scratch_clear "$gd/$todo" || return 1; DEFUSE_KEYS+=("$rel/$todo: it was a link, and is deleted"); }
+  done
+  [[ -f "$gd/config" ]] && { grove_backup_lay_config_defuse "$gd/config" "$rel/config" safe || return 1; }
+  [[ -f "$gd/config.worktree" ]] && { grove_backup_lay_config_defuse "$gd/config.worktree" "$rel/config.worktree" all || return 1; }
+  if [[ -L "$gd/hooks" ]]; then rm -f "$gd/hooks"; DEFUSE_HOOKS+=("$rel/hooks was a link, and is deleted"); fi
   for hook in "$gd/hooks"/*; do
-    [[ -L "$hook" ]] && { rm -f "$hook"; DEFUSE_HOOKS=$((DEFUSE_HOOKS + 1)); continue; }
-    [[ -f "$hook" && -x "$hook" ]] || continue
+    [[ -L "$hook" ]] && { rm -f "$hook"; DEFUSE_HOOKS+=("$rel/hooks/$(grove_backup_lay_plain "${hook##*/}") was a link, and is deleted"); continue; }
+    # git runs a hook by its exact name, so a `.sample` it put there itself never runs
+    [[ -f "$hook" && -x "$hook" && "$hook" != *.sample ]] || continue
     chmod 0644 "$hook" || return 1
-    DEFUSE_HOOKS=$((DEFUSE_HOOKS + 1))
+    DEFUSE_HOOKS+=("chmod +x $(printf '%q' "$rel/hooks/$(grove_backup_lay_plain "${hook##*/}")")")
   done
   for todo in "$gd"/rebase-merge/git-rebase-todo "$gd"/rebase-merge/git-rebase-todo.backup; do
     DEFUSE_EXECS=$((DEFUSE_EXECS + $(grove_backup_lay_todo_defuse "$todo")))
@@ -249,7 +310,10 @@ grove_backup_lay_gitdir_defuse() {
 grove_backup_lay_unit_defuse() {
   local u="$1" prune="${2:-$1/.grove-backup}" gd cf text common root_real prune_real rebase="$1/.grove-backup/checkout/rebase-merge"
   local -A gitdirs=()
-  DEFUSE_DIRS=0 DEFUSE_KEYS=0 DEFUSE_HOOKS=0 DEFUSE_EXECS=0 DEFUSE_POINTERS=0
+  DEFUSE_KEYS=() DEFUSE_HOOKS=() DEFUSE_EXECS=0 DEFUSE_POINTERS=0
+  # a freeze reads its own pack back, to compare it by every byte: it came from this disk a moment ago, no
+  #   clone works in it, and it is deleted once it was compared
+  [[ "${LAY_DEFUSE:-yes}" == no ]] && return 0
   root_real="$(realpath -- "$u")" || { grove_backup_lay_say "💥 MalfunctionError: could not read the real path of ${u}"; return 1; }
   prune_real="$(realpath -m -- "$prune")"
   while IFS= read -r -d '' gd; do
@@ -272,17 +336,20 @@ grove_backup_lay_unit_defuse() {
     gitdirs["$common"]=1
   done < <(find "$u" -path "$prune" -prune -o -name commondir -print0)
   while IFS= read -r -d '' gd; do
-    grove_backup_lay_gitdir_defuse "$gd" || { grove_backup_lay_say "💥 MalfunctionError: could not make the git dir ${gd#"$root_real"/} inert"; return 1; }
-    DEFUSE_DIRS=$((DEFUSE_DIRS + 1))
+    grove_backup_lay_gitdir_defuse "$gd" "$(grove_backup_lay_plain "${gd#"$root_real"/}")" || { grove_backup_lay_say "💥 MalfunctionError: could not make the git dir ${gd#"$root_real"/} inert"; return 1; }
   done < <(printf '%s\0' "${!gitdirs[@]}" | LC_ALL=C sort -zu | grep -zv '^$')
   [[ "$DEFUSE_POINTERS" -gt 0 ]] \
     && grove_backup_lay_say "🌙 $(grove_backup_plural "$DEFUSE_POINTERS" "commondir pointer") dropped: $(grove_backup_lay_each_or_it "$DEFUSE_POINTERS") named a dir outside the tree, where git would read config and hooks"
   [[ -L "$rebase" ]] && { rm -f "$rebase"; DEFUSE_EXECS=$((DEFUSE_EXECS + 1)); }
   DEFUSE_EXECS=$((DEFUSE_EXECS + $(grove_backup_lay_todo_defuse "$rebase/git-rebase-todo") + $(grove_backup_lay_todo_defuse "$rebase/git-rebase-todo.backup")))
-  [[ "$DEFUSE_KEYS" -gt 0 ]] \
-    && grove_backup_lay_say "🌙 $(grove_backup_plural "$DEFUSE_DIRS" "nested git dir") laid inert: $(grove_backup_plural "$DEFUSE_KEYS" "config key") cut, since a key can run a command on the next git act"
-  [[ "$DEFUSE_HOOKS" -gt 0 ]] \
-    && grove_backup_lay_say "🌙 $(grove_backup_plural "$DEFUSE_HOOKS" "hook") of a nested git dir laid NOT executable: read $(grove_backup_lay_each_or_it "$DEFUSE_HOOKS"), then arm $(grove_backup_lay_each_or_it "$DEFUSE_HOOKS"): chmod +x <hook>"
+  if [[ "${#DEFUSE_KEYS[@]}" -gt 0 ]]; then
+    grove_backup_lay_say "🌙 $(grove_backup_plural "${#DEFUSE_KEYS[@]}" "key") of a nested git config left as a comment there, since a key can run a command on the next git act"
+    grove_backup_lay_say_each "${DEFUSE_KEYS[@]}"
+  fi
+  if [[ "${#DEFUSE_HOOKS[@]}" -gt 0 ]]; then
+    grove_backup_lay_say "🌙 $(grove_backup_plural "${#DEFUSE_HOOKS[@]}" "hook") of a nested git dir laid NOT executable: read $(grove_backup_lay_each_or_it "${#DEFUSE_HOOKS[@]}"), then arm $(grove_backup_lay_each_or_it "${#DEFUSE_HOOKS[@]}")"
+    grove_backup_lay_say_each "${DEFUSE_HOOKS[@]}"
+  fi
   [[ "$DEFUSE_EXECS" -gt 0 ]] \
     && grove_backup_lay_say "🌙 $(grove_backup_plural "$DEFUSE_EXECS" "exec line") of a rebase left as a comment, since --continue runs $(grove_backup_lay_each_or_it "$DEFUSE_EXECS"): read the todo, then restore what you trust: git rebase --edit-todo"
   return 0
@@ -458,6 +525,13 @@ grove_backup_lay_tree_base() {
   origin="$(grove_backup_lay_meta "$u" origin)"
   mkdir -p "$(dirname "$dir")" || return 1
   tpl="$(grove_backup_lay_unfinished_template "$dir")" || { grove_backup_lay_say "💥 MalfunctionError: could not make a git template"; return 1; }
+  # a freeze lays its pack aside from what origin has and naught else, so a commit the pack lacks shows
+  if [[ -n "${LAY_BASE:-}" ]]; then
+    git init -q --template="$tpl" "$dir" && mkdir -p "$dir/.git/objects/info" && printf '%s/objects\n' "$LAY_BASE" >"$dir/.git/objects/info/alternates" \
+      && { [[ ! -f "$LAY_BASE/packed-refs" ]] || cp -- "$LAY_BASE/packed-refs" "$dir/.git/packed-refs"; } && return 0
+    grove_backup_lay_say "💥 MalfunctionError: could not make a repo at $dir"
+    return 1
+  fi
   if [[ -z "$origin" ]]; then
     git init -q --template="$tpl" "$dir" && return 0
     grove_backup_lay_say "💥 MalfunctionError: could not make a repo at $dir"
@@ -489,13 +563,13 @@ grove_backup_lay_tree_objects() {
   #   a unit leans on origin's default branch and tags; where that moved (a force-push), origin
   #   may still hold the sha under no ref this clone fetched, so it is asked once by name
   while read -r sha ref; do
-    grove_backup_lay_git "$dir" rev-list --objects --quiet "$sha" --not --all >/dev/null 2>&1 && continue
+    grove_backup_lay_git "$dir" rev-list --objects --quiet "$sha" --not --all >/dev/null 2>"$LAY_WORK/whole.err" && continue
     if [[ -n "$(grove_backup_lay_meta "$u" origin)" ]] \
-       && timeout -k 10 300 env GIT_TERMINAL_PROMPT=0 git -c safe.directory='*' -c core.hooksPath=/dev/null -C "$dir" fetch -q --end-of-options origin "$sha" </dev/null >/dev/null 2>&1 \
+       && timeout -k 10 300 env GIT_TERMINAL_PROMPT=0 git -c safe.directory='*' -c core.hooksPath=/dev/null -C "$dir" fetch -q --no-write-fetch-head --end-of-options origin "$sha" </dev/null >/dev/null 2>&1 \
        && grove_backup_lay_git "$dir" rev-list --objects --quiet "$sha" >/dev/null 2>&1; then
       continue
     fi
-    grove_backup_lay_say "💥 MalfunctionError: $ref (${sha:0:8}) is not whole here: origin no longer holds what it leans on"
+    grove_backup_lay_say "💥 MalfunctionError: $ref (${sha:0:8}) is not whole here, and origin does not have the rest: git says $(head -n 1 "$LAY_WORK/whole.err")"
     return 1
   done <"$u/.grove-backup/refs.txt"
 }
@@ -509,24 +583,27 @@ grove_backup_lay_tree_objects() {
 #   - <mode> `fresh` (the default) is a clone this restore just made: the subject's set
 #     replaces each carried key, and its exclude is laid whole. `present` is a clone the
 #     human already holds: no key of theirs is cleared or changed, only a key absent here
-#     is added, and only an exclude line absent here is appended
+#     is added, and only an exclude line absent here is appended. `leave` is that clone too, for a
+#     rethaw: what its neighbors share is theirs, so only the keys of <branch> are added
 #   - a hook is code the next git act would run, so each lands NOT executable, named,
 #     with the one command that arms it once a human has read it. a hook this clone
 #     already holds is kept as it stands
-grove_backup_lay_tree_repo_state() {
-  local u="$1" dir="$2" cd="$3" mode="${4:-fresh}" key value hook name origin line
+grove_backup_lay_tree_repo_state() { # <u> <dir> <common dir> [fresh|present|leave] [<branch>]
+  local u="$1" dir="$2" cd="$3" mode="${4:-fresh}" own="branch.${5:-}." key value hook name origin line
   local rs="$u/.grove-backup/repo" carried="$LAY_WORK/config.carried"
   local -a dropped=()
   origin="$(grove_backup_lay_meta "$u" origin)"
   if [[ -s "$rs/config.list" ]]; then
     : >"$carried"
     while read -r key value; do
+      # a key of `a.b` begins as one of `a` does
+      [[ "$mode" != leave || ( "$key" == "$own"* && "${key#"$own"}" != *.* ) ]] || continue
       grove_backup_config_entry_is_carried "$key" "$value" "$origin" && { printf '%s %s\n' "$key" "$value" >>"$carried"; continue; }
       # printed, so a byte outside a plain key's charset prints as `?`, never raw
       dropped+=("${key//[^A-Za-z0-9._-]/?}")
     done <"$rs/config.list"
     # a live clone: a key it already holds is the human's, kept as it stands
-    if [[ "$mode" == present ]]; then
+    if [[ "$mode" != fresh ]]; then
       while read -r key value; do
         [[ -n "$(grove_backup_lay_git "$dir" config --get-all "$key" 2>/dev/null)" ]] && continue
         printf '%s %s\n' "$key" "$value"
@@ -546,6 +623,7 @@ grove_backup_lay_tree_repo_state() {
   fi
   [[ "${#dropped[@]}" -gt 0 ]] \
     && grove_backup_lay_say "⚠️ $(grove_backup_plural "${#dropped[@]}" "config key") dropped, since no backup keeps it: ${dropped[*]}"
+  [[ "$mode" == leave ]] && return 0
   if [[ -f "$rs/exclude" && "$mode" == fresh ]]; then
     grove_backup_lay_git_state "$rs" exclude "$cd" info/exclude \
       || { grove_backup_lay_say "💥 MalfunctionError: info/exclude could not be laid"; return 1; }
@@ -713,6 +791,7 @@ grove_backup_lay_dirs_prune_empty() {
 # usage: grove_backup_lay_tree_checkout <u> <worktree> <its git dir>
 grove_backup_lay_tree_checkout() {
   local u="$1" wt="$2" gd="$3" co rel n=0
+  local -a more=()
   co="$u/.grove-backup/checkout"
 
   # the staged copies, which no ref reaches — into the object store, before the index
@@ -728,10 +807,17 @@ grove_backup_lay_tree_checkout() {
     grove_backup_lay_git "$wt" checkout -q -f "$(grove_backup_lay_meta "$u" head_sha)" 2>"$LAY_WORK/co.err" \
       || { grove_backup_lay_say "💥 MalfunctionError: HEAD could not be checked out: $(head -n 1 "$LAY_WORK/co.err")"; return 1; }
   fi
-  for rel in "${GROVE_BACKUP_UNIT_GIT_STATE[@]}" logs/HEAD; do
+  # a frozen crew has each file a tool left in its git dir too. by the same rule that packed it, so a pack that
+  #   was planted lays no config, no link, and no pointer to another dir there
+  [[ "${LAY_GIT_MORE:-}" == yes ]] && mapfile -t more < <(grove_backup_frozen_git_rides "$co")
+  for rel in "${GROVE_BACKUP_UNIT_GIT_STATE[@]}" "${more[@]}" logs/HEAD; do
     [[ -e "$co/$rel" ]] || continue
     grove_backup_lay_git_state "$co" "$rel" "$gd" "$rel" \
       || { grove_backup_lay_say "💥 MalfunctionError: the subject's $rel could not be laid into $gd${LAY_WHY:+ ($LAY_WHY)}; the tree stays marked laid in part"; return 1; }
+    # a list of what git passes over, in this one worktree: git reads it by a key of its config
+    [[ "$rel" == worktree.exclude ]] || continue
+    grove_backup_lay_git "$wt" config extensions.worktreeConfig true && git config -f "$gd/config.worktree" core.excludesFile "$gd/worktree.exclude" \
+      || { grove_backup_lay_say "💥 MalfunctionError: git could not be told of $gd/worktree.exclude; the tree stays marked laid in part"; return 1; }
   done
   grove_backup_lay_index_drop_uncarried "$wt" || return 1
 
@@ -915,6 +1001,8 @@ grove_backup_lay_unfinished_wipe() {
     return 0
   fi
   grove_backup_restore_is_unfinished "$target" || return 0
+  # git locks a worktree while it adds one, and prunes none that is locked
+  [[ -n "$live" && -d "$live/.git" ]] && grove_backup_lay_git "$live" worktree unlock "$target" >/dev/null 2>&1
   [[ -n "$live" && -d "$live/.git" ]] && grove_backup_lay_git "$live" worktree remove --force "$target" >/dev/null 2>&1
   rm -rf -- "$target" || { grove_backup_lay_say "💥 MalfunctionError: could not wipe the half-laid $target"; return 1; }
   [[ -n "$live" && -d "$live/.git" ]] && grove_backup_lay_git "$live" worktree prune
@@ -986,7 +1074,8 @@ grove_backup_lay_clone() {
 # .what = link the worktree dir into its live clone, on its branch — grafted, so a
 #   diverged live branch is never moved — or detached at its HEAD when it had no branch
 grove_backup_lay_worktree_link() {
-  local u="$1" live="$2" cd="$3" target="$4" head_branch="$5" head_sha="$6" branch
+  local u="$1" live="$2" cd="$3" target="$4" head_branch="$5" head_sha="$6" branch have name
+  local -A logged=()
 
   # detached — no branch to graft; the tree sits at its own HEAD
   if [[ -z "$head_branch" ]]; then
@@ -996,6 +1085,17 @@ grove_backup_lay_worktree_link() {
     return 0
   fi
 
+  # a rethaw never picks another name: its clones would commit to a branch they never had
+  if [[ "${LAY_LEAVE:-}" == yes ]]; then
+    have="$(grove_backup_lay_git "$live" rev-parse -q --verify "refs/heads/$head_branch")"
+    [[ -z "$have" || "$have" == "$head_sha" ]] || { grove_backup_lay_say "✋ ConstraintError: its branch $head_branch is at ${have:0:12} here, and was at ${head_sha:0:12}"; return "$UNIT_REFUSED"; }
+    have="$(grove_backup_lay_live_checkout_of "$live" "$head_branch" | head -n 1)"
+    [[ -z "$have" ]] || { grove_backup_lay_say "✋ ConstraintError: its branch $head_branch is checked out in another tree: $have"; return "$UNIT_REFUSED"; }
+  fi
+
+  # git begins a log of one line for each branch it makes; one with more was here before, and is the human's.
+  #   one line alone may be a cut lay's own, and it tells no more than where the branch began
+  for name in "$head_branch" "$LAY_FROM/$head_branch"; do [[ -e "$cd/logs/refs/heads/$name" && "$(wc -l <"$cd/logs/refs/heads/$name")" -gt 1 ]] && logged[$name]=1; done
   grove_backup_lay_graft_ref "$live" "$LAY_FROM" "$head_branch" "$head_sha" "" branch || return 1
   branch="$GRAFT_NAME"
   # the worktree takes a branch that sits at its own HEAD and is checked out nowhere else
@@ -1016,7 +1116,7 @@ grove_backup_lay_worktree_link() {
     printf 'ref: refs/heads/%s\n' "$branch" >"$u/.grove-backup/checkout/HEAD" \
       || { grove_backup_lay_say "💥 MalfunctionError: the subject's HEAD could not be pointed at $branch"; return 1; }
   fi
-  if [[ -f "$u/.grove-backup/checkout/logs/refs/heads/$head_branch" && ! -e "$cd/logs/refs/heads/$branch" ]]; then
+  if [[ -f "$u/.grove-backup/checkout/logs/refs/heads/$head_branch" && -z "${logged[$branch]:-}" ]]; then
     grove_backup_lay_git_state "$u/.grove-backup/checkout" "logs/refs/heads/$head_branch" "$cd" "logs/refs/heads/$branch" \
       || { grove_backup_lay_say "💥 MalfunctionError: the reflog of $branch could not be laid"; return 1; }
   fi
@@ -1101,6 +1201,11 @@ grove_backup_lay_worktree() {
     grove_backup_lay_tree_objects "$u" "$target" || return 1
     if [[ -n "$head_ref" && -n "$head_sha" ]]; then
       grove_backup_lay_git "$target" update-ref "$head_ref" "$head_sha" || { grove_backup_lay_say "💥 MalfunctionError: could not set $head_ref here"; return 1; }
+      # the branch's own log goes over the one line git just began
+      if [[ -f "$u/.grove-backup/checkout/logs/$head_ref" ]]; then
+        grove_backup_lay_git_state "$u/.grove-backup/checkout" "logs/$head_ref" "$target/.git" "logs/$head_ref" \
+          || { grove_backup_lay_say "💥 MalfunctionError: the reflog of $head_branch could not be laid"; return 1; }
+      fi
     fi
     grove_backup_lay_tree_repo_state "$u" "$target" "$target/.git" || return 1
     grove_backup_lay_tree_stash "$u" "$target" "$target/.git" || return 1
@@ -1115,16 +1220,21 @@ grove_backup_lay_worktree() {
   #   the human's own: its config and exclude are kept, and only an absent key is added
   grove_backup_lay_clone_base "$u" "$live" "$unit" "$key" || return
   live_mode="$LAY_CLONE_MODE"
+  [[ "$live_mode" == present && "${LAY_LEAVE:-}" == yes ]] && live_mode=leave
   cd="$live/.git"
   grove_backup_lay_tree_objects "$u" "$live" || return 1
-  grove_backup_lay_tree_repo_state "$u" "$live" "$cd" "$live_mode" || return 1
-  grove_backup_lay_tree_stash "$u" "$live" "$cd" || return 1
+  grove_backup_lay_tree_repo_state "$u" "$live" "$cd" "$live_mode" "$head_branch" || return 1
+  [[ "$live_mode" == leave ]] || grove_backup_lay_tree_stash "$u" "$live" "$cd" || return 1
 
   grove_backup_lay_unfinished_set "$target" "$key" || { grove_backup_lay_say "💥 MalfunctionError: could not mark $target as laid in part"; return 1; }
-  grove_backup_lay_worktree_link "$u" "$live" "$cd" "$target" "$head_branch" "$head_sha" || return 1
+  grove_backup_lay_worktree_link "$u" "$live" "$cd" "$target" "$head_branch" "$head_sha"
+  rc=$?
+  # one never begun leaves no mark: the mark says a dir is there to wipe
+  [[ "$rc" -eq 0 || -e "$target" ]] || grove_backup_lay_unfinished_clear "$target"
+  [[ "$rc" -eq 0 ]] || return "$rc"
   gd="$(grove_backup_lay_git "$target" rev-parse --absolute-git-dir)"
   grove_backup_lay_tree_checkout "$u" "$target" "$gd" || return 1
-  grove_backup_lay_unfinished_clear "$target"
+  [[ "${LAY_KEEP_MARK:-}" == yes ]] || grove_backup_lay_unfinished_clear "$target"
   grove_backup_lay_say "+ laid at $target, linked into $live"
   grove_backup_lay_tree_report "$u" "$target"
   return 0

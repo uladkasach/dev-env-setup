@@ -1,0 +1,140 @@
+## t0 · exit 0
+🧊 git.tree.freeze get
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ live   5 · 4 idle 2d or more
+   │  ├─ gadget.quotes   idle 6d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.stray    idle 5d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.tidy     idle 4d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  └─ … 2 more, --all prints each
+   ├─ warm   0
+   ├─ cool   1
+   │  └─ gadget   idle <mins>   0 uncommitted, 0 unpushed   files <size>
+   ├─ cold   0
+   ├─ deep   0
+   ├─ iron: disk <size> of <size> used · ram <size> of <size> used
+   ├─ an eject of the 4 idle 2d or more frees at least <size> of disk, <size> of ram
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep
+
+## t1 · exit 2
+🧊 git.tree.freeze set --idle 2d --into deep
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ would eject: 2 crews, smallest first
+   │  ├─ gadget.tidy     live → deep   idle 4d   2 uncommitted, 1 unpushed   files <size>
+   │  └─ gadget.quotes   live → deep   idle 6d   2 uncommitted, 1 unpushed   files <size>
+   ├─ would refuse: 2
+   │  ├─ gadget.hung  ✋ its mechanic is at work, mid-turn, for 3d
+   │  │  ├─ once it ends, run this again
+   │  │  └─ or leave it out: --skip gadget.hung
+   │  └─ gadget.stray  ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, elsewhere/shell
+   │     ├─ end it, then run this again
+   │     └─ or leave it out: --skip gadget.stray
+   ├─ left alone: 1 not idle yet · 1 there already
+   ├─ would let go: 2 .env, 2 .log, over 2 crews
+   ├─ iron back: at least <size> of disk, <size> of ram
+   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed
+   └─ ✋ 2 would be refused, the rest go: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply
+
+## t2 · exit 2
+🧊 git.tree.freeze set --idle 2d --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 1 of 4 · gadget.hung · ✋ its mechanic is at work, mid-turn, for 3d
+   ├─ 2 of 4 · gadget.stray · ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, elsewhere/shell
+   ├─ 3 of 4 · gadget.tidy · deep · <size> in <secs>
+   ├─ 4 of 4 · gadget.quotes · deep · <size> in <secs>
+   ├─ ejected: 2 crews, <size> of files
+   ├─ refused, each untouched: 2
+   │  ├─ gadget.hung  ✋ its mechanic is at work, mid-turn, for 3d
+   │  │  ├─ once it ends, run this again
+   │  │  └─ or leave it out: --skip gadget.hung
+   │  └─ gadget.stray  ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, elsewhere/shell
+   │     ├─ end it, then run this again
+   │     └─ or leave it out: --skip gadget.stray
+   ├─ left alone: 1 not idle yet · 1 there already
+   ├─ let go: 2 .env, 2 .log, over 2 crews
+   ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
+   └─ ✋ 2 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply
+
+## t5 · exit 2
+🧊 git.tree.freeze set --idle 2d --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 1 of 2 · gadget.hung · ✋ its mechanic is at work, mid-turn, for 6d
+   ├─ 2 of 2 · gadget.stray · deep · <size> in <secs>
+   ├─ ejected: 1 crew, <size> of files
+   ├─ refused, each untouched: 1
+   │  └─ gadget.hung  ✋ its mechanic is at work, mid-turn, for 6d
+   │     ├─ once it ends, run this again
+   │     └─ or leave it out: --skip gadget.hung
+   ├─ left alone: 1 not idle yet · 3 there already
+   ├─ let go: 1 .env, 1 .log, over 1 crew
+   ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
+   └─ ✋ 1 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply
+
+## t6 · exit 2
+🌅 git.tree.rethaw --name gadget.quotes --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: another tree sits at gadget.quotes's path
+      ├─ there now: quotes-2, no clone up
+      ├─ frozen: quotes, at deep
+      ├─ move the one that is there, then call both back
+      ├─ git -C <fixture>/dead/<seat>/git/acme/gadget worktree move <fixture>/dead/<seat>/git/acme/_worktrees/gadget.quotes <fixture>/dead/<seat>/git/acme/_worktrees/gadget.quotes-2
+      ├─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes-2 --mode apply
+      └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes --mode apply
+
+## t7 · exit 1
+🌅 git.tree.rethaw --name gadget.quotes --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: deep, frozen 3 days ago · <size> fetched, both hashes fit
+   ├─ laid: branch quotes with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   └─ 💥 MalfunctionError: its install failed: ERR_PNPM_FETCH_404  the registry has no x
+      ├─ its files are whole, and its pnpm-lock.yaml is its own. mend the cause, or open it by hand: rhx duct.open --on duct:///gadget.quotes/mechanic
+      └─ it is at warm. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes --mode apply
+
+## t8 · exit 0
+🌅 git.tree.rethaw --name gadget.quotes --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: warm, frozen 3 days ago
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.quotes/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.quotes/reviewer
+   └─ live
+
+## t8 · what its mechanic is told
+you were frozen <when>, and called back <when>. your files, commits, and .temp are as you left them.
+- your process ended, so any watch, loop, timer, or open ask you had is gone. origin may have moved
+- not kept: .env · .log, 1 file, 11 B
+
+## t10 · exit 0
+🧊 git.tree.freeze set --name gadget.quotes --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ warm: 2 clones and 2 processes ended, 2 terminals closed
+   ├─ cool: node_modules out, <size>
+   ├─ cold: packed, laid aside, and equal by every file
+   ├─ deep: 2 files in the camp backup, each checked by s3
+   ├─ left on this grove: naught
+   ├─ disk: <size> used → <size>
+   └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes --mode apply
+
+## t11 · exit 0
+🧊 git.tree.freeze get
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ live   2 · 1 idle 2d or more
+   │  ├─ gadget.hung   at work 6d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  └─ gadget.asks   idle <mins>   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   ├─ warm   0
+   ├─ cool   2
+   │  ├─ gadget            idle 3d   0 uncommitted, 0 unpushed   files <size>
+   │  └─ gadget.quotes-2   idle 3d   1 uncommitted, 0 unpushed   files <size>
+   ├─ cold   0
+   ├─ deep   3 · <size> in the camp backup, none of it on this grove
+   │  ├─ gadget.tidy     put down 3 days ago by `set --idle 2d --into deep`   2 uncommitted, 1 unpushed   files <size>
+   │  ├─ gadget.stray    put down <a while> ago by `set --idle 2d --into deep`   2 uncommitted, 1 unpushed   files <size>
+   │  ├─ gadget.quotes   put down <a while> ago by `set --name gadget.quotes --into deep`   2 uncommitted, 1 unpushed   files <size>
+   │  └─ to call one back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name <tree> --mode apply
+   ├─ iron: disk <size> of <size> used · ram <size> of <size> used
+   ├─ an eject of the 2 idle 2d or more frees at least <size> of disk, <size> of ram
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep
+
+

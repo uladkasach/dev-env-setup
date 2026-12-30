@@ -35,7 +35,7 @@ source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.sh"
 source "$HERE/.play/permanent/play.snap.operations.sh"
 snapdir="$HERE/.play/permanent/prove.git-tree-freeze-beside-a-pass.snap"
 snap() { # <name> <file>
-  play_snap_verify dir="$snapdir" name="$1" actual="$(sed -E -e "s#$fixture#<fixture>#g" -e "s#as $ME\$#as <seat>#; s#user=$ME#user=<seat>#g" \
+  play_snap_verify dir="$snapdir" name="$1" actual="$(sed -E -e "s#$fixture#<fixture>#g; s#/$ME/#/<seat>/#g" -e "s#as $ME\$#as <seat>#; s#user=$ME#user=<seat>#g" \
     -e "s#$(date -u +%F)#<today>#g" -e 's#detached at [0-9a-f]+#detached at <sha>#g' -e 's#pid [0-9]+#pid <pid>#g' -e 's#since [^ ]*Z#since <when>#g' -e 's#[0-9.]+ (KB|MB|B)#<size>#g' "$2")" || failed=1
 }
 
@@ -195,6 +195,112 @@ snap restore.one-busy "$fixture/out"
 claim "each other one is laid" "$(test -d "$fresh/git/acme/_worktrees/widget.spike" && test -d "$fresh/git/acme/solo" && echo yes)" yes
 claim "the busy one is not" "$(test -e "$fresh/git/acme/_worktrees/widget.feat-x" && echo yes || echo no)" no
 let_go
+GROVE_BACKUP_CREW_LOCK_WAIT_SECS=20
+
+######################################################################
+echo "   [freeze.i002] a crew at cold, and a pass"
+######################################################################
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.crew.operations.sh"
+# shellcheck source=/dev/null
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.freeze.sh"
+# shellcheck source=/dev/null
+source "$BUNDLE/grove.backup.frozen.acts.sh"
+crew_seams_set
+set +o pipefail
+trap '[[ -n "$holder" ]] && kill $holder 2>/dev/null; crews_down; rm -rf "$fixture"' EXIT
+freeze() { ( freeze_main "$@" ) >"$fixture/out" 2>&1; }
+puts_of() { grep -c -e "tree=$1\$" -e "tree=$1/actors\$" "$fixture/puts"; }
+crew_with_talk() { crew_make "$1" && mkdir -p "$(tree_of "$1")/$ACTOR_AMBIENT/projects/p" && printf '{"type":"user","text":"hello from %s"}\n' "$1" >"$(tree_of "$1")/$ACTOR_AMBIENT/projects/p/0b7ef5f1-1c1b-4c5e-9f51-0123456789ab.jsonl"; }
+daily_of() { printf '%s/grove=grove-1/bound=inside/user=%s/org=acme/repo=gadget/tree=%s%s/date=%s.tar.gz' "$BUCKET" "$ME" "$1" "${2:-}" "$(date -u +%F)"; }
+
+q=gadget.feat-q
+crew_with_talk "$q"
+run; claim "a pass puts a crew that is up" "$? · $(puts_of "$q")" "0 · 2"
+freeze set --name "$q" --into cold --mode apply; claim "it goes down to cold" "$?" 0
+packed="$seat/.local/share/grove-freeze/acme/gadget/$q/packed"
+packs_reset
+run; claim "the next pass puts its two packed files" "$? · $(status .verdict) · $(puts_of "$q")" "0 · ok · 2"
+claim "as they are, byte for byte" "$(cmp "$packed/contribution.tar.gz" "$(daily_of "$q")" && cmp "$packed/conversation.tar.gz" "$(daily_of "$q" /actors)" && echo same)" same
+packs_reset; run; claim "and once: the pass after puts naught of it" "$? · $(puts_of "$q")" "0 · 0"
+backup --name "$q"; claim "git.tree.backup of it, a plan" "$?" 0; snap backup.cold.plan "$fixture/out"
+backup --name "$q" --mode apply; claim "and apply: unchanged" "$?" 0; snap backup.cold.unchanged "$fixture/out"
+
+# the grove dies while the crew is cold: its daily copy is a tree again on the next one
+fresh_restore() { ( HOME="$fresh"; grove_backup_seat_home() { printf '%s' "$HOME"; }; restore_main --from grove-1 "$@" ) >"$fixture/out" 2>&1; }
+fresh_tree() { printf '%s/git/acme/_worktrees/%s' "$fresh" "$1"; }
+rm -rf "$fresh"; mkdir -p "$fresh"
+fresh_restore --of acme/gadget --tree "$q"; claim "a grove that died with a crew at cold: its daily copy lays" "$?" 0
+claim "its edit, its note, and its conversation" "$(tail -n 1 "$(fresh_tree "$q")/src/quote.ts") · $(cat "$(fresh_tree "$q")/notes.md") · $(grep -c "hello from $q" "$(fresh_tree "$q")/$ACTOR_AMBIENT/projects/p/"*.jsonl)" "// an edit · notes · 1"
+
+# another tree at its path
+gx -C "$gadget" worktree add -q -b feat-q-2 "$(tree_of "$q")" origin/main
+packs_reset; run; claim "another tree sits at its path: the pass ends ✗" "$?" 1
+grep -F -e 'frozen crew' -e 'in no subject' "$fixture/run.out" >"$fixture/out"; snap pass.cold-beside-a-tree "$fixture/out"
+claim "that tree goes up by the usual rule" "$(puts_of "$q")" 1
+gx -C "$gadget" worktree remove --force "$(tree_of "$q")" && gx -C "$gadget" branch -qD feat-q-2
+
+echo "   a crew that moves while a pass runs"
+# .what = a pass whose walk read a crew at an older moment
+run_walked() { # <kind> <path> <tree>
+  ( walked="$1"$'\t'"$ME"$'\t'"$2"$'\t'"user=$ME/org=acme/repo=gadget/tree=$3"; grove_backup_units_walk() { printf '%s\n' "$walked"; }; grove_backup_run ) >"$fixture/run.out" 2>&1
+}
+packs_reset; run_walked worktree "$(tree_of "$q")" "$q"; claim "it went to cold since the walk: its packed file goes up, its conversation is there already" "$? · $(puts_of "$q")" "0 · 1"
+crew_with_talk gadget.feat-r
+packs_reset; run_walked packed "$seat/.local/share/grove-freeze/acme/gadget/gadget.feat-r/packed" gadget.feat-r
+claim "it came back since the walk: its tree goes up" "$? · $(puts_of gadget.feat-r)" "0 · 2"
+cp -a "$packed" "$fixture/packed.kept"
+freeze set --name "$q" --into deep --mode apply; claim "it goes down to deep" "$?" 0
+packs_reset; run_walked packed "$packed" "$q"; claim "it went to deep since the walk: no copy, no fault" "$? · $(puts_of "$q")" "0 · 0"
+packs_reset; run_walked worktree "$(tree_of "$q")" "$q"; claim "the same, walked as a tree" "$? · $(puts_of "$q")" "0 · 0"
+# a freeze to deep that was cut once its record was up
+mkdir -p "${packed%/*}" && cp -a "$fixture/packed.kept" "$packed" && : >"${packed%/*}/put-begun"
+packs_reset; run; claim "its files are here, and its record is up: no daily copy lands over it" "$? · $(puts_of "$q")" "0 · 0"
+backup --name "$q" --mode apply; claim "nor one by name" "$?" 2; snap backup.deep "$fixture/out"
+rm -rf "$seat/.local/share/grove-freeze"
+packs_reset; run_walked worktree "$(tree_of gadget.feat-s)" gadget.feat-s; claim "a tree a hand deleted since the walk is a fault, as ever" "$?" 1
+
+######################################################################
+echo "   a restore of a grove that died with frozen crews"
+######################################################################
+freeze_at="$(find "$BUCKET" -path "*/tree=$q/freeze=*" -name crew.json -printf '%h\n' | sed 's/.*freeze=//')"
+record="$(find "$BUCKET" -path "*/tree=$q/freeze=*" -name crew.json)"
+snap_restore() { sed "s/$freeze_at/<freeze>/g" "$fixture/out" >"$fixture/out.masked"; snap "$1" "$fixture/out.masked"; }
+rm -rf "$fresh"; mkdir -p "$fresh"
+fresh_restore --all; claim "--all: the frozen one is passed by" "$? · $(test -e "$(fresh_tree "$q")" && echo laid || echo not)" "0 · not"
+tail -n 3 "$fixture/out" >"$fixture/tail"; snap restore.all.frozen "$fixture/tail"
+fresh_restore --of acme/gadget --tree "$q"; claim "--tree: refused, with its call back" "$? · $(test -e "$(fresh_tree "$q")" && echo laid || echo not)" "2 · not"; snap restore.tree.frozen "$fixture/out"
+fresh_restore --of acme/gadget --tree "$q" --into "$fresh/aside"; claim "--into: its daily copy, aside" "$? · $(cat "$fresh/aside/notes.md")" "0 · notes"
+fresh_restore --of acme/gadget --tree "$q" --day "$freeze_at"; claim "--day <freeze>, with no --into" "$?" 2; snap_restore restore.freeze.no-into
+fresh_restore --of acme/gadget --tree "$q" --day 2020-01-01T000000Z --into "$fresh/none"; claim "--day <no freeze of it>" "$?" 2; snap restore.freeze.none "$fixture/out"
+fresh_restore --of acme/gadget --tree "$q" --day "$freeze_at" --into "$fresh/frozen"
+claim "--day <freeze> --into: the frozen copy, with its scratch and its conversation" "$? · $(cat "$fresh/frozen/.temp/plan.md") · $(cat "$fresh/frozen/$ACTOR_AMBIENT/projects/p/"*.jsonl | grep -c hello)" "0 · scratch · 1"
+snap_restore restore.freeze.into
+
+echo "   a newer tree wore its name"
+touch -d '-2 hours' "$record"
+gx -C "$gadget" worktree add -q -b feat-q-3 "$(tree_of "$q")" origin/main && printf 'the newer one\n' >"$(tree_of "$q")/newer.md"
+run >/dev/null; gx -C "$gadget" worktree remove --force "$(tree_of "$q")"
+fresh_restore --all; claim "--all: neither is laid" "$? · $(test -e "$(fresh_tree "$q")" && echo laid || echo not)" "2 · not"
+tail -n 4 "$fixture/out" >"$fixture/tail"; snap restore.all.newer "$fixture/tail"
+fresh_restore --of acme/gadget --tree "$q"; claim "--tree: neither is laid" "$?" 2; snap restore.tree.newer "$fixture/out"
+fresh_restore --of acme/gadget --tree "$q" --day 2020-01-01; claim "--day before either: neither" "$?" 2
+fresh_restore --of acme/gadget --tree "$q" --day "$(date -u +%F)"; claim "the line it names lays the newer tree" "$? · $(cat "$(fresh_tree "$q")/newer.md")" "0 · the newer one"
+
+echo "   it was called back"
+rm -rf "$fresh"; mkdir -p "$fresh"
+own="${record/grove=grove-1/grove=grove-2}"; own="${own%/*}/rethaw.json"
+mkdir -p "${own%/*}" && echo '{}' >"$own"
+fresh_restore --of acme/gadget --tree "$q"; claim "by another grove than this one: still frozen" "$?" 2
+( printf 'grove-2\n' >"$fixture/etc/name"; fresh_restore --of acme/gadget --tree "$q" ); claim "by this grove, which replaced the old one: a tree like any" "$?" 0
+printf 'grove-1\n' >"$fixture/etc/name"
+echo '{}' >"${record%/*}/rethaw.json"; rm -rf "$fresh"; mkdir -p "$fresh"
+fresh_restore --all; claim "by the old one itself: --all lays it" "$? · $(test -e "$(fresh_tree "$q")" && echo laid || echo not)" "0 · laid"
+
+rm -rf "$fresh"; mkdir -p "$fresh"
+STUB_CLASS=DEEP_ARCHIVE; fresh_restore --all; claim "--all, each copy awaits a thaw: not done, exit 2" "$?" 2
+fresh_restore --of acme/gadget --tree "$q"; claim "one named alone that awaits a thaw: exit 0, as ever" "$?" 0
+STUB_CLASS=STANDARD
 
 [[ "$failed" -ne 0 ]] && { echo "💥 MalfunctionError: a claim failed" >&2; exit 1; }
 echo "🌲 all claims passed ✔"

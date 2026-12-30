@@ -142,7 +142,7 @@ rc=0
 
 🗄️ git.tree.backup.get
    ├─ grove: grove-1
-   ├─ backup: ✗ FAILED · 1 tree's commits ride in no subject · <age> · never ok
+   ├─ backup: ✗ FAILED · 1 tree's work rides in no subject · <age> · never ok
    │  ├─ last run: <date>T<hh:mm>Z · 9 subjects · 9 put · 0 skipped · 1 failed · 1 of the failed is no subject
    │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: never

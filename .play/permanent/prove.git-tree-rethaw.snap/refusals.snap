@@ -1,0 +1,41 @@
+## deep, its branch there with other commits
+✋ its branch moved since it was frozen: beav/x was at aaaaaaaaaaaa, and is at bbbbbbbbbbbb
+   ├─ give what is there now a name of its own: git -C /s/git/acme/widget branch -m beav/x beav/x-2
+   ├─ then: cd <here> && rhx git.tree.rethaw --name widget.feat-x --mode apply
+
+## its branch, checked out in another tree
+✋ its branch beav/x is checked out in another tree: /s/other
+   ├─ check out another branch there, then: cd <here> && rhx git.tree.rethaw --name widget.feat-x --mode apply
+
+## another tree at its path, that no freeze put down
+✋ another tree sits at widget.feat-x's path
+   ├─ there now: beav/x-2, 1 of its clones up
+   ├─ frozen: beav/x, at deep
+   ├─ move the one that is there, then call both back
+   ├─ rhx duct.stop --on duct:///widget.feat-x/mechanic
+   ├─ git -C /s/git/acme/widget worktree move /s/git/acme/_worktrees/widget.feat-x /s/git/acme/_worktrees/widget.feat-x-2
+   ├─ cd <here> && rhx git.tree.rethaw --name widget.feat-x-2 --mode apply
+   ├─ cd <here> && rhx git.tree.rethaw --name widget.feat-x --mode apply
+
+## files with no git where it had its dir
+✋ files that are no crew sit where widget.feat-x had its dir: /s/git/acme/_worktrees/widget.feat-x
+   ├─ look at them, then move them aside: mv /s/git/acme/_worktrees/widget.feat-x /s/git/acme/_worktrees/widget.feat-x.aside
+   ├─ then: cd <here> && rhx git.tree.rethaw --name widget.feat-x --mode apply
+
+## a dir with no git
+✋ widget.feat-x has no git of its own, so none was ever frozen, and no record says who worked there
+   ├─ open it by hand: rhx duct.open --on duct:///widget.feat-x/mechanic
+
+## a restore that was cut
+✋ a restore of widget.feat-x was cut, and laid it in part
+   ├─ finish it first: cd <here> && rhx git.tree.backup.restore --from <its grove> --of acme/widget --tree widget.feat-x
+
+## a record that cannot be read
+✋ the record of its last freeze cannot be read: v is no number
+   ├─ it sits at /s/git/r.json. move it aside, then run this again
+
+## a command runs in the window of its clone
+✋ its mechanic runs a command, where its clone would come back: `vim`
+   ├─ once it ends, run this again, from a window that is not the crew's
+
+

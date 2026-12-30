@@ -794,7 +794,7 @@ gx clone -q "$clone" "$seat/git/acme/_worktrees/widget" 2>/dev/null
 gx -C "$seat/git/acme/_worktrees/widget" commit -q --allow-empty -m 'unpushed in the twin'
 run
 claim "gap · a tree whose commits ride in no unit fails the pass" test "$(status .verdict)" == failed
-claim "gap · the cause names it" test "$(status .cause)" == "1 tree's commits ride in no subject"
+claim "gap · the cause names it" test "$(status .cause)" == "1 tree's work rides in no subject"
 claim "gap · its failure names the dir and the fix" \
   bash -c '[[ "$1" == "user=$2/org=acme/orphan=widget walk "*"rename the dir" ]]' _ \
   "$(jq -r '.failures[] | "\(.unit) \(.kind) \(.why)"' "$STATE/status.json")" "$ME"

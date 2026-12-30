@@ -15,7 +15,7 @@ the skills split between the grove and the admin tier. the order lives in no sin
 | 3 | grove | move each keeper out of the old lane: a pass does it. a hibernated grove wakes first | `rhx git.grove.wake <grove>`, then `rhx git.grove.send <grove>.ground --what 'sudo systemctl start grove-backup.service'` (the camper seat has no sudo; the admin seat is the `<grove>.ground` entry. a grove with no `.ground` entry registered has no seat here that can start it: the admin who runs the grove starts it) |
 | 3b | admin | a keeper in `DEEP_ARCHIVE` thaws first; the plan names the thaw, and the refusal prints it for the admin seat | `rhx git.grove.backup.migrate` (plan), then `rhx git.grove.backup.thaw --grove <grove> --key <key>` (add `--read` to read the head only) |
 | 4 | grove | write the tags: keepers `keep`, every other legacy snapshot and each old version `migrate` | `rhx git.grove.backup.migrate --mode apply` |
-| 5 | grove | prove it: four counts at zero, the refused lays at zero, one tree and one chain laid aside | `rhx git.grove.backup.migration.verify` |
+| 5 | grove | prove it: four counts at zero, the refused lays at zero, one tree and one home laid aside | `rhx git.grove.backup.migration.verify` |
 | 6 | admin | read every grove at once | `rhx git.forest.backup.migration.get` |
 | 7 | infra | turn the lifecycle rules on, only when step 6 reads ✓ for every grove | owed by ahbode/infrastructure |
 

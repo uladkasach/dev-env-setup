@@ -1,0 +1,14 @@
+🧊 git.tree.freeze set --idle 2d --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 1 of 2 · gadget.stray · stopped partway: ✋ the backup refused it: access denied: s3:PutObject
+   ├─ stopped partway: 1
+   │  └─ gadget.stray  at cold  ✋ the backup refused it: access denied: s3:PutObject
+   │     ├─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+   │     └─ it is at cold. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.stray --mode apply
+   ├─ not reached: 1 crew, as each one was: the next would meet the same
+   ├─ left alone: 8 not idle yet · 8 there already
+   ├─ passed by: 1 dir with no git of its own. each pass backs them up
+   ├─ let go: 1 .env, 1 .log, over 1 crew
+   ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
+   └─ ✋ 2 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply

@@ -1,0 +1,31 @@
+🧊 git.tree.freeze set --idle 2d --into deep --skip gadget.kept --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ skipped: gadget.kept
+   ├─ gadget.cut · a freeze of it was cut: its dir is back, and this one starts over
+   ├─ 1 of 9 · gadget.cut · deep · <size> in <secs>
+   ├─ 2 of 9 · gadget.cold · deep · <size> in <secs>
+   ├─ 3 of 9 · gadget.ended · deep · <size> in <secs>
+   ├─ 4 of 9 · gadget.stray · ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, gadget_young/foreman
+   ├─ 5 of 9 · gadget.turn · ✋ its mechanic is at work, mid-turn, for 3d
+   ├─ 6 of 9 · gadget.typed · ✋ someone typed to its mechanic <a while> ago, and naught was sent
+   ├─ 7 of 9 · gadget.up · deep · <size> in <secs>
+   ├─ 8 of 9 · gadget.crashed · deep · <size> in <secs>
+   ├─ 9 of 9 · gadget · warm in <secs>
+   ├─ ejected: 5 crews, <size> of files
+   ├─ 1 clone at warm: a repo's clone stays on its grove
+   ├─ refused, each untouched: 3
+   │  ├─ gadget.stray  ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, gadget_young/foreman
+   │  │  ├─ end it, then run this again
+   │  │  └─ or leave it out: --skip gadget.stray
+   │  ├─ gadget.turn  ✋ its mechanic is at work, mid-turn, for 3d
+   │  │  ├─ once it ends, run this again
+   │  │  └─ or leave it out: --skip gadget.turn
+   │  └─ gadget.typed  ✋ someone typed to its mechanic <a while> ago, and naught was sent
+   │     ├─ send it, or clear it; by name it goes 10m after the last key
+   │     └─ or leave it out: --skip gadget.typed
+   ├─ left alone: 1 at work · 3 not idle yet · 3 there already · 1 unread, gadget.unread
+   ├─ passed by: 1 dir with no git of its own. each pass backs them up
+   ├─ let go: 4 .env, 4 .log, over 4 crews
+   ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
+   └─ ✋ 3 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --skip gadget.kept --mode apply

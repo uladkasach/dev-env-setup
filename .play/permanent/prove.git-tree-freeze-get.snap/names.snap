@@ -1,0 +1,128 @@
+🧊 git.tree.freeze get --name gadget.young
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: live
+   ├─ idle: 3h
+   ├─ aboard: mechanic
+   ├─ it has: branch young with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.young --into deep
+
+🧊 git.tree.freeze get --name gadget.idle
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: live
+   ├─ idle: 5d
+   ├─ aboard: foreman, a shell · mechanic
+   ├─ it has: branch idle with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.idle --into deep
+
+🧊 git.tree.freeze get --name gadget.odd
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: live
+   ├─ idle: 3d
+   ├─ unread: a clone that says "dreamy", pid <pid>
+   ├─ aboard: mechanic
+   ├─ it has: branch odd with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.odd --into deep
+
+🧊 git.tree.freeze get --name gadget.busy
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: live
+   ├─ at work: 5h
+   ├─ aboard: mechanic
+   ├─ it has: branch busy with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.busy --into deep
+
+🧊 git.tree.freeze get --name gadget.crashed
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: warm
+   ├─ no freeze put it down, and no clone of it runs
+   ├─ idle: 4d
+   ├─ aboard: mechanic
+   ├─ it has: branch crashed with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.crashed --mode apply
+
+🧊 git.tree.freeze get --name gadget.warm
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: warm
+   ├─ put down <a while> ago by `set --name gadget.warm --into warm`
+   ├─ aboard: mechanic
+   ├─ it has: branch warm with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.warm --mode apply
+
+🧊 git.tree.freeze get --name gadget.cool
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: cool
+   ├─ put down <a while> ago by `set --name gadget.cool --into cool`
+   ├─ aboard: mechanic
+   ├─ it has: branch cool with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.cool --mode apply
+
+🧊 git.tree.freeze get --name gadget.cold
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: cold, packed on this grove · <size>
+   ├─ put down <a while> ago by `set --name gadget.cold --into cold`
+   ├─ aboard: mechanic
+   ├─ it has: branch cold with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   ├─ let go: .env · .log, 1 file, <size>
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.cold --mode apply
+
+🧊 git.tree.freeze get --name gadget.deep
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: deep, in the camp backup · <size>
+   ├─ put down <a while> ago by `set --name gadget.deep --into deep`
+   ├─ aboard: mechanic · reviewer
+   ├─ it has: branch deep with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ let go: .env · .log, 1 file, <size>
+   ├─ left on this grove: naught
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.deep --mode apply
+
+🧊 git.tree.freeze get --name gadget.back
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: live
+   ├─ idle: 4h
+   ├─ aboard: mechanic
+   ├─ it has: branch back with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.back --into deep
+
+🧊 git.tree.freeze get --name gadget.cut
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: freeze unfinished
+   ├─ put down <a while> ago by `set --name gadget.cut --into deep`
+   ├─ a freeze of it was cut. to finish it: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.cut --into deep --mode apply
+   ├─ aboard: mechanic
+   ├─ it has: branch cut with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   ├─ let go: .env · .log, 1 file, <size>
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.cut --mode apply
+
+🧊 git.tree.freeze get --name gadget.lost
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: cool
+   ├─ no freeze put it down, and no clone of it runs
+   ├─ idle: 26h
+   ├─ it has: branch new
+   ├─ 🌙 another crew of this name is at deep, on lost
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.lost --mode apply
+
+🧊 git.tree.freeze get --name gadget
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: cool
+   ├─ no freeze put it down, and no clone of it runs
+   ├─ idle: 30d
+   ├─ it has: branch main
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget --mode apply
+
+🧊 git.tree.freeze get --name widget.dropped
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: warm
+   ├─ it has no git of its own. each pass backs its files up, as they are
+   ├─ idle: 30d
+   └─ next: open it by hand: rhx duct.open --on duct:///widget.dropped/mechanic
+
+🧊 git.tree.freeze get --name widget.feat-x
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: warm
+   ├─ no freeze put it down, and no clone of it runs
+   ├─ idle: 30d
+   ├─ it has: branch feat-x with its 3 unpushed commits, 4 uncommitted files, 1 conversation
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name widget.feat-x --mode apply
+
+

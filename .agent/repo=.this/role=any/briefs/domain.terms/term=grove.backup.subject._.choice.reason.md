@@ -20,10 +20,10 @@ chosen over:
 
 ### dispute: a conversation dir as a subject of its own — raised 2026-12-06 — status: RESOLVED (it is part of its subject)
 - raised.by  = the wisher, on the grove backup efficiency and bounds routes
-- claim      = a tree's `.agent/.actors` is its own subject, since it rides apart as a chain
-- counter    = the chain is per tree: its key sits under the tree's own key (`…/repo=<r>/tree=<t>/actors/chain=…`), a pass counts the tree and its chain once, and a restore lays the tree, then its chain
-- resolution = a conversation dir is part of its subject. the subject rides two lanes (`term=grove.backup.lane`): the full lane for its work, the chain lane for its conversation dir. `~/.claude` is a home subject that rides its chain lane alone
+- claim      = a tree's `.agent/.actors` is its own subject, since it is a file apart
+- counter    = that file is the tree's: its key sits under the tree's own key (`…/repo=<r>/tree=<t>/actors/…`), a pass counts the tree once, and a restore lays the tree, then its conversation
+- resolution = a conversation dir is part of its subject. a tree is two files, `grove.backup.contribution` and `grove.backup.conversation`; `~/.claude` is a home subject, and one file
 
 ## .evidence
 
-enumerated before the word was picked (`rule.require.enumerate-before-you-name`): clone, worktree, orphan, setaside, home. `subject` covers each and excludes its neighbours: a lone file is no subject; a whole grove is the backup, not one subject; a conversation dir is a lane of its subject, not a subject.
+enumerated before the word was picked (`rule.require.enumerate-before-you-name`): clone, worktree, orphan, setaside, home. `subject` covers each and excludes its neighbours: a lone file is no subject; a whole grove is the backup, not one subject; a conversation dir is one of its tree's two files, not a subject.

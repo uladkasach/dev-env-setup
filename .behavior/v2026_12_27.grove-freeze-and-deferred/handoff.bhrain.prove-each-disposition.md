@@ -1,6 +1,6 @@
 # draft dispatch: ehmpathy/rhachet-roles-bhrain
 
-status: a draft, for review. not sent.
+status: sent.
 
 title: `feat(driver): each concern is conceded, deferred, or disputed on proof, and what is not done here leaves a cascade`
 

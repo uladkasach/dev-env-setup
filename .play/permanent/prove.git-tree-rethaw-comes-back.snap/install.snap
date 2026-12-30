@@ -1,0 +1,51 @@
+## the first try fails, into warm
+🌅 git.tree.rethaw --name gadget.behind --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: deep, frozen <a while> ago · <size> fetched, both hashes fit
+   ├─ laid: branch behind with its 1 unpushed commit, 4 uncommitted files, 2 conversations, .temp
+   ├─ 🌙 the install failed, and went on with no scripts: ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with frozen-lockfile
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   └─ warm. to call its crew back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.behind --mode apply
+
+## the first try fails, into live
+🌅 git.tree.rethaw --name gadget.behind --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool, frozen <a while> ago
+   ├─ 🌙 the install failed, and went on with no scripts: ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with frozen-lockfile. each clone is told
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.behind/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.behind/reviewer
+   └─ live
+
+## both tries fail
+🌅 git.tree.rethaw --name gadget.both --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cold, frozen <a while> ago
+   ├─ laid: branch both with its 1 unpushed commit, 3 uncommitted files, 2 conversations, .temp
+   └─ 💥 MalfunctionError: its install failed: ERR_PNPM_FETCH_404  the registry has no x
+      ├─ its files are whole, and its pnpm-lock.yaml is its own. mend the cause, or open it by hand: rhx duct.open --on duct:///gadget.both/mechanic
+      └─ it is at warm. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.both --mode apply
+
+## a second try was cut
+🌅 git.tree.rethaw --name gadget.cut --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: warm, frozen <a while> ago
+   ├─ its own pnpm-lock.yaml is back, from a cut install; the one that was there: .temp/pnpm-lock.<when>.yaml
+   ├─ installed: its packages
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.cut/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.cut/reviewer
+   └─ live
+
+## its own prepare writes a file
+🌅 git.tree.rethaw --name gadget.prepare --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool, frozen <a while> ago
+   ├─ installed: its packages
+   ├─ the install changed: made.md
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.prepare/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.prepare/reviewer
+   └─ live
+
+

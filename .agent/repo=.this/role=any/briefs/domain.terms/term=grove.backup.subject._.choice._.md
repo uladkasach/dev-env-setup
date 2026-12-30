@@ -18,15 +18,16 @@ what a snapshot is taken of: one whole dir on the box that a backup captures and
 - `setaside` — a tree set aside by `git tree del`, packed as plain files
 - `home` — `~/.claude` or `~/.rhachet`
 
-a conversation dir is part of its subject, never a subject of its own. it rides the subject's
-**chain lane**: a base, then one segment per pass with only what changed. the rest of the
-subject rides its **full lane**: one tarball per day it changed. both lanes live under the
-subject's own key, and a pass counts the subject once:
+a conversation dir is part of its tree, never a subject of its own. a tree is two whole files, each put on a day
+it changed: what the crew made, and what it said. both sit under the tree's own key, and a pass counts the tree
+once. every other subject is one whole file:
 
 ```
-…/tree=<x>/date=<day>.tar.gz                       # full lane: the tree's work
-…/tree=<x>/actors/chain=<ts>/seg=NNNN.tar.gz       # chain lane: the tree's .agent/.actors
-…/home=.claude/chain=<ts>/seg=NNNN.tar.gz          # ~/.claude rides its chain lane alone
+…/tree=<x>/date=<day>.tar.gz                       # its contribution
+…/tree=<x>/actors/date=<day>.tar.gz                # its conversation: the tree's .agent/.actors
+…/home=.claude/date=<day>.tar.gz                   # a home, whole
+…/tree=<x>/freeze=<when>/contribution.tar.gz       # the same two of a frozen crew, at an address of that freeze alone
+…/tree=<x>/freeze=<when>/conversation.tar.gz
 ```
 
 a subject has many snapshots (`term=grove.backup.snapshot`); the newest is the one a restore reads.

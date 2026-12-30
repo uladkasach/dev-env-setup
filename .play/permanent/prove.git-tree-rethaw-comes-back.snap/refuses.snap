@@ -1,0 +1,100 @@
+## at deep, and the backup is out of reach
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: the bucket could not be listed
+      └─ the endpoint reset the connection
+
+## a field of its record that no crew could have
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: the record of the crew at deep is refused: a seat's session is no session id
+      └─ naught was changed. a freeze writes a whole one, so read who wrote this: rhx git.tree.backup.get --from grove-1 --list
+
+## in the slow archive
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: its files sit in the slow archive (DEEP_ARCHIVE), and no grove may thaw them
+      ├─ at the admin tier: rhx git.grove.backup.thaw --grove grove-1 --key 'grove=grove-1/bound=inside/user=<seat>/org=acme/repo=gadget/tree=gadget.r/freeze=<when>/contribution.tar.gz'
+      └─ it reads 12 to 48 hours after that. then run this again
+
+## in the slow archive, its thaw under way
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: its files sit in the slow archive, and their thaw is under way
+      └─ it reads 12 to 48 hours after it was asked. then run this again
+
+## too little room
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: too little room for its files and its install, by <size>
+      └─ make room, then run this again. a crew to put down: cd ~/git/more/dev-env-setup && rhx git.tree.freeze get
+
+## what came down is not what its record names
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: what came down is not the file its record names: contribution.tar.gz
+      ├─ naught of it was laid. run this again; if it says so again, the copy in the backup is torn
+      └─ it is at deep. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+
+## the backup lets no one read it
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: the backup refused it: access denied: s3:GetObject
+      └─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+
+## its branch is there, with other commits
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: its branch moved since it was frozen: r was at <sha>, and is at <sha>
+      ├─ give what is there now a name of its own: git -C <fixture>/dead/<seat>/git/acme/gadget branch -m r r-2
+      └─ then: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+
+## another tree at its path, that no freeze put down
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: another tree sits at gadget.r's path
+      ├─ there now: r-2, no clone up
+      ├─ frozen: r, at deep
+      ├─ move the one that is there, then call both back
+      ├─ git -C <fixture>/dead/<seat>/git/acme/gadget worktree move <fixture>/dead/<seat>/git/acme/_worktrees/gadget.r <fixture>/dead/<seat>/git/acme/_worktrees/gadget.r-2
+      ├─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r-2 --mode apply
+      └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+
+## another tree at its path, that a freeze put down
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 🌙 another crew of this name is at deep, on r. this is the one nearest to live
+   ├─ from: warm, frozen <a while> ago
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.r/mechanic
+   └─ live
+
+## from cold
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: its branch r is checked out in another tree: <fixture>/dead/<seat>/elsewhere
+      └─ check out another branch there, then: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+
+## from deep
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: its branch r is checked out in another tree: <fixture>/dead/<seat>/elsewhere
+      └─ check out another branch there, then: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+
+## neither the clone beside it nor origin has a commit of it
+🌅 git.tree.rethaw --name gadget.lost --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: deep, frozen <a while> ago · <size> fetched, both hashes fit
+   └─ 💥 MalfunctionError: it could not be laid: HEAD (<sha>) is not whole here, and origin does not have the rest: git says error: Could not read <sha>
+      └─ it is at deep. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.lost --mode apply
+
+## a tier that is no way up
+✋ ConstraintError: --into takes live or warm, got 'cool'
+   └─ to put a crew down: rhx git.tree.freeze --help
+
+## no crew of that name
+🌅 git.tree.rethaw --name gadget.none --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no crew is named 'gadget.none' on this grove
+      └─ the closest: gadget.lost · gadget.r · gadget
+
+

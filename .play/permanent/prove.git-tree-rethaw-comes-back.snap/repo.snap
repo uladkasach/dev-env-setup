@@ -1,0 +1,23 @@
+## a repo within it
+🌅 git.tree.rethaw --name gadget.vendor --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cold, frozen <a while> ago
+   ├─ laid: branch vendor with its 1 unpushed commit, 3 uncommitted files, 2 conversations, .temp
+   ├─ 🌙 1 key of a nested git config left as a comment there, since a key can run a command on the next git act
+   │  └─ vendor/lib/.git/config: core.fsmonitor
+   ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it
+   │  └─ chmod +x vendor/lib/.git/hooks/pre-commit
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   └─ warm. to call its crew back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.vendor --mode apply
+
+## the repo's clone is absent
+🌅 git.tree.rethaw --name gadget.absent --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: deep, frozen <a while> ago · <size> fetched, both hashes fit
+   ├─ laid: branch absent with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   └─ warm. to call its crew back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.absent --mode apply
+
+

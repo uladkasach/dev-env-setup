@@ -113,8 +113,10 @@ always:
     # names it in a `.refs` line — so the parent is the way in. an
     # `.example.case=` file is the same, listed in its parent's `.examples`
     # the exit-node plan is cited by `network.vpn.set` and the outbound invariant
+    # each constraint of a subdomain is listed in its `inventory.of=*._.md`, which stays
     not:
       - briefs/domain.terms/term=*
+      - briefs/domain/**/*.case=*
       - briefs/**/*.demo=*
       - briefs/**/*.example.case=*
       - briefs/grove/reach/plan.exit-node.md

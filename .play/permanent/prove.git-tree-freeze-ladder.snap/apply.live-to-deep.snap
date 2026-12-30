@@ -1,0 +1,10 @@
+🧊 git.tree.freeze set --name gadget.feat-w --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ warm: 1 clone and 1 process ended, 1 terminal closed
+   ├─ cool: node_modules out, <size>
+   ├─ cold: packed, laid aside, and equal by every file
+   ├─ deep: 2 files in the camp backup, each checked by s3
+   ├─ let go: .env · .log, 1 file, <size>
+   ├─ left on this grove: naught
+   ├─ disk: <size> used → <size>
+   └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-w --mode apply

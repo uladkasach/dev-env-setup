@@ -89,6 +89,7 @@ grove_backup_files_kb() {
 #   an append never repacks the tree. a path git TRACKS there is work, and rides with the tree (F8)
 GROVE_BACKUP_UNIT_VERSION=4
 GROVE_BACKUP_UNIT_GIT_STATE=(HEAD index ORIG_HEAD MERGE_HEAD MERGE_MSG CHERRY_PICK_HEAD rebase-merge rebase-apply)
+GROVE_BACKUP_UNIT_GIT_STATE_MORE=()
 
 # .what = the dir of a tree whose untracked paths ride as its conversation, apart from its contribution
 # .why declared once: the pack cuts it, the change checks prune it, the conversation's pack reads it,
@@ -489,11 +490,13 @@ grove_backup_staged_secret_cuts() {
 # .why `GIT_OPTIONAL_LOCKS=0`: a read such as `diff` or `status` may refresh the index
 #   and so take `index.lock`; on a live clone that lock would fail a clone's own git
 #   act mid-pass. the backup only reads, so it never takes a lock it can skip
+# .why `core.fsmonitor=false`: a repo's config may name a command there, and each `status`
+#   would run it — as us, in a tree we only read — and then trust its word on what changed
 ######################################################################
 grove_backup_git() {
   local path="$1"
   shift
-  GIT_OPTIONAL_LOCKS=0 git -c safe.directory='*' -c core.quotepath=off -C "$path" "$@"
+  GIT_OPTIONAL_LOCKS=0 git -c safe.directory='*' -c core.quotepath=off -c core.fsmonitor=false -C "$path" "$@"
 }
 
 # .what = a url with its credential stripped, so none lands in a unit
@@ -761,8 +764,12 @@ grove_backup_pack_tree_settled() {
 #   one per line in $2
 # rc 0 = origin answered · 1 = no origin · 2 = origin did not answer (this box's own
 #   view of origin is written instead, so the pack stays small, and the unit packs again)
+# .why GROVE_BACKUP_ORIGIN_SHAS, where a caller sets it: that answer, asked already. a freeze packs against
+#   the one it proves the pack by, and asks no network once a clone was ended
+GROVE_BACKUP_ORIGIN_SHAS=""
 grove_backup_origin_shas() {
   local path="$1" out="$2" raw
+  [[ -n "$GROVE_BACKUP_ORIGIN_SHAS" ]] && { cat -- "$GROVE_BACKUP_ORIGIN_SHAS" >"$out"; return 0; }
   raw="$out.raw"
   grove_backup_git "$path" remote get-url origin >/dev/null 2>&1 || { : >"$out"; return 1; }
   if timeout -k 5 60 env GIT_TERMINAL_PROMPT=0 git -c safe.directory='*' -C "$path" ls-remote origin HEAD 'refs/tags/*' >"$raw" 2>/dev/null </dev/null; then
@@ -982,7 +989,8 @@ grove_backup_stage_objects() {
 #   test and the copy (ORIG_HEAD, MERGE_HEAD) is no fault: the tree simply no longer holds it
 grove_backup_stage_checkout() {
   local gd="$1" cd="$2" gb="$3" kind="$4" head_ref="$5" rel
-  for rel in "${GROVE_BACKUP_UNIT_GIT_STATE[@]}" logs/HEAD; do
+  # a frozen crew takes each file a tool left there too (grove_backup_frozen_git_rides); a daily pack names none
+  for rel in "${GROVE_BACKUP_UNIT_GIT_STATE[@]}" "${GROVE_BACKUP_UNIT_GIT_STATE_MORE[@]}" logs/HEAD; do
     [[ -e "$gd/$rel" ]] || continue
     grove_backup_stage_copy "$gd/$rel" "$gb/checkout/$rel" || return 2
   done

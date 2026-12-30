@@ -145,7 +145,7 @@ grove_backup_prefix_ask() { # <agent dir> <index>
 #   has the box's run lock, clears it
 ######################################################################
 grove_backup_run_begin() {
-  local base entry door
+  local base door
   GROVE_BACKUP_RULES_DIGEST="$(grove_backup_pack_rules_digest)"
   GROVE_BACKUP_ORIGIN_UNCHECKED=0
   GROVE_BACKUP_TAG_DECLINED=0 GROVE_BACKUP_TAG_FAULT=0 GROVE_BACKUP_TAG_LANDED=0 GROVE_BACKUP_CLOCK_OFF=0
@@ -156,12 +156,7 @@ grove_backup_run_begin() {
 
   # one act at a time clears and makes, so none clears a dir that was made and not yet locked
   exec {door}>>"$base.lock" && flock -w 60 "$door" || return 1
-  for entry in "$base"/* "$base"/.[!.]*; do
-    [[ -e "$entry" || -L "$entry" ]] || continue
-    [[ -f "$entry/live" || "${1:-}" == pass ]] || continue
-    [[ -f "$entry/live" ]] && ! flock -n "$entry/live" true && continue
-    grove_backup_scratch_clear "$entry"
-  done
+  grove_backup_run_clear_dead "$base" "${1:-}"
   GROVE_BACKUP_RUN_TMP="$(mktemp -d "$base/run.XXXXXX")" \
     && exec {GROVE_BACKUP_RUN_FD}>"$GROVE_BACKUP_RUN_TMP/live" \
     && flock -n "$GROVE_BACKUP_RUN_FD"
@@ -174,11 +169,30 @@ grove_backup_run_begin() {
   : >"$GROVE_BACKUP_PASS_PUTS" && : >"$GROVE_BACKUP_RUN_TMP/failures.json"
 }
 
+# .what = clear the scratch of each act that died: its lock is free. the caller has the door
+grove_backup_run_clear_dead() { # <base> [pass]
+  local entry
+  for entry in "$1"/* "$1"/.[!.]*; do
+    [[ -e "$entry" || -L "$entry" ]] || continue
+    [[ -f "$entry/live" || "${2:-}" == pass ]] || continue
+    [[ -f "$entry/live" ]] && ! flock -n "$entry/live" true && continue
+    grove_backup_scratch_clear "$entry"
+  done
+}
+
 # .what = close it: the scratch goes, and its lock with it
+# .why it clears the dead again: a child of a killed act keeps that act's lock until it ends, so at the
+#   begin its scratch still read as in use. a busy door means another act is at the same work: pass it by
 grove_backup_run_end() {
-  [[ -n "${GROVE_BACKUP_RUN_TMP:-}" ]] && grove_backup_scratch_clear "$GROVE_BACKUP_RUN_TMP"
+  local base door
+  [[ -n "${GROVE_BACKUP_RUN_TMP:-}" ]] || return 0
+  base="${GROVE_BACKUP_RUN_TMP%/*}"
+  grove_backup_scratch_clear "$GROVE_BACKUP_RUN_TMP"
   [[ -n "${GROVE_BACKUP_RUN_FD:-}" ]] && exec {GROVE_BACKUP_RUN_FD}>&-
   GROVE_BACKUP_RUN_TMP="" GROVE_BACKUP_RUN_FD=""
+  exec {door}>>"$base.lock" || return 0
+  flock -n "$door" && grove_backup_run_clear_dead "$base"
+  exec {door}>&-
 }
 grove_backup_iso()         { date -u -d "@$1" +%Y-%m-%dT%H:%MZ; }
 
@@ -937,12 +951,27 @@ grove_backup_restore_inner_mark_path() {
 #   a clone a human made after the cut restore's target was gone, with its unpushed work
 # .why a regular file only: a unit may lay a DIR of the sentinel's name (`.` is in the id
 #   pattern), and a dir must never read as a half-lay
+# .why a hollow target counts too: git takes no template for a worktree, so a cut between its
+#   `worktree add` and the twin leaves a tree with no file in it, and no twin
 grove_backup_restore_is_unfinished() {
   local beside="$1$GROVE_BACKUP_RESTORE_UNFINISHED_SUFFIX" inner
   [[ -f "$beside" && ! -L "$beside" ]] || return 1
   [[ -e "$1" || -L "$1" ]] || return 0
+  grove_backup_restore_is_hollow "$1" && return 0
   inner="$(grove_backup_restore_inner_mark_path "$1")" || return 1
   [[ -f "$inner" ]] && cmp -s -- "$beside" "$inner"
+}
+
+# .what = is <target> a dir no one has put a file in: empty, or a worktree git never checked out? so there is
+#   naught in it to lose. rc 0 = yes
+# .why no index: git writes one at the first checkout or add, so a tree a human ever used has it
+grove_backup_restore_is_hollow() {
+  local gd
+  [[ -d "$1" && ! -L "$1" && ! -d "$1/.git" ]] || return 1
+  [[ -z "$(find "$1" -mindepth 1 -maxdepth 1 ! -name .git -print -quit 2>/dev/null)" ]] || return 1
+  [[ -e "$1/.git" ]] || return 0
+  gd="$(sed -n 's/^gitdir: //p' "$1/.git" 2>/dev/null)"
+  [[ -n "$gd" && ! -e "$gd/index" ]]
 }
 
 # .what = a mark beside <target> that the target in place never matched: a cut restore's
@@ -1061,6 +1090,9 @@ grove_backup_units_walk() {
       done
     done
   done
+
+  # a crew at cold has no tree here, and is still work of this grove
+  grove_backup_frozen_cold_walk
 }
 
 ######################################################################

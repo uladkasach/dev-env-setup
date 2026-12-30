@@ -1,0 +1,67 @@
+## one of its clones had crashed
+🌅 git.tree.rethaw --name gadget.part --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: live
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.part/reviewer
+   └─ live
+
+## both had crashed
+🌅 git.tree.rethaw --name gadget.part --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: warm
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.part/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.part/reviewer
+   └─ live
+
+## a clone will not boot
+🌅 git.tree.rethaw --name gadget.stuck --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool, frozen <a while> ago
+   ├─ installed: its packages
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.stuck/mechanic
+   └─ 💥 MalfunctionError: a seat of it did not come up: reviewer: no clone of it was up within <secs>. its window says: bash-5.2$
+      └─ it is at live. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.stuck --mode apply
+
+## three kinds of clone
+🌅 git.tree.rethaw --name gadget.kinds --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: deep, frozen <a while> ago · <size> fetched, both hashes fit
+   ├─ laid: branch kinds with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.kinds/mechanic
+   ├─ 🌙 reflector comes back in acceptEdits: it was in bypassPermissions, which asks no human
+   ├─ reflector: up, in the conversation it left · duct:///gadget.kinds/reflector
+   ├─ scout: up, as it was, with no conversation yet · duct:///gadget.kinds/scout
+   └─ live
+
+## the lines typed
+enroll claude --as @:reflector --resume 1c8ef5f1-1c1b-4c5e-9f51-0123456789ab --permission-mode acceptEdits
+enroll claude --as @:scout --permission-mode acceptEdits
+enroll claude --roles -driver --as @:mechanic --resume 0b7ef5f1-1c1b-4c5e-9f51-0123456789ab --permission-mode plan
+
+## a foreman alone
+🌅 git.tree.rethaw --name gadget.alone --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool, frozen <a while> ago
+   ├─ installed: its packages
+   ├─ foreman: up, a fresh shell
+   └─ warm: there is no clone of it to boot
+
+## no crew to boot
+🌅 git.tree.rethaw --name gadget.no-one --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ it is at warm, and there is no crew to boot: no record of one, and no conversation a human typed in
+
+## no record of who was open
+🌅 git.tree.rethaw --name gadget.older --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: warm
+   ├─ 🌙 no record says who was open here, so its newest conversation comes back. each other one opens by its own line
+   │  ├─ cd -- <fixture>/dead/<seat>/git/acme/_worktrees/gadget.older && rhx enroll claude --as @:mechanic --resume 2aaef5f1-1c1b-4c5e-9f51-<sha> --permission-mode plan
+   │  └─ cd -- <fixture>/dead/<seat>/git/acme/_worktrees/gadget.older && rhx enroll claude --as @:mechanic --resume 1aaef5f1-1c1b-4c5e-9f51-<sha> --permission-mode plan
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.older/mechanic
+   └─ live
+
+

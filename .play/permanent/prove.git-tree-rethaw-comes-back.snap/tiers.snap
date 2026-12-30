@@ -1,0 +1,105 @@
+## from warm, the plan
+🌅 git.tree.rethaw --name gadget.from-warm
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ would come back: warm → live, frozen <a while> ago
+   ├─ would boot: foreman, a fresh shell · mechanic, in the conversation it left · reviewer, in the conversation it left
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.from-warm --mode apply
+
+## from warm, into warm
+🌅 git.tree.rethaw --name gadget.from-warm --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ it is at warm already: naught to do
+
+## then into live
+🌅 git.tree.rethaw --name gadget.from-warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: warm, frozen <a while> ago
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.from-warm/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.from-warm/reviewer
+   └─ live
+
+## from cool, the plan
+🌅 git.tree.rethaw --name gadget.from-cool
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ would come back: cool → live, frozen <a while> ago
+   ├─ would install: its packages, <size>
+   ├─ would boot: foreman, a fresh shell · mechanic, in the conversation it left · reviewer, in the conversation it left
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.from-cool --mode apply
+
+## from cool, into warm
+🌅 git.tree.rethaw --name gadget.from-cool --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool, frozen <a while> ago
+   ├─ installed: its packages
+   └─ warm. to call its crew back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.from-cool --mode apply
+
+## then into live
+🌅 git.tree.rethaw --name gadget.from-cool --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: warm, frozen <a while> ago
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.from-cool/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.from-cool/reviewer
+   └─ live
+
+## from cold, the plan
+🌅 git.tree.rethaw --name gadget.from-cold
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ would come back: cold → live, frozen <a while> ago
+   ├─ would lay: branch from-cold with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ would install: its packages, <size>
+   ├─ would boot: foreman, a fresh shell · mechanic, in the conversation it left · reviewer, in the conversation it left
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.from-cold --mode apply
+
+## from cold, into warm
+🌅 git.tree.rethaw --name gadget.from-cold --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cold, frozen <a while> ago
+   ├─ laid: branch from-cold with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   └─ warm. to call its crew back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.from-cold --mode apply
+
+## then into live
+🌅 git.tree.rethaw --name gadget.from-cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: warm, frozen <a while> ago
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.from-cold/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.from-cold/reviewer
+   └─ live
+
+## from deep, the plan
+🌅 git.tree.rethaw --name gadget.from-deep
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ would come back: deep → live, frozen <a while> ago
+   ├─ would fetch: <size>
+   ├─ would lay: branch from-deep with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ would install: its packages, <size>
+   ├─ would boot: foreman, a fresh shell · mechanic, in the conversation it left · reviewer, in the conversation it left
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.from-deep --mode apply
+
+## from deep, into warm
+🌅 git.tree.rethaw --name gadget.from-deep --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: deep, frozen <a while> ago · <size> fetched, both hashes fit
+   ├─ laid: branch from-deep with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   └─ warm. to call its crew back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.from-deep --mode apply
+
+## then into live
+🌅 git.tree.rethaw --name gadget.from-deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: warm, frozen <a while> ago
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.from-deep/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.from-deep/reviewer
+   └─ live
+
+

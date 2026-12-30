@@ -81,9 +81,14 @@ grove_backup_unit_once() {
   # the pack
   checked=true
   rm -f "$out.sha"
+  # a file a freeze packed goes up as it is: it was proven before the crew's dir was taken
+  if [[ "$kind" == packed ]]; then
+    ln -sfT -- "$path" "$out" && gzip -dc -- "$path" 2>/dev/null | sha256sum | cut -c1-64 >"$out.sha" && [[ "${PIPESTATUS[0]}" -eq 0 ]] \
+      || { GROVE_BACKUP_PACK_WHY="its packed file could not be read: $path"; return 2; }
+  fi
   # a unit of plain files streams to one gz, then unpacks once for the admit: twice its
   #   bytes, at most, must leave the floor free
-  if grove_backup_unit_is_files "$kind"; then
+  if [[ "$kind" != packed ]] && grove_backup_unit_is_files "$kind"; then
     kb="$(du -sk "$path" 2>/dev/null | cut -f1)"
     grove_backup_disk_fits "$tmp" "$(( 2 * ${kb:-0} ))" \
       || { GROVE_BACKUP_PACK_WHY="disk · $GROVE_BACKUP_DISK_WHY"; return 4; }
@@ -128,7 +133,7 @@ grove_backup_unit_once() {
   grove_backup_s3_put "$out" "$key" "$sha"
   rc=$?
   if [[ "$rc" -eq 0 ]]; then
-    GROVE_BACKUP_UNIT_BYTES="$(stat -c %s "$out" 2>/dev/null || echo 0)"
+    GROVE_BACKUP_UNIT_BYTES="$(stat -L -c %s "$out" 2>/dev/null || echo 0)"
     echo "   ↳ $unit · put because: $why"
     grove_backup_mark_set "$unit" "$UNIT_BEGAN" "$sha" "$UNIT_FP" "$checked" "$key"
     [[ "$checked" == false ]] && echo "   ⚠️ $unit · origin did not answer; packed against this box's view of origin, packs again next pass"
@@ -184,7 +189,7 @@ grove_backup_half_step() {
 ######################################################################
 grove_backup_unit_step() {
   local kind="$1" path="$2" unit="$3" tmp="$4" index="$5" half_a=1 half_b=1 said="" label=""
-  local talk="$unit/actors" has_talk=""
+  local talk="$unit/actors" has_talk="" talk_kind=conversation talk_path="$path/$GROVE_BACKUP_CONVERSATION_DIR_REL"
 
   # a unit the restore would refuse is no backup: name it now, never ✓ over it
   if ! grove_backup_unit_is_valid "$unit"; then
@@ -194,6 +199,11 @@ grove_backup_unit_step() {
     return 2
   fi
   grove_backup_unit_is_files "$kind" || { label="contribution "; grove_backup_tree_has_conversation "$path" && has_talk=yes; }
+  # a crew at cold: its two halves are two files already
+  if [[ "$kind" == packed ]]; then
+    label="contribution " talk_kind=packed talk_path="$path/conversation.tar.gz" path="$path/contribution.tar.gz"
+    [[ -f "$talk_path" ]] && has_talk=yes
+  fi
 
   grove_backup_half_step "$kind" "$path" "$unit" "$tmp" "$index"
   half_a=$?
@@ -205,7 +215,7 @@ grove_backup_unit_step() {
   fi
 
   if [[ -n "$has_talk" && "$half_a" -ne 3 ]]; then
-    grove_backup_half_step conversation "$path/$GROVE_BACKUP_CONVERSATION_DIR_REL" "$talk" "$tmp" "$index"
+    grove_backup_half_step "$talk_kind" "$talk_path" "$talk" "$tmp" "$index"
     half_b=$?
     [[ "$half_b" -eq 0 ]] && said="$said · conversation $(grove_backup_bytes_human "$GROVE_BACKUP_UNIT_BYTES")"
   fi

@@ -1,0 +1,42 @@
+## a rethaw that was cut
+✋ a rethaw of a.b was cut, and laid it in part
+   ├─ finish it first: cd <here> && rhx git.tree.rethaw --name a.b --mode apply
+
+## a restore that was cut
+✋ a restore of a.b was cut, and laid it in part
+   ├─ finish it first: cd <here> && rhx git.tree.backup.restore --from <its grove> --of acme/a --tree a.b
+
+## another crew of its name, at cold
+✋ another crew of this name is frozen on this grove
+   ├─ here now: b
+   ├─ frozen: b-1, at cold
+   ├─ see both: cd <here> && rhx git.tree.freeze get --name a.b
+
+## another crew of its name, at deep
+✋ another crew of this name is deep in the backup
+   ├─ here now: b
+   ├─ frozen: b-1, at deep
+   ├─ this one can go as far as cold: cd <here> && rhx git.tree.freeze set --name a.b --into cold --mode apply
+
+## the keyrack daemon runs from its packages
+✋ the keyrack daemon of every crew here runs from its packages: pid 500
+   ├─ start it again from ~/git/more/dev-env-setup, then unlock
+   ├─ or go no lower than warm: cd <here> && rhx git.tree.freeze set --name a.b --into warm --mode apply
+
+## a clone in no window
+✋ a clone of it sits in no window of its own: pid 7
+   ├─ it could not come back where it was. close it by hand
+
+## typed a minute ago, and not sent
+✋ someone typed to its mechanic 1m ago, and naught was sent
+   ├─ send it, clear it, or wait 10m from the last key
+
+## two causes: the first alone is told
+✋ a stray works in it: pid 9, `vim`, of a login or a service
+   ├─ end it, then run this again
+
+## at cool, put down, into warm: that is up
+✋ a.b is at cool already, below warm
+   ├─ to call it back up: cd <here> && rhx git.tree.rethaw --name a.b --into warm --mode apply
+
+

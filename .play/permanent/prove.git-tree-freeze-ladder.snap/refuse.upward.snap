@@ -1,0 +1,4 @@
+🧊 git.tree.freeze set --name gadget.feat-q --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: gadget.feat-q is at deep already, below warm
+      └─ to call it back up: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-q --into warm --mode apply

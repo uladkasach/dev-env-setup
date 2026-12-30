@@ -1,6 +1,6 @@
 # draft dispatch: ehmpathy/rhachet-roles-ehmpathy
 
-status: a draft, for review. not sent.
+status: sent.
 
 title: `feat(architect): complexity-collapse and its forbid peer: disown, eliminate, reuse, constrain, and only then add`
 

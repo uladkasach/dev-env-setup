@@ -1,6 +1,6 @@
 # draft dispatch: ehmpathy/rhachet-roles-bhuild
 
-status: a draft, for review. not sent.
+status: sent.
 
 title: `feat(behaver): 6.preship refuses while a cascade is not sent, or an unsure dispute is not flagged in the pull description`
 

@@ -1,0 +1,61 @@
+## from cool, the backup out of reach
+🌅 git.tree.rethaw --name gadget.away-cool --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 🌙 the backup is out of reach, so no crew of this name was looked for at deep: the bucket could not be listed
+   ├─ from: cool, frozen <a while> ago
+   ├─ installed: its packages
+   └─ warm. to call its crew back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.away-cool --mode apply
+
+## from cold, the backup out of reach
+🌅 git.tree.rethaw --name gadget.away-cold --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 🌙 the backup is out of reach, so no crew of this name was looked for at deep: the bucket could not be listed
+   ├─ from: cold, frozen <a while> ago
+   ├─ laid: branch away-cold with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   └─ warm. to call its crew back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.away-cold --mode apply
+
+## its put had begun, the backup out of reach
+🌅 git.tree.rethaw --name gadget.begun --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 🌙 the backup is out of reach, so no crew of this name was looked for at deep: the bucket could not be listed
+   ├─ from: cold, frozen <a while> ago
+   ├─ laid: branch begun with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   └─ 💥 MalfunctionError: the backup is out of reach, and it is yet to be told that this crew is back
+      ├─ once it answers, run this again
+      └─ it is at cool. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.begun --mode apply
+
+## then it answers
+🌅 git.tree.rethaw --name gadget.begun --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool, frozen <a while> ago
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.begun/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.begun/reviewer
+   └─ live
+
+## from deep, puts denied
+🌅 git.tree.rethaw --name gadget.denied --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: deep, frozen <a while> ago · <size> fetched, both hashes fit
+   ├─ laid: branch denied with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   └─ ✋ ConstraintError: the backup refused it: access denied: s3:PutObject
+      ├─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+      └─ it is at cool. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.denied --mode apply
+
+## on the grove that replaced the first
+🌅 git.tree.rethaw --name gadget.moved --mode apply
+   ├─ on: grove-2 (cloud), as <seat>
+   ├─ from: deep, frozen <a while> ago · <size> fetched, both hashes fit
+   ├─ laid: branch moved with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ installed: its packages
+   ├─ let go, and not made again: .env · .log, 1 file, <size>
+   ├─ foreman: up, a fresh shell
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.moved/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.moved/reviewer
+   └─ live
+
+

@@ -1,0 +1,31 @@
+🧊 git.tree.freeze get
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ live   5 · 1 idle 2d or more
+   │  ├─ gadget.idle   idle 5d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.odd    idle 3d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.busy   at work 5h   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ … 2 more, --all prints each
+   │  └─ unread: gadget.odd, a clone that says "dreamy", pid <pid>. a sweep leaves it alone
+   ├─ warm   6 · 1 put down
+   │  ├─ widget.feat-x   idle 30d   4 uncommitted, 3 unpushed   files <size>
+   │  ├─ widget.spike    idle 30d   0 uncommitted, 2 unpushed   files <size>
+   │  ├─ solo            idle 30d   1 uncommitted, 1 unpushed   files <size>
+   │  └─ … 3 more, --all prints each
+   ├─ cool   3 · 1 put down
+   │  ├─ gadget        idle 30d   0 uncommitted, 0 unpushed   files <size>
+   │  ├─ gadget.cool   idle 6d    put down <a while> ago by `set --name gadget.cool --into cool`   2 uncommitted, 1 unpushed   files <size>
+   │  └─ gadget.lost   idle 26h   0 uncommitted, 0 unpushed   files <size>    another crew of this name is at deep
+   ├─ cold   1 · <size> packed, on this grove
+   │  ├─ gadget.cold   idle 6d   put down <a while> ago by `set --name gadget.cold --into cold`   2 uncommitted, 1 unpushed   files <size>
+   │  └─ to call one back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name <tree> --mode apply
+   ├─ deep   1 · <size> in the camp backup, none of it on this grove
+   │  ├─ gadget.deep   put down <a while> ago by `set --name gadget.deep --into deep`   2 uncommitted, 1 unpushed   files <size>
+   │  └─ to call one back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name <tree> --mode apply
+   ├─ cut midway 1
+   │  ├─ gadget.cut   freeze unfinished   files <size>
+   │  └─ what each one needs: cd ~/git/more/dev-env-setup && rhx git.tree.freeze get --name <tree>
+   ├─ no git of its own 1. each pass backs them up
+   │  └─ widget.dropped   files <size>
+   ├─ iron: disk <size> of <size> used · ram <size> of <size> used
+   ├─ an eject of the 8 idle 2d or more frees at least <size> of disk, <size> of ram
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep

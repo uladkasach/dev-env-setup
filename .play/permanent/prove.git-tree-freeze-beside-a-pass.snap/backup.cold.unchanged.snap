@@ -1,0 +1,4 @@
+🗄️ git.tree.backup --name gadget.feat-q --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ unchanged since its last copy: contribution <today> · conversation <today>
+   └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-q

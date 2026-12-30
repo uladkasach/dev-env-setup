@@ -1,0 +1,6 @@
+🧊 git.tree.freeze set --name gadget.feat-q --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ cold: packed, laid aside, and equal by every file
+   ├─ let go: .env · .log, 1 file, <size>
+   ├─ disk: <size> used → <size>
+   └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-q --mode apply

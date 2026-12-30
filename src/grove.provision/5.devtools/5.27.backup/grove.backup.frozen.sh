@@ -14,8 +14,35 @@
 
 # the one version of the record this engine writes, and the latest it reads
 GROVE_BACKUP_FROZEN_RECORD_VERSION=1
+# its name in the git dir of a tree that is still a dir
+GROVE_BACKUP_FROZEN_RECORD_NAME=grove-freeze.json
 # each permission mode claude boots with, less the one that asks no human at all
 GROVE_BACKUP_FROZEN_MODES=(acceptEdits auto default dontAsk plan)
+
+# each entry of a worktree's git dir that a freeze leaves behind at no loss: git makes it again, or it is ours.
+#   `refs` and `config.worktree` are asked on their own (grove_backup_frozen_carries_git)
+GROVE_BACKUP_FROZEN_GIT_LEFT=(commondir gitdir logs refs FETCH_HEAD COMMIT_EDITMSG AUTO_MERGE config.worktree locked
+                              install-begun install-begun.new "$GROVE_BACKUP_FROZEN_RECORD_NAME" "$GROVE_BACKUP_FROZEN_RECORD_NAME.new")
+
+######################################################################
+# .what = each entry of a worktree's git dir that rides with a frozen crew, past those a daily pack takes
+# usage: grove_backup_frozen_git_rides <git dir, or the packed copy of one>
+# .why whole, and by what it is not: a clone and its tools leave files of their own there, such as what a rebase
+#   set aside. a list of those would lose the next one
+# .why never a link, nor a dir with one in it: git writes through it, to wherever it leads
+######################################################################
+grove_backup_frozen_git_rides() {
+  local entry name known
+  for entry in "$1"/* "$1"/.[!.]*; do
+    [[ -e "$entry" && ! -L "$entry" ]] || continue
+    name="${entry##*/}"
+    for known in "${GROVE_BACKUP_UNIT_GIT_STATE[@]}" "${GROVE_BACKUP_FROZEN_GIT_LEFT[@]}"; do [[ "$name" == "$known" ]] && continue 2; done
+    # an empty dir has no work in it
+    [[ -d "$entry" && -z "$(find "$entry" ! -type d -print -quit 2>/dev/null)" ]] && continue
+    [[ "$name" =~ ^[A-Za-z0-9._@:=+,-]+$ && -z "$(find "$entry" ! -type d ! -type f -print -quit 2>/dev/null)" ]] || continue
+    printf '%s\n' "$name"
+  done
+}
 
 # .what = the dir of what is frozen of one crew on this grove
 # .why there: it is the seat's alone, and outside both ~/git and the home dirs a pass reads, so no walk
@@ -26,6 +53,130 @@ grove_backup_frozen_dir() { # <org> <repo> <tree>
 
 # .what = is this text the name of a freeze? rc 0 = yes
 grove_backup_freeze_is_valid() { [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z$ ]]; }
+
+# .what = each crew that has a dir under grove-freeze/ → "<path of the crew><TAB><unit>" lines
+# .why the dir says whose it is: at cold a crew has no tree a walk could find
+grove_backup_frozen_walk() {
+  local home dir rest org repo tree
+  home="$(grove_backup_seat_home)"
+  for dir in "$home"/.local/share/grove-freeze/*/*/*/; do
+    [[ -d "$dir" ]] || continue
+    rest="${dir%/}"; rest="${rest#"$home"/.local/share/grove-freeze/}"
+    org="${rest%%/*}"; tree="${rest##*/}"; repo="${rest#*/}"; repo="${repo%%/*}"
+    grove_backup_unit_field_is_valid "$org" && grove_backup_unit_field_is_valid "$repo" && grove_backup_unit_field_is_valid "$tree" || continue
+    printf '%s/git/%s/_worktrees/%s\tuser=%s/org=%s/repo=%s/tree=%s\n' "$home" "$org" "$tree" "${home##*/}" "$org" "$repo" "$tree"
+  done
+}
+
+# .what = each crew at cold, for the walk of a pass: kind `packed`, its path the dir of its two files
+# usage: grove_backup_frozen_cold_walk     prints lines as grove_backup_units_walk does
+# .why a crew whose own dir is still there rides as that dir: a freeze cut before it took the dir away
+# .why another tree at its path is a gap: both would ride at one address, and the tree is the one that moves
+grove_backup_frozen_cold_walk() {
+  local path unit dir gd user
+  user="$(grove_backup_seat_home)"; user="${user##*/}"
+  while IFS=$'\t' read -r path unit; do
+    dir="$(grove_backup_frozen_dir "$(grove_backup_unit_field "$unit" org)" "$(grove_backup_unit_field "$unit" repo)" "$(grove_backup_unit_field "$unit" tree)")"
+    [[ -f "$dir/packed/contribution.tar.gz" ]] || continue
+    if [[ -e "$path" ]] && ! grove_backup_restore_is_unfinished "$path"; then
+      gd="$(grove_backup_git "$path" rev-parse --absolute-git-dir 2>/dev/null)"
+      [[ -n "$gd" && "$(jq -r '.freeze // "none"' "$gd/$GROVE_BACKUP_FROZEN_RECORD_NAME" 2>/dev/null)" == "$(jq -r '.freeze // ""' "$dir/packed/crew.json" 2>/dev/null)" ]] && continue
+      printf 'gap\t%s\t%s\t%s\ta frozen crew of this name is not backed up, since another tree sits at its path; it is whole on this grove: %s\n' "$user" "$path" "$unit" "$dir/packed"
+      continue
+    fi
+    printf 'packed\t%s\t%s\t%s\n' "$user" "$dir/packed" "$unit"
+  done < <(grove_backup_frozen_walk)
+}
+
+# .what = is this crew's freeze in the bucket already, its record too, while its files are still here? rc 0 = yes
+# .why asked by a pass: a daily copy put after the record would read as another crew's, a later one of its name
+grove_backup_frozen_is_put() { # <dir of what is frozen of it> <unit> <scratch>
+  [[ -e "$1/put-begun" ]] || return 1
+  grove_backup_s3_head "$(grove_backup_frozen_key "$GROVE_BACKUP_GROVE" "$2" "$(jq -r '.freeze // ""' "$1/packed/crew.json" 2>/dev/null)" crew.json)" "$3/head"
+}
+
+######################################################################
+# .what = where one crew sits now, for a pass that walked a while ago → "<kind><TAB><path>", asked under its lock
+# usage: grove_backup_frozen_now <kind> <path of the crew> <unit> <scratch>
+#   prints `worktree` and its dir · `packed` and its two files' dir · `deep`, where it needs no daily copy ·
+#   or naught, where it is in no place a freeze puts one
+# .why asked again: a pass runs for an hour or more, and a freeze or a rethaw may move a crew within it
+######################################################################
+grove_backup_frozen_now() {
+  local path="$2" unit="$3" tmp="$4" dir
+  dir="$(grove_backup_frozen_dir "$(grove_backup_unit_field "$unit" org)" "$(grove_backup_unit_field "$unit" repo)" "$(grove_backup_unit_field "$unit" tree)")"
+  [[ "$1" == packed ]] && path="$(grove_backup_seat_home)/git/$(grove_backup_unit_field "$unit" org)/_worktrees/$(grove_backup_unit_field "$unit" tree)"
+  [[ -e "$path" ]] && ! grove_backup_restore_is_unfinished "$path" && { printf 'worktree\t%s\n' "$path"; return 0; }
+  if [[ -f "$dir/packed/contribution.tar.gz" ]]; then
+    grove_backup_frozen_is_put "$dir" "$unit" "$tmp" && { printf 'deep\t\n'; return 0; }
+    printf 'packed\t%s\n' "$dir/packed"
+    return 0
+  fi
+  # naught of it here: it went deep, or a hand deleted it. the bucket says which
+  grove_backup_s3_list "grove=$GROVE_BACKUP_GROVE/$GROVE_BACKUP_BOUND_INSIDE/$unit/freeze=" "$tmp/freezes" || return 0
+  [[ "$(grove_backup_frozen_bucket_get "$tmp/freezes" "$unit" | jq -r '. != null and (.rethawed | not)')" == true ]] && printf 'deep\t\n'
+  return 0
+}
+
+######################################################################
+# a freeze in the bucket: its two files, its record beside them, and `rethaw.json` once it was called back
+######################################################################
+
+# .what = the address of one file of a freeze
+grove_backup_frozen_key() { # <grove> <unit> <freeze> <file>
+  printf 'grove=%s/%s/%s/freeze=%s/%s' "$1" "$GROVE_BACKUP_BOUND_INSIDE" "$2" "$3" "$4"
+}
+
+######################################################################
+# .what = the newest whole freeze of each crew a list of the bucket has
+# usage: grove_backup_frozen_bucket_walk <list>
+#   out: "<unit><TAB><freeze><TAB><grove><TAB><when its record was put><TAB><rethawed: true|false>" lines
+# .why its record is what counts: it goes up last, so a freeze with none was cut, and is no copy of a crew
+# .why the call back counts from either grove: one that replaced another reads the old one's files, and may
+#   write its own address alone
+######################################################################
+grove_backup_frozen_bucket_walk() {
+  grep -F '/freeze=' "$1" | grove_backup_key_parse | awk -F'\t' -v OFS='\t' '
+    $1 != "freeze" || $2 != "in" || $5 !~ /^[0-9-]+T[0-9]+Z$/ { next }
+    { file = $6; sub(/^.*\//, "", file) }
+    file == "rethaw.json" { back[$4, $5] = 1 }
+    file == "crew.json" && $5 >= freeze[$4] { freeze[$4] = $5; grove[$4] = $3; at[$4] = $7 }
+    END { for (unit in freeze) if (freeze[unit] != "") print unit, freeze[unit], grove[unit], at[unit], (((unit, freeze[unit]) in back) ? "true" : "false") }' \
+    | LC_ALL=C sort
+}
+
+# .what = the same, of one crew → json { freeze, grove, at, rethawed }, or null
+grove_backup_frozen_bucket_get() { # <list> <unit>
+  grove_backup_frozen_bucket_walk "$1" | jq -nRc --arg unit "$2" '
+    first(inputs | split("\t") | select(.[0] == $unit) | { freeze: .[1], grove: .[2], at: .[3], rethawed: (.[4] == "true") }) // null'
+}
+
+######################################################################
+# .what = may a daily copy of a crew be laid in the place it had? a frozen one is called back, never laid over
+# usage: grove_backup_lay_admits <unit> <list of the bucket> [<the day a human named>]
+#   rc 0 = yes · 1 = the crew is frozen, here or in the bucket · 2 = the same, and a newer tree wore its name:
+#     GROVE_BACKUP_LAY_NEWER_DAY names that tree's last day
+# .why a copy put after the freeze is another tree's: a pass puts none of a crew once its freeze is whole
+# .why a day a human named, at or past that tree's first, is an answer: they picked it over the frozen one
+######################################################################
+grove_backup_lay_admits() {
+  local unit="${1%/actors}" list="$2" day="${3:-}" path dir freeze days
+  GROVE_BACKUP_LAY_NEWER_DAY=""
+  [[ "$(grove_backup_unit_kind "$unit")" == worktree ]] || return 0
+  path="$(grove_backup_seat_home)/git/$(grove_backup_unit_field "$unit" org)/_worktrees/$(grove_backup_unit_field "$unit" tree)"
+  # a whole tree is there: the lay keeps it
+  [[ -e "$path" ]] && ! grove_backup_restore_is_unfinished "$path" && return 0
+  dir="$(grove_backup_frozen_dir "$(grove_backup_unit_field "$unit" org)" "$(grove_backup_unit_field "$unit" repo)" "$(grove_backup_unit_field "$unit" tree)")"
+  [[ -d "$dir/packed" || -d "$dir/gone" ]] && return 1
+  freeze="$(grove_backup_frozen_bucket_get "$list" "$unit")"
+  [[ "$(jq -r '. == null or .rethawed' <<<"$freeze")" == true ]] && return 0
+  days="$(grove_backup_key_parse <"$list" | awk -F'\t' -v u="$unit" -v at="$(jq -r .at <<<"$freeze")" '
+    $1 == "daily" && $2 != "else" && ($4 == u || $4 == u "/actors") && $7 > at { print $5 }' | sort)"
+  [[ -n "$days" ]] || return 1
+  GROVE_BACKUP_LAY_NEWER_DAY="${days##*$'\n'}"
+  [[ -n "$day" && ! "$day" < "${days%%$'\n'*}" ]] && return 0
+  return 2
+}
 
 ######################################################################
 # .what = the tier of a name on this grove, and what sits beside it, from the facts alone
@@ -150,13 +301,14 @@ try (
   | want(.freeze | opt("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z"); "freeze is no time of a freeze")
   | want(($freeze == "") or .freeze == $freeze; "freeze is not the one it sits under")
   | want(.put_down == null or ((.put_down | type == "object") and (.put_down.at | shaped("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"))); "put_down has no time")
+  | want(.put_down == null or (.put_down.idle_since | opt("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")); "put_down says no time it was idle since")
   | want(.seats | type == "array" and length <= 64; "seats is no list")
   | want((.files.contribution | file_rule) and (.files.conversation | file_rule); "files has no hash and size")
   | want(all((.bytes // {}, .counts // {}) | to_entries[]; .value | count); "a count is no number")
   | want((.let_go // []) | type == "array"; "let_go is no list")
   | { record: {
         v, grove, org, repo, tree, path, branch, head_sha, upstream, git_entry, freeze,
-        put_down: (if .put_down == null then null else { at: .put_down.at, by: (.put_down.by | said | .[0:200]) } end),
+        put_down: (if .put_down == null then null else { at: .put_down.at, by: (.put_down.by | said | .[0:200]), idle_since: .put_down.idle_since } end),
         seats: [.seats[] | seat],
         files: { contribution: (.files.contribution // null), conversation: (.files.conversation // null) } | map_values(if . == null then null else { sha256, bytes } end),
         bytes: { laid: (.bytes.laid // 0), modules: (.bytes.modules // 0), ram: (.bytes.ram // 0) },

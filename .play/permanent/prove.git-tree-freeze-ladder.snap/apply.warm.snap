@@ -1,0 +1,5 @@
+🧊 git.tree.freeze set --name gadget.feat-q --into warm --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ warm: 2 clones and 2 processes ended, 3 terminals closed
+   ├─ disk: <size> used → <size>
+   └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-q --mode apply

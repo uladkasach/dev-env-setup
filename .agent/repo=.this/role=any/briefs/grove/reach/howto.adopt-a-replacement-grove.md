@@ -171,6 +171,20 @@ dead grove's latest. restore first, then adopt:
 /usr/local/lib/grove-backup/grove-backup --adopt
 ```
 
+### .the crews the dead grove had put to sleep
+
+`--all` lays the work that was live. it passes each crew by that a freeze had put to deep, counts them, and
+leaves them asleep in the backup. call one back when it is wanted, clones and all:
+
+```sh
+rhx git.tree.freeze get                                 # who sleeps, and at which tier
+rhx git.tree.rethaw --name <tree> --mode apply          # call one back
+```
+
+⚠️ **before this grove is replaced in its turn, call back each crew it never did.** a grove reads its own
+backup and that of the one grove it took over from, never further back. so a crew still asleep in the first
+grove's backup is out of the third grove's reach.
+
 ## .what does NOT carry over
 
 a replacement box is a fresh disk. these are gone, and are not the upgrade's job:

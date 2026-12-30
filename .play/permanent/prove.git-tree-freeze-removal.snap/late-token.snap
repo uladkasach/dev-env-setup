@@ -1,0 +1,8 @@
+## a token came in
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack carries late.txt, and it was written as the crew was put down
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ it is whole, as it was. run this again, and it says what to do with it
+
+

@@ -45,7 +45,18 @@ backup_day_said() { # <latest file> <unit>
 backup_days_said() { # <latest file> <kind> <path> <unit>
   [[ "$2" == orphan ]] && { backup_day_said "$1" "$4"; return 0; }
   printf 'contribution %s' "$(backup_day_said "$1" "$4")"
-  grove_backup_tree_has_conversation "$3" && printf ' · conversation %s' "$(backup_day_said "$1" "$4/actors")"
+  [[ "$2" == packed && -f "$3/conversation.tar.gz" ]] || grove_backup_tree_has_conversation "$3" || return 0
+  printf ' · conversation %s' "$(backup_day_said "$1" "$4/actors")"
+}
+
+# .what = where the crew sits now: its dir, or the two files a freeze made of it. sets CREW_KIND and CREW_PATH
+backup_crew_now() { # <scratch>
+  local now
+  [[ "$CREW_KIND" == worktree || "$CREW_KIND" == packed ]] || return 0
+  now="$(grove_backup_frozen_now "$CREW_KIND" "$CREW_PATH" "$CREW_UNIT" "$1")"
+  [[ "$now" == deep* ]] && constraint "it is in the camp backup whole, frozen, so it needs no daily copy" "to call it back: $GIT_TREE_AT rhx git.tree.rethaw --name $ARG_NAME --mode apply"
+  [[ -n "$now" ]] || constraint "it is laid in part here: a restore of it was cut" "run that restore again, then this"
+  CREW_KIND="${now%%$'\t'*}" CREW_PATH="${now#*$'\t'}"
 }
 
 # .what = the restore line that lays this crew back from its newest copy
@@ -93,6 +104,7 @@ backup_main() {
   grove_backup_units_latest <"$index" >"$tmp/latest"
 
   if [[ "$ARG_MODE" == plan ]]; then
+    backup_crew_now "$tmp"
     echo "   ├─ last copy: $(backup_days_said "$tmp/latest" "$CREW_KIND" "$CREW_PATH" "$CREW_UNIT")"
     echo "   └─ to put it now: $again"
     return 0
@@ -100,6 +112,7 @@ backup_main() {
 
   grove_backup_prefix_ask "$(grove_backup_state_dir)" "$index" || backup_cause_refuse
   crew_lock_or_refuse "$CREW_UNIT" git.tree.backup
+  backup_crew_now "$tmp"
   # a pass puts a heavy one once a day at most; one asked for by name goes up as it is now
   GROVE_BACKUP_DAILY_PAST_BYTES=4611686018427387904
   grove_backup_unit_step "$CREW_KIND" "$CREW_PATH" "$CREW_UNIT" "$tmp" "$index" >"$tmp/said" 2>&1

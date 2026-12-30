@@ -32,7 +32,7 @@ echo "   the record"
 session=0b7ef5f1-1c1b-4c5e-9f51-0123456789ab
 jq -n --arg s "$session" '{ v: 1, grove: "grove-1", org: "acme", repo: "widget", tree: "widget.feat-x", path: "/home/u/git/acme/_worktrees/widget.feat-x",
   branch: "refs/heads/beav/feat-x", head_sha: ("a" * 40), upstream: "origin/beav/feat-x", git_entry: "widget.feat-x",
-  put_down: { at: "2026-12-27T09:12:33Z", by: "set --idle 2d --into deep" }, freeze: "2026-12-27T091240Z",
+  put_down: { at: "2026-12-27T09:12:33Z", by: "set --idle 2d --into deep", idle_since: "2026-12-24T09:12:33Z" }, freeze: "2026-12-27T091240Z",
   seats: [{ role: "mechanic", ran: true, session: $s, config_dir: ".agent/.actors/actor.via.repo=ambient/brain/.claude", mode: "acceptEdits",
             enroll: ["--roles", "-driver"], tmux: { socket: "/tmp/tmux-1000/default", session: "widget_feat-x/mechanic" } },
           { role: "foreman", session: null }],
@@ -90,6 +90,7 @@ refuses "a tmux session with a target in it" "a seat's tmux is not a session of 
 refuses "a hash that is none"                "files has no hash and size"                  '.files.contribution.sha256 = "zz"'
 refuses "a size below naught"                "a count is no number"                        '.bytes.laid = -1'
 refuses "a put_down with no time"            "put_down has no time"                        '.put_down = { by: "x" }'
+refuses "an idle_since that is no time"      "put_down says no time it was idle since"     '.put_down.idle_since = "3 days"'
 refuses "seats that are no list"             "seats is no list"                            '.seats = {}'
 refuses "a list, where one object is due"    "it is not one json object"                   '[.]'
 
@@ -112,6 +113,101 @@ jq '.grove = "grove-0"' "$fixture/good.json" >"$fixture/old.json"
 grove_backup_frozen_record_get "$fixture/old.json" acme widget widget.feat-x >"$fixture/out"; claim "a crew of the grove this one replaced reads, on the grove" "$?" 0
 jq '.repo = "widget" | .tree = "widget" | .path = "/home/u/git/acme/widget"' "$fixture/good.json" >"$fixture/clone.json"
 grove_backup_frozen_record_get "$fixture/clone.json" acme widget widget >"$fixture/out"; claim "a repo's own clone reads" "$?" 0
+
+######################################################################
+# the rules, each as a list of cases
+######################################################################
+# shellcheck source=/dev/null
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.rethaw.sh"
+set +o pipefail
+two='[{"role":"mechanic","ran":true},{"role":"foreman","ran":false}]'
+
+echo "   the steps up, from each tier"
+steps() { # <name> <into> <facts, over a whole crew at rest> <want>
+  claim "$1, into $2" "$(jq -nc --argjson owed "$two" '{ tier: "warm", lockfile: true, modules: true, install_begun: false, finish: false, owed: $owed } + '"$3" | rethaw_steps_of "$2" | paste -sd' ')" "$4"
+}
+steps "deep"                                        live '{ tier: "deep" }' "fetch lay finish install boot"
+steps "deep"                                        warm '{ tier: "deep" }' "fetch lay finish install"
+steps "cold"                                        live '{ tier: "cold" }' "lay finish install boot"
+steps "a lay that was cut"                          live '{ tier: "rethaw unfinished" }' "lay finish install boot"
+steps "cool"                                        live '{ tier: "cool", modules: false }' "install boot"
+steps "cool"                                        warm '{ tier: "cool", modules: false }' "install"
+steps "warm"                                        live '{}' "boot"
+steps "warm"                                        warm '{}' ""
+steps "warm, its install cut"                       live '{ install_begun: true }' "install boot"
+steps "laid whole, and the bucket yet to be told"   live '{ tier: "cool", modules: false, finish: true }' "finish install boot"
+steps "live, each seat up"                          live '{ tier: "live", owed: [] }' ""
+steps "live in part"                                live '{ tier: "live" }' "boot"
+steps "live in part, its install cut: a clone that runs moves its own packages" live '{ tier: "live", install_begun: true }' "boot"
+steps "a repo with no lockfile"                     live '{ tier: "warm", lockfile: false, modules: false }' "boot"
+
+echo "   the seats that are not up"
+owed() { # <name> <clones up> <windows open> <want>
+  claim "$1" "$(jq -nc --argjson c "$2" --argjson w "$3" '{ clones: [$c[] | { role: ., entrypoint: "cli" }], windows: [$w[] | { role: . }] }' | rethaw_owed_of "$two" | jq -r '[.[].role] | join(" ")')" "$4"
+}
+owed "none is up" '[]' '[]' "mechanic foreman"
+owed "its clone ended, and its window is open" '[]' '["mechanic", "foreman"]' "mechanic"
+owed "its clone is up" '["mechanic"]' '["mechanic"]' "foreman"
+owed "a clone where a shell was" '["mechanic", "foreman"]' '["mechanic", "foreman"]' ""
+claim "a headless clone is no seat's" "$(jq -nc '{ clones: [{ role: "mechanic", entrypoint: "sdk-cli" }], windows: [] }' | rethaw_owed_of "$two" | jq length)" 2
+
+echo "   what refuses, and what does not"
+refusal() { # <name> <facts, over a crew at deep> <what it must say, or naught>
+  local got
+  got="$(jq -nc --argjson owed "$two" '{ name: "widget.feat-x", org: "acme", repo: "widget", tree: "widget.feat-x", kind: "worktree", path: "/s/git/acme/_worktrees/widget.feat-x", tier: "deep", beside: "none",
+    beside_branch: null, branch: null, git_dir: null, put_down: null, record_why: null, record_file: "/s/git/r.json", clones: [], windows: [], owed: $owed, tip: null, out_at: null,
+    of: { branch: "refs/heads/beav/x", head_sha: ("a" * 40) } } | '"$2" | rethaw_refusals_of_facts "cd <here> &&" /s/git/acme/widget)"
+  claim "$1" "$([[ -n "$got" ]] && jq -r .what <<<"$got")" "$3"
+  [[ -z "$got" ]] || refused+="## $1"$'\n'"$(jq -r '"✋ \(.what)", (.fix[] | "   ├─ \(.)")' <<<"$got")"$'\n\n'
+}
+refused=""
+a_head="$(printf 'a%.0s' {1..40})" b_head="$(printf 'b%.0s' {1..40})"
+here='.git_dir = "/g" | .tier = "warm" | .branch = "refs/heads/beav/x-2"'
+refusal "deep, its branch gone from the clone" '.' ""
+refusal "deep, its branch there at the same commit" '.tip = "'"$a_head"'"' ""
+refusal "deep, its branch there with other commits" '.tip = "'"$b_head"'"' "its branch moved since it was frozen: beav/x was at aaaaaaaaaaaa, and is at bbbbbbbbbbbb"
+refusal "its branch, checked out in another tree" '.tip = "'"$a_head"'" | .out_at = "/s/other"' "its branch beav/x is checked out in another tree: /s/other"
+refusal "at warm, its branch moves as it likes" '.git_dir = "/g" | .tier = "warm" | .put_down = {} | .tip = "'"$b_head"'"' ""
+refusal "another tree at its path, that no freeze put down" "$here"' | .beside = "deep" | .beside_branch = "refs/heads/beav/x" | .clones = [{ role: "mechanic", entrypoint: "cli" }] | .windows = [{ role: "mechanic", command: "claude" }]' "another tree sits at widget.feat-x's path"
+refusal "another tree at its path, that a freeze put down: it wakes" "$here"' | .beside = "deep" | .put_down = {}' ""
+refusal "files with no git where it had its dir" '.in_way = true' "files that are no crew sit where widget.feat-x had its dir: /s/git/acme/_worktrees/widget.feat-x"
+refusal "a dir with no git" '.kind = "orphan"' "widget.feat-x has no git of its own, so none was ever frozen, and no record says who worked there"
+refusal "a restore that was cut" '.tier = "restore unfinished"' "a restore of widget.feat-x was cut, and laid it in part"
+refusal "a record that cannot be read" '.tier = "warm" | .record_why = "v is no number"' "the record of its last freeze cannot be read: v is no number"
+refusal "a command runs in the window of its clone" "$here"' | .put_down = {} | .windows = [{ role: "mechanic", command: "vim" }]' "its mechanic runs a command, where its clone would come back: \`vim\`"
+refusal "a command runs in a window with no clone to come" "$here"' | .put_down = {} | .windows = [{ role: "foreman", command: "vim" }]' ""
+
+echo "   the one question claude asks of a long conversation"
+keys() { claim "$1" "$(printf '%b' "$2" | crew_dialog_keys_of | paste -sd' ')" "$3"; } # <name> <screen> <want>
+keys "with numbers" '  This session is old.\n ❯ 1. Resume from summary (instant, recommended)\n   2. Resume full session as-is\n   3. Don'"'"'t ask me again\n' "2"
+keys "with none" ' ❯ Resume from summary\n   Resume full session as-is\n   Don'"'"'t ask me again\n' "Down Enter"
+keys "in a box, the choice above the cursor" '│   Resume                    │\n│ ❯ Start a new conversation  │\n│   Resume from summary       │\n' "Up Enter"
+keys "another question is a human's" ' ❯ 1. Yes, I trust this folder\n   2. No, exit\n' ""
+keys "a conversation that talks of it" 'then pick Resume full session as-is\n ❯ \n' ""
+
+echo "   who comes back"
+seats() { # <name> <facts> <want: role:session, a shell as role:->
+  claim "$1" "$(jq -nc '{ tree: "t", record: null, clones: [], crashed: [], windows: [], history: null } + '"$2" | crew_seats_of | jq -r '[.[] | "\(.role):\(if .ran then .session // "none" else "-" end)"] | sort | join(" ")')" "$3"
+}
+c() { printf '{ role: "%s", session: "%s", entrypoint: "%s", started_at: %s, socket: "/s", config_dir: "d", mode: "plan", enroll: [] }' "$1" "$2" "${3:-cli}" "${4:-5000}"; }
+record='{ put_down: { at: "2026-01-01T00:00:00Z" }, seats: [{ role: "mechanic", ran: true, session: "r1" }, { role: "reviewer", ran: true, session: "r2" }, { role: "foreman", ran: false }] }'
+w() { printf '{ role: "%s", socket: "/s" }' "$1"; }
+seats "two clones up" "{ clones: [$(c mechanic a), $(c reviewer b)] }" "mechanic:a reviewer:b"
+seats "one up, one crashed" "{ clones: [$(c mechanic a)], crashed: [$(c reviewer b)] }" "mechanic:a reviewer:b"
+seats "both crashed" "{ crashed: [$(c mechanic a), $(c reviewer b)] }" "mechanic:a reviewer:b"
+seats "a freeze cut once its first clone had ended" "{ record: $record, clones: [$(c reviewer r2)], crashed: [] }" "foreman:- mechanic:r1 reviewer:r2"
+seats "a headless one, beside its mechanic's record" "{ crashed: [$(c mechanic a cli 1), $(c mechanic h sdk-cli 9)] }" "mechanic:a"
+seats "a crash, then a fresh boot in the same duct" "{ clones: [$(c mechanic new cli 9)], crashed: [$(c mechanic old cli 1)] }" "mechanic:new"
+seats "put down, then booted by hand, then crashed" "{ record: $record, crashed: [$(c mechanic hand cli 9000000000000)] }" "foreman:- mechanic:hand reviewer:r2"
+seats "put down, with a crash from before it" "{ record: $record, crashed: [$(c mechanic older cli 1)] }" "foreman:- mechanic:r1 reviewer:r2"
+seats "a window with a shell alone" "{ windows: [$(w foreman)] }" "foreman:-"
+seats "no record at all: its newest conversation" "{ windows: [$(w foreman)], history: { session: \"h1\", config_dir: \"d\", mode: \"plan\", enroll: [] } }" "foreman:- mechanic:h1"
+seats "no one ever typed there" "{}" ""
+
+# shellcheck source=/dev/null
+source "$HERE/.play/permanent/play.snap.operations.sh"
+play_snap_verify dir="$HERE/.play/permanent/prove.git-tree-rethaw.snap" name=refusals actual="$refused" || failed=1
+play_snap_verify dir="$HERE/.play/permanent/prove.git-tree-rethaw.snap" name=help actual="$( ( rethaw_main --help ) )" || failed=1
 
 [[ "$failed" -ne 0 ]] && { echo "💥 MalfunctionError: a claim failed" >&2; exit 1; }
 echo "🌲 all claims passed ✔"

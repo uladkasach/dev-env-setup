@@ -1,0 +1,287 @@
+#!/usr/bin/env bash
+######################################################################
+# .what = `git.tree.freeze set --idle`: each crew of a grove that sat still for a while, down to one tier
+#
+# .why each crew goes by the same walk as one named by hand (freeze_ready, freeze_go): a sweep asks no less of it
+# .why smallest first: each one makes room for the next, on a grove with little to spare
+# .why a refusal ends one crew, and a fault the next would meet too ends the sweep: so one lapsed credential never
+#   puts a whole grove down
+#
+# .why SOURCED, never run: it declares, and acts on naught until the verb asks
+#
+# .the files of a run, under its scratch dir: crews.jsonl, each crew's facts · classed.jsonl, the same with its
+#   class · queue.jsonl, those that go, in order · ended.jsonl, what came of each
+######################################################################
+
+# .what = a wait as a human types it, in secs: 2d · 12h · 30m; rc 1 = it is none
+freeze_idle_secs() {
+  [[ "$1" =~ ^([1-9][0-9]{0,4})([dhm])$ ]] || return 1
+  case "${BASH_REMATCH[2]}" in d) echo $(( BASH_REMATCH[1] * 86400 )) ;; h) echo $(( BASH_REMATCH[1] * 3600 )) ;; m) echo $(( BASH_REMATCH[1] * 60 )) ;; esac
+}
+
+######################################################################
+# .what = the sweep: rc 0 · 1 = a crew met a fault · 2 = a crew was refused
+######################################################################
+freeze_set_idle() {
+  local tmp skip
+  local -a names=()
+  FREEZE_SWEEP_WAIT="$(freeze_idle_secs "$ARG_IDLE")" || constraint "--idle takes a count of days, hours, or minutes, such as 2d, 12h, or 30m, got '$ARG_IDLE'" "see: rhx git.tree.freeze --help"
+  FREEZE_SWEEP_BY="set --idle $ARG_IDLE --into $ARG_INTO"
+  FREEZE_SWEEP_LINE="$FREEZE_SWEEP_BY"
+  for skip in "${ARG_SKIP[@]}"; do FREEZE_SWEEP_LINE+=" --skip $skip"; done
+  FREEZE_SWEEP_SKIP="$(printf '%s\n' "${ARG_SKIP[@]}" | freeze_as_list)"
+  # someone who typed within the wait is still at it
+  FREEZE_TYPED_WAIT_SECS="$FREEZE_SWEEP_WAIT"
+  FREEZE_INDEX="" FREEZE_MODULES_OUT=0 GROVE_BACKUP_FROZEN_SHARED=0
+
+  echo "🧊 git.tree.freeze $FREEZE_SWEEP_LINE$([[ "$ARG_MODE" == apply ]] && echo ' --mode apply')" | verb_sink
+  VERB_HEADER_OPEN=1
+  grove_backup_run_begin || malfunction "no scratch dir could be made under $(grove_backup_state_dir)" "read its disk and its permissions, then run this again"
+  trap grove_backup_run_end EXIT
+  tmp="$GROVE_BACKUP_RUN_TMP"
+  freeze_tick_begin
+  # asked before any crew is touched: one that does not answer would stop each of them halfway
+  freeze_at "asks the backup what it has"
+  if [[ "$ARG_INTO" == deep ]]; then
+    freeze_bucket_open && freeze_prefix_ask || freeze_cause_refuse
+  fi
+  [[ "$ARG_INTO" == deep ]] || freeze_grove_name_set
+  echo "   ├─ $(verb_on_line)"
+
+  freeze_at "reads each crew of this grove"
+  grove_crews_facts_set "$FREEZE_INDEX" || freeze_refuse $?
+  mapfile -t names < <(jq -r .tree "$tmp/crews.jsonl")
+  for skip in "${ARG_SKIP[@]}"; do
+    jq -se --arg s "$skip" 'any(.[]; .name == $s or .tree == $s or "\(.org)/\(.tree)" == $s)' "$tmp/crews.jsonl" >/dev/null && continue
+    constraint "no crew here is named '$skip', so that --skip would keep none, and none was frozen" "$(crew_names_close "$skip" "${names[@]}")"
+  done
+  freeze_at "weighs each crew"
+  grove_crews_iron_set
+  freeze_class_of_facts "$ARG_INTO" "$FREEZE_SWEEP_WAIT" "$FREEZE_SWEEP_SKIP" <"$tmp/crews.jsonl" | grove_crews_weighed >"$tmp/classed.jsonl"
+  jq -sc '[.[] | select(.class == "go")] | sort_by(.own, .name)[]' "$tmp/classed.jsonl" >"$tmp/queue.jsonl"
+  [[ "${#ARG_SKIP[@]}" -eq 0 ]] || echo "   ├─ skipped: $(jq -r 'select(.class == "skipped") | .name' "$tmp/classed.jsonl" | freeze_joined)"
+
+  "freeze_sweep_$ARG_MODE"
+}
+
+######################################################################
+# the plan
+######################################################################
+
+# .what = what each crew would meet, asked of each as an apply asks it, and naught changed
+freeze_sweep_plan() {
+  local tmp="$GROVE_BACKUP_RUN_TMP" rc
+  if [[ "$ARG_INTO" == cold || "$ARG_INTO" == deep ]]; then
+    # one crew per repo asks its origin, and the rest read the answer
+    freeze_at "asks each repo's origin"
+    jq -sc '[.[] | select(.kind == "worktree" and .tier != "cold")] | unique_by([.org, .repo])[]' "$tmp/queue.jsonl" >"$tmp/origins.jsonl"
+    grove_crews_each freeze_sweep_origin "$tmp/origins.jsonl" "$tmp/origins.asked" || freeze_refuse $?
+  fi
+  freeze_at "asks each crew what would refuse it"
+  grove_crews_each freeze_sweep_ask "$tmp/queue.jsonl" "$tmp/ended.jsonl" || freeze_refuse $?
+  freeze_tick_end
+  rc="$(freeze_sweep_rc)"
+  {
+    freeze_sweep_would_say
+    freeze_sweep_refused_say "would refuse"
+    freeze_sweep_left_alone_say
+    freeze_sweep_let_go_say "would let go"
+    freeze_sweep_iron_say
+    [[ "$ARG_INTO" == cold || "$ARG_INTO" == deep ]] && echo "   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed"
+    freeze_sweep_next_say "$rc" 0
+  } | verb_sink
+  return "$rc"
+}
+freeze_sweep_origin() { grove_backup_frozen_base_ask "$CREW_PATH" plan && echo yes || echo no; }
+
+# .what = one crew of the plan → its line of what would come of it
+freeze_sweep_ask() {
+  local into
+  FREEZE_TOUCHED=0 FREEZE_REST="" FREEZE_LET_GO=() FREEZE_SWEEP_CLASS=""
+  cp -- "$GROVE_BACKUP_RUN_TMP/facts.json" "$GROVE_BACKUP_RUN_TMP/line.json"
+  : >"$GROVE_BACKUP_RUN_TMP/record.json"
+  rm -f -- "$GROVE_BACKUP_RUN_TMP/beside.json"
+  into="$(freeze_fact .target)"
+  freeze_beside_set && freeze_ready "$into" "$FREEZE_SWEEP_BY"
+  freeze_sweep_note $? 0
+}
+
+######################################################################
+# the apply
+######################################################################
+
+freeze_sweep_apply() {
+  local tmp="$GROVE_BACKUP_RUN_TMP" n=0 total line rc disk ram
+  local -a queue=()
+  mapfile -t queue <"$tmp/queue.jsonl"
+  total="${#queue[@]}"
+  disk="$(freeze_disk_used)" ram="$(grove_ram_used)"
+  : >"$tmp/ended.jsonl"
+  for line in "${queue[@]}"; do
+    n=$((n + 1))
+    printf '%s\n' "$line" >"$tmp/line.json"
+    cp -- "$tmp/line.json" "$tmp/facts.json"
+    grove_crew_take
+    freeze_sweep_one "$n of $total"
+    [[ "$GROVE_BACKUP_FROZEN_SHARED" -eq 0 ]] || break
+  done
+  FREEZE_AT_LEAD=""
+  freeze_at "lets go of the packages no tree uses any more"
+  freeze_cache_prune || echo "   ├─ 🌙 pnpm's shared cache could not be pruned; naught of a crew is in it"
+  freeze_tick_end
+  rc="$(freeze_sweep_rc)"
+  {
+    freeze_sweep_gone_say
+    freeze_sweep_refused_say "refused, each untouched"
+    freeze_sweep_partway_say
+    [[ "$n" -lt "$total" ]] && echo "   ├─ not reached: $(grove_backup_plural $((total - n)) crew), as each one was: the next would meet the same"
+    freeze_sweep_left_alone_say
+    freeze_sweep_let_go_say "let go"
+    echo "   ├─ disk: $(grove_backup_bytes_human $(( disk * 1024 ))) used → $(grove_backup_bytes_human $(( $(freeze_disk_used) * 1024 )))"
+    echo "   ├─ ram: $(grove_backup_bytes_human "${ram%%$'\t'*}") used → $(grove_backup_bytes_human "$(grove_ram_used | cut -f1)")"
+    freeze_sweep_next_say "$rc" $((total - n))
+  } | verb_sink
+  return "$rc"
+}
+
+# .what = one crew of the sweep, under its lock, and its line as it ends
+freeze_sweep_one() { # <n of total>
+  local at="$1" tmp="$GROVE_BACKUP_RUN_TMP" fd began rc
+  began="$(grove_backup_now)"
+  FREEZE_TOUCHED=0 FREEZE_REST="" FREEZE_LET_GO=() FREEZE_SWEEP_CLASS=""
+  FREEZE_SAY_LEAD="$CREW_NAME · " FREEZE_AT_LEAD="$at · $CREW_NAME · "
+  : >"$tmp/record.json"
+  rm -f -- "$tmp/beside.json"
+  freeze_at "asks for its lock"
+  crew_lock_await "$CREW_UNIT" git.tree.freeze "   ├─ $FREEZE_SAY_LEAD"
+  case $? in
+    0) fd="$GROVE_BACKUP_CREW_LOCK_FD"
+       freeze_sweep_walk
+       rc=$?
+       grove_backup_crew_lock_del "$fd" ;;
+    1) freeze_stop 2 "another act is on this crew: $GROVE_BACKUP_CREW_LOCK_WHO" "once it ends, run this again"; rc=2 ;;
+    *) freeze_stop 1 "$GROVE_BACKUP_CREW_LOCK_WHY"; rc=1 ;;
+  esac
+  freeze_sweep_note "$rc" "$(( $(grove_backup_now) - began ))" >"$tmp/note.json"
+  cat "$tmp/note.json" >>"$tmp/ended.jsonl"
+  jq -r --arg at "$at" "$FREEZE_WORDS_DEF"'
+    def glyph: if .rc == 1 then "💥" else "✋" end;
+    "   ├─ \($at) · \(.name) · "
+    + (if .how == "gone" then "\(.target)\(if .target == "cold" or .target == "deep" then " · \(.laid | bytes_said)" else "" end) in \(.secs)s"
+       elif .rc == 0 then "\(.how | class_said) by now: left alone"
+       elif .how == "partway" then "stopped partway: \(glyph) \(.why)"
+       else "\(glyph) \(.why)" end)' "$tmp/note.json" | verb_sink
+}
+
+# .what = the walk of one crew: its facts afresh, for it may have woken since the sweep read it
+freeze_sweep_walk() {
+  local class into
+  freeze_at "reads it"
+  freeze_facts_set || return
+  class="$(freeze_class_of_facts "$ARG_INTO" "$FREEZE_SWEEP_WAIT" "$FREEZE_SWEEP_SKIP" <"$GROVE_BACKUP_RUN_TMP/facts.json" | jq -r '[.class, .target] | @tsv')"
+  into="${class##*$'\t'}" class="${class%%$'\t'*}"
+  [[ "$class" == go ]] || { FREEZE_SWEEP_CLASS="$class"; return 0; }
+  freeze_ready "$into" "$FREEZE_SWEEP_BY" && freeze_go "$into" "$FREEZE_SWEEP_BY" || return
+  [[ "$into" != deep ]] || freeze_left_stop
+}
+
+######################################################################
+# what came of each
+######################################################################
+
+# .what = what came of one crew, or would, as a json line
+freeze_sweep_note() { # <rc> <secs it took>
+  local tmp="$GROVE_BACKUP_RUN_TMP" how=gone
+  [[ "$1" -ne 0 ]] && how=refused
+  [[ "$1" -ne 0 && "$FREEZE_TOUCHED" -eq 1 ]] && how=partway
+  jq -c --arg how "${FREEZE_SWEEP_CLASS:-$how}" --argjson rc "$1" --argjson secs "$2" --arg why "$FREEZE_WHY" --slurpfile line "$tmp/line.json" --slurpfile record "$tmp/record.json" \
+    --argjson let_go "$(printf '%s\n' "${FREEZE_LET_GO[@]}" | freeze_as_list)" --argjson fix "$(printf '%s\n' "${FREEZE_FIX[@]}" "${FREEZE_REST:-}" | freeze_as_list)" '
+    { name: $line[0].name, path, kind, tier, target: $line[0].target, idle: $line[0].idle, own: $line[0].own, ram: ([$line[0].processes[].rss] | add // 0),
+      how: $how, rc: $rc, secs: $secs, why: (if $rc == 0 then null else $why end), fix: (if $rc == 0 then [] else $fix end),
+      let_go: $let_go, counts: ($record[0].counts // null), laid: ($record[0].bytes.laid // $line[0].own) }' "$tmp/facts.json"
+}
+
+# .what = the exit of a sweep: 1 where any crew met a fault, else 2 where any was refused
+freeze_sweep_rc() { jq -s 'if any(.[]; .rc == 1) then 1 elif any(.[]; .rc != 0) then 2 else 0 end' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"; }
+
+######################################################################
+# the words
+######################################################################
+
+freeze_sweep_would_say() {
+  jq -rs --arg into "$ARG_INTO" --argjson all "$ARG_ALL" "$FREEZE_WORDS_DEF"'
+    def counts: if . == null then "" else "\(.uncommitted) uncommitted, \(.unpushed) unpushed" end;
+    [.[] | select(.how == "gone" and .target == $into)] as $go
+    | select(($go | length) > 0)
+    | (if $all == 1 then $go else $go[0:3] end) as $said
+    | "   ├─ would \(if $into == "deep" then "eject" else "go to \($into)" end): \($go | length | of("crew"; "crews")), smallest first",
+      ([$said[] | [.name, "\(.tier) → \(.target)", "idle \(.idle | idle_said)", (.counts | counts), "files \(.own | bytes_said)"]] | columns
+        + (if ($go | length) > ($said | length) then ["… \(($go | length) - ($said | length)) more, --all prints each"] else [] end) | branches("   │  "))' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
+  freeze_sweep_clones_say "would go to warm"
+}
+
+freeze_sweep_gone_say() {
+  jq -rs --arg into "$ARG_INTO" "$FREEZE_WORDS_DEF"'
+    [.[] | select(.how == "gone" and .target == $into)] | select(length > 0)
+    | "   ├─ \(if $into == "deep" then "ejected" else "at \($into)" end): \(length | of("crew"; "crews"))\(if $into == "deep" or $into == "cold" then ", \([.[].laid] | add | bytes_said) of files" else "" end)"' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
+  freeze_sweep_clones_say "at warm"
+}
+
+# .what = the repos' own clones, which go no lower than warm
+freeze_sweep_clones_say() { # <what came of them>
+  jq -rs --arg into "$ARG_INTO" --arg said "$1" "$FREEZE_WORDS_DEF"'
+    [.[] | select(.how == "gone" and .target != $into)] | select(length > 0) | "   ├─ \(length | of("clone"; "clones")) \($said): a repo'"'"'s clone stays on its grove"' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
+}
+
+# .what = each crew refused, or stopped short, in full: its cause, then each line of its way out
+freeze_sweep_refused_say() { # <what came of them>
+  jq -rs --arg said "$1" "$FREEZE_WORDS_DEF"'
+    [.[] | select(.how == "refused")] | select(length > 0)
+    | "   ├─ \($said): \(length)", ([.[] | { head: "\(.name)  \(if .rc == 1 then "💥" else "✋" end) \(.why)", under: (.fix + ["or leave it out: --skip \(.name)"]) }] | twigs("   │  "))' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
+}
+freeze_sweep_partway_say() {
+  jq -rs "$FREEZE_WORDS_DEF"'
+    [.[] | select(.how == "partway")] | select(length > 0)
+    | "   ├─ stopped partway: \(length)", ([.[] | { head: "\(.name)  at \(.tier)  \(if .rc == 1 then "💥" else "✋" end) \(.why)", under: .fix }] | twigs("   │  "))' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
+}
+
+# .what = the crews a sweep does not try, counted; one that cannot be read, and the caller's own, by name too
+freeze_sweep_left_alone_say() {
+  jq -rn --slurpfile classed "$GROVE_BACKUP_RUN_TMP/classed.jsonl" --slurpfile ended "$GROVE_BACKUP_RUN_TMP/ended.jsonl" "$FREEZE_WORDS_DEF"'
+    ([$classed[] | select(.class != "go")] + [$ended[] | select(.rc == 0 and .how != "gone") | { name, class: .how }]) as $left
+    | [("work", "young", "down", "unread", "own") as $c | [$left[] | select(.class == $c)] | select(length > 0)
+       | "\(length) \($c | class_said)" + (if $c == "unread" or $c == "own" then ", \([.[].name] | join(", "))" else "" end)] as $said
+    | (if ($said | length) > 0 then "   ├─ left alone: \($said | join(" · "))" else empty end),
+      ([$left[] | select(.class == "orphan")] | select(length > 0) | "   ├─ passed by: \(length | of("dir"; "dirs")) with no git of its own. each pass backs them up")'
+}
+
+# .what = what goes with the crews and is fetched or made again, summed by name
+freeze_sweep_let_go_say() { # <what came of them>
+  jq -rs --arg said "$1" "$FREEZE_WORDS_DEF"'
+    [.[] | select(.how != "refused" and (.let_go | length) > 0)] | select(length > 0) | length as $crews
+    | [.[].let_go[] | (capture("^(?<name>.+), (?<n>[0-9]+) files?, [^,]+$") | .n |= tonumber) // { name: (if startswith("git config ") then "git config key" else split("/") | last end), n: 1 }]
+    | group_by(.name) | [.[] | { name: .[0].name, n: ([.[].n] | add) }] | sort_by(-.n, .name)
+    | "   ├─ \($said): \([.[0:12][] | "\(.n) \(.name)"] | join(", "))\(if length > 12 then ", and \(length - 12) kinds more" else "" end), over \($crews | of("crew"; "crews"))"' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
+}
+
+freeze_sweep_iron_say() {
+  local disk ram
+  [[ "$(jq -s '[.[] | select(.how == "gone")] | length' "$GROVE_BACKUP_RUN_TMP/ended.jsonl")" -gt 0 ]] || return 0
+  disk="$(jq -r 'select(.how == "gone" and .target != "warm") | [.path, (if .target == "deep" then "yes" else "no" end)] | @tsv' "$GROVE_BACKUP_RUN_TMP/ended.jsonl" | grove_crews_iron_of)"
+  ram="$(jq -s '[.[] | select(.how == "gone") | .ram] | add // 0 | . * 1024' "$GROVE_BACKUP_RUN_TMP/ended.jsonl")"
+  echo "   ├─ iron back: at least $(grove_backup_bytes_human "$disk") of disk, $(grove_backup_bytes_human "$ram") of ram"
+}
+
+# .what = the last line: the act that is due next, whatever came of the sweep
+freeze_sweep_next_say() { # <rc> <how many were not reached>
+  local line="$GIT_TREE_AT rhx git.tree.freeze $FREEZE_SWEEP_LINE --mode apply" glyph="✋" went short
+  went="$(jq -s '[.[] | select(.how == "gone")] | length' "$GROVE_BACKUP_RUN_TMP/ended.jsonl")"
+  short="$(( $(jq -s '[.[] | select(.rc != 0)] | length' "$GROVE_BACKUP_RUN_TMP/ended.jsonl") + $2 ))"
+  [[ "$1" -eq 1 ]] && glyph="💥"
+  [[ "$1" -eq 0 && "$went" -eq 0 ]] && { echo "   └─ naught to do: no crew here has sat still for $ARG_IDLE, and is above $ARG_INTO"; return 0; }
+  [[ "$1" -eq 0 && "$ARG_MODE" == plan ]] && { echo "   └─ next: $line"; return 0; }
+  [[ "$1" -eq 0 ]] && { echo "   └─ way back, each by its name: $GIT_TREE_AT rhx git.tree.rethaw --name <tree> --mode apply"; return 0; }
+  [[ "$ARG_MODE" == plan && "$went" -eq 0 ]] && { echo "   └─ $glyph $short would be refused, and no other is due. do what each line says, then this same line again"; return 0; }
+  [[ "$ARG_MODE" == plan ]] && { echo "   └─ $glyph $short would be refused, the rest go: $line"; return 0; }
+  echo "   └─ $glyph $short not at $ARG_INTO. do what each line says, then this same line again: $line"
+}

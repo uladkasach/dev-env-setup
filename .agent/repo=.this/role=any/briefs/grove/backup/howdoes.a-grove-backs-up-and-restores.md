@@ -16,40 +16,37 @@ step. a dead grove's work comes back onto any grove with `rhx git.tree.backup.re
 rhx git.grove.provision boot <grove> --what 5.27.backup --mode apply   # enroll, from a laptop
 ```
 
-## .the unit — one tree, two lanes
+## .the unit — a tree is two whole files
 
-📖 a note on the word: the glossary (`term=grove.backup.subject`) names this whole a `subject` and retires `unit`.
-the code and the stdout a human reads still print `unit` (the rename is owed on the grove backup branch, per that term's
-dispute), so this doc keeps `unit` to match what each surface prints today. read `unit` here as `subject`.
+📖 the glossary's word for this whole is `subject` (`term=grove.backup.subject`), and so is what each surface prints.
+read `unit` below as `subject`: it lives on in the names of the code's functions.
 
 a backup is a set of UNITS. a unit is one tree (a clone, a worktree, an orphan, or a set-aside)
-or one global home dir. it rides two lanes under its own key (`term=grove.backup.lane`): the full
-lane puts ONE atomic object per changed day, and the chain lane puts the unit's conversations as a
-base and then one segment per pass:
+or one global home dir. each is ONE whole file per day it changed, and a tree is two: what its crew
+made, its **contribution**, and what its crew said, its **conversation**:
 
 ```
-grove=<grove>/bound=inside/user=<seat>/org=<org>/repo=<repo>/tree=<dir>/date=<YYYY-MM-DD>.tar.gz
-grove=<grove>/bound=inside/user=<seat>/org=<org>/repo=<repo>/tree=<dir>/actors/chain=<ts>/seg=NNNN.tar.gz
+grove=<grove>/bound=inside/user=<seat>/org=<org>/repo=<repo>/tree=<dir>/date=<YYYY-MM-DD>.tar.gz          # contribution
+grove=<grove>/bound=inside/user=<seat>/org=<org>/repo=<repo>/tree=<dir>/actors/date=<YYYY-MM-DD>.tar.gz   # conversation
 grove=<grove>/bound=inside/user=<seat>/org=<org>/orphan=<dir>/date=<YYYY-MM-DD>.tar.gz
 grove=<grove>/bound=inside/user=<seat>/org=<org>/repo=<repo>/setaside=<name>/date=<YYYY-MM-DD>.tar.gz
 grove=<grove>/bound=inside/user=<seat>/home=.rhachet/date=<YYYY-MM-DD>.tar.gz
-grove=<grove>/bound=inside/user=<seat>/home=.claude/chain=<ts>/seg=NNNN.tar.gz
+grove=<grove>/bound=inside/user=<seat>/home=.claude/date=<YYYY-MM-DD>.tar.gz
 ```
 
 - a clone's `tree` is its repo dir; a worktree's is its `_worktrees/<dir>`
 - `date=` is the day the unit last CHANGED, never the day of the run
-- `seg=0000` is a chain's base; a chain starts over with a fresh base when its segments outweigh
-  its base, reach the cap, or the pack rules move
-- `~/.claude` rides the chain lane alone; `~/.rhachet` rides the full lane alone
+- a file past 1 GB packed goes up once a day at most, and the pass names each it left for tomorrow
+- a crew put to sleep sits at `…/tree=<dir>/freeze=<when>/`, below
 - the bucket is versioned, so an earlier put of the same day survives as a prior version
 
-**a tree's full lane is self-contained.** it restores onto a box that has no other object of that
-repo: a clone from origin, then the full-lane object laid over it, then the chain laid over that.
+**a tree's contribution is self-contained.** it restores onto a box that has no other object of that
+repo: a clone from origin, then the contribution laid over it, then the conversation.
 
 ## .what a tree's unit carries
 
-a tree's full lane carries exactly what origin and its own HEAD cannot rebuild; its conversations
-ride the chain lane:
+a contribution carries exactly what origin and its own HEAD cannot rebuild; the conversation is a file
+of its own:
 
 | part | how |
 |---|---|
@@ -58,7 +55,7 @@ ride the chain lane:
 | **its staged copies**: the index's blob of each staged file | `.grove-backup/staged/<path>` — no ref reaches them, so they ride apart |
 | **its repo config**: remotes, upstreams, `info/exclude`, edited hooks | `.grove-backup/repo/` — every url with its credential stripped |
 | **its changed files**: modified, staged, renamed, and untracked | the files themselves, laid at their paths |
-| **its brain transcripts**: every conversation a clone held in this tree | `.agent/.actors/` — the transcripts ride the tree's chain lane (`actors/chain=<ts>/seg=NNNN.tar.gz`), never the full-lane object |
+| **its brain transcripts**: every conversation a clone held in this tree | `.agent/.actors/` — in the conversation file (`actors/date=<day>.tar.gz`), never in the contribution. what git tracks there rides with the contribution |
 | **its other git-ignored files** worth a keep: local notes, local config — never a credential | the files themselves |
 | **its manifest** | `.grove-backup/meta.json`: kind, origin url, HEAD sha and branch, the deletes, the staged paths, each path cut as a credential, and whether origin answered and the pack was still. no host, no seat, no date |
 
@@ -77,7 +74,7 @@ branch is the one residual; the restore asks origin for each absent sha by name 
 
 🛑 **the transcripts weigh as much as the code.** they are the record each crew learns from, and
 that loop is how the crews improve. so a transcript gets every guarantee a commit gets, and a test
-clamps that it comes back byte for byte from its tree's chain lane.
+clamps that it comes back byte for byte.
 
 never in a tree's unit:
 
@@ -91,8 +88,8 @@ never in a tree's unit:
   plain file whose CONTENT holds a private key or a token prefix (`GROVE_BACKUP_SECRET_CONTENT`).
   the manifest names each cut path, and the restore names each one, so the owner re-derives it
   through keyrack. the cut is of FILES by exact path: a dir named `credentials/` is source, and
-  rides. every lane copied outside tar is cut by content too: the staged copies, and the repo
-  lane (its hooks, its exclude, its config list). three residuals are named, never scanned: a `.jsonl` transcript (a cut would drop the
+  rides. every part copied outside tar is cut by content too: the staged copies, and the repo
+  part (its hooks, its exclude, its config list). three residuals are named, never scanned: a `.jsonl` transcript (a cut would drop the
   conversation), the blobs of a commit only a reflog reaches (a secret committed, then amended
   away), and a nested repo's own `.git/config`
 
@@ -113,8 +110,7 @@ file, or an object the restore now refuses, on every quiet unit.
 earlier of two utc days: the day in its key and the day of its last-modified, which s3 stamps; ties
 go by last-modified (`grove_backup_put_date_get`, `grove_backup_units_latest`). a key dated ahead,
 from a wrong clock, ranks by its last-modified and never wins forever; a recovered copy, stamped
-today, ranks by its key's old day and never outranks the real newest. a chain's latest is its
-newest stamp whose base (`seg=0000`) landed. a mark vouches for a unit only while it names that
+today, ranks by its key's old day and never outranks the real newest. a mark vouches for a unit only while it names that
 latest object, so a unit whose latest is another's packs again, and its put becomes the latest.
 
 ⚠️ **a cut reaches only the objects put after it.** the bucket keeps every unit's prior keys, and
@@ -188,8 +184,11 @@ naught else in the home rides. dotfiles come back from this repo's own bundles, 
 
 ## .the guarantees
 
-- **a put is atomic.** one full-lane day or one chain segment is one object; a restore reads the
-  old object or the new one, never half of either. a stopped run loses at most the unit in flight
+- **a put is atomic, and s3 checks it.** one file of one day is one object, and s3 refuses bytes that do
+  not match the hash sent with them; a restore reads the old object or the new one, never half of
+  either. a stopped run loses at most the unit in flight
+- **one act at a time per crew.** a pass takes a lock per unit, and so does each verb. a pass that
+  meets a crew a verb works on names it, goes on, and ends ✓
 - **a unit is one point in time.** its git state and its files are read, then checked: a pack that
   saw its refs, HEAD, or index move, or a file's ctime move under it, packs again, twice at most,
   then lands flagged in its manifest
@@ -229,7 +228,7 @@ half is ahbode/infrastructure's: a per-grove identity, a prefix-scoped grant, a 
 
 this repo's half, built to the bar:
 
-- the agent puts only `date=<today>` keys and chain segments, under its own prefix
+- the agent puts only `date=<today>` keys, and a freeze its own `freeze=<when>/`, under its own prefix
 - a live unit whose latest object nears 21 days is put again (`GROVE_BACKUP_REFRESH_DAYS=21`), so a
   live tree stays self-restorable; a live keeper stays in STANDARD under a 30-day archive rule
 - `restore --from` and `get --from <grove> --list` read one named prefix: this grove's, or its
@@ -296,9 +295,8 @@ byte for byte, under the dead tree's path key, so they read as files but do not 
 aside dir.
 
 the bucket bounds its growth by tag, not by prefix: a snapshot the pass labeled carries a `ttl` class, and infra's
-rules expire a files `day` snapshot at 7 days and a files `week` snapshot at 31 days. a chain's objects carry
-their own values, `day.chain` (28 days) and `week.chain` (52 days), and `--list` hides a chain's past its
-7 or 31 days. a `month` snapshot never expires, and an untagged (legacy) snapshot is kept. no grove's grant may prune, so only the tag rules remove a snapshot; until those rules are
+rules expire a `day` snapshot at 7 days and a `week` snapshot at 31 days. a `month` snapshot never expires,
+nor does a `frozen` one, and an untagged (legacy) snapshot is kept. no grove's grant may prune, so only the tag rules remove a snapshot; until those rules are
 on, every object stays and the bill grows (`git.tree.backup.cost.get` reads it).
 
 an archived object (a `keep` or `month` snapshot moves to deep archive at 30 days) takes a thaw.
@@ -306,6 +304,28 @@ where the grant lets this box thaw, the restore asks s3, says how long it waits 
 finishes once the copy reads. where the grant refuses, the restore stops with a ✋ that names the
 admin tier's `restore-object` command; once the admin runs it, the same restore lays the unit. a
 quiet unit is put again before it ages 21 days, so its latest copy stays in reach.
+
+### .a crew that sleeps is called back, never restored
+
+a crew that a freeze put to sleep (`term=tree.freeze`) has a whole copy of its own, made on purpose, at
+an address no pass writes:
+
+```
+…/tree=<dir>/freeze=<YYYY-MM-DDTHHMMSSZ>/{contribution,conversation}.tar.gz   # tagged `frozen`: never expires
+…/tree=<dir>/freeze=<YYYY-MM-DDTHHMMSSZ>/crew.json                            # who it was, and which clones were open
+…/tree=<dir>/freeze=<YYYY-MM-DDTHHMMSSZ>/rethaw.json                          # there once it was called back
+```
+
+- `--all` passes such a crew by, counts it, and prints how to see each. so a grove filled again after its
+  death does not wake three hundred crews
+- `--tree <dir>` answers ✋ with the line that calls it back, which brings its clones back too
+- to read one with no call back: `--tree <dir> --day <its freeze> --into <dir>`
+- a daily copy newer than the freeze is a later tree's of the same name: neither is laid, both are named
+
+```sh
+rhx git.tree.freeze get                                # who sleeps, and at which tier
+rhx git.tree.rethaw --name <tree> --mode apply         # call one back, clones and all
+```
 
 ### .prove a restore came back whole
 

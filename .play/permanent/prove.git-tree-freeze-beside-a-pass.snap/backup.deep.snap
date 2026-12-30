@@ -1,0 +1,4 @@
+🗄️ git.tree.backup --name gadget.feat-q --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: it is in the camp backup whole, frozen, so it needs no daily copy
+      └─ to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-q --mode apply

@@ -51,7 +51,7 @@ grove_backup_s3_list() {
     key="${f#"$BUCKET"/}"
     [[ "$key" == "$prefix"* ]] || continue
     printf '%s\t%s\t%s\t%s\n' "$key" "$(date -u -r "$f" +%FT%T+00:00)" "$STUB_CLASS" "$(stat -c %s "$f")" >>"$out"
-  done < <(find "$BUCKET" -type f -name '*.tar.gz' | sort)
+  done < <(find "$BUCKET" -type f \( -name '*.tar.gz' -o -path '*/freeze=*/*.json' \) | sort)
 }
 STUB_PREFIXES=0 STUB_THAW=0                # 3: a grant scoped per grove refuses the fleet list, or the thaw (S8)
 grove_backup_s3_prefixes() {
@@ -118,6 +118,9 @@ HOME_ROOT="$fixture/dead"
 seat="$HOME_ROOT/$ME"
 clone="$seat/git/acme/widget"
 mkdir -p "$seat/git/acme"
+# 🛑 .why here, for every play: a lay writes under $HOME, so a play that left it as it was laid its trees in the
+#   real home of whoever ran it
+export HOME="$seat"
 gx clone -q "$origin" "$clone" 2>/dev/null
 printf 'build/\nnode_modules/\n.agent/.actors/\n' >"$clone/.gitignore"
 mkdir -p "$clone/src/build"

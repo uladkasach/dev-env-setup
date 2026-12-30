@@ -1,0 +1,25 @@
+🧊 git.tree.freeze set --idle 2d --into deep --skip gadget.kept
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ skipped: gadget.kept
+   ├─ would eject: 5 crews, smallest first
+   │  ├─ gadget.cut     freeze unfinished → deep   idle 3d                               files <size>
+   │  ├─ gadget.cold    cold → deep                idle 3d   2 uncommitted, 1 unpushed   files <size>
+   │  ├─ gadget.ended   warm → deep                idle 9d   2 uncommitted, 1 unpushed   files <size>
+   │  └─ … 2 more, --all prints each
+   ├─ 1 clone would go to warm: a repo's clone stays on its grove
+   ├─ would refuse: 3
+   │  ├─ gadget.stray  ✋ a stray works in it: pid <pid>, `sleep 3000`, of another crew, gadget.young
+   │  │  ├─ end it, then run this again
+   │  │  └─ or leave it out: --skip gadget.stray
+   │  ├─ gadget.turn  ✋ its mechanic is at work, mid-turn, for 3d
+   │  │  ├─ once it ends, run this again
+   │  │  └─ or leave it out: --skip gadget.turn
+   │  └─ gadget.typed  ✋ someone typed to its mechanic <a while> ago, and naught was sent
+   │     ├─ send it, or clear it; by name it goes 10m after the last key
+   │     └─ or leave it out: --skip gadget.typed
+   ├─ left alone: 1 at work · 3 not idle yet · 3 there already · 1 unread, gadget.unread
+   ├─ passed by: 1 dir with no git of its own. each pass backs them up
+   ├─ would let go: 3 .env, 3 .log, over 3 crews
+   ├─ iron back: at least <size> of disk, <size> of ram
+   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed
+   └─ ✋ 3 would be refused, the rest go: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --skip gadget.kept --mode apply

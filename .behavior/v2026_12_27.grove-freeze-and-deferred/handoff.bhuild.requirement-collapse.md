@@ -1,6 +1,6 @@
 # draft dispatch: ehmpathy/rhachet-roles-bhuild
 
-status: a draft, for review. not sent.
+status: sent.
 
 title: `feat(behaver): requirement-collapse and its forbid peer: one promise, what is not ours, and no growth after the vision`
 

@@ -36,6 +36,8 @@ options:
   --day <YYYY-MM-DD> lay ONE subject as it was on that day: its newest snapshot at or before it (not with --all)
 
 it never overwrites: a present clone grafts, a home dir keeps each present file.
+a frozen crew is passed by: rhx git.tree.rethaw calls it back. to read a copy of one, name its
+freeze as the day: --day <YYYY-MM-DDTHHMMSSZ> --into <dir>
 see what a grove left first:  rhx git.tree.backup.get --from <grove> --list
 on a grove, run it as the seat that owns the work, from this repo's checkout:
   cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from <grove> --all

@@ -155,8 +155,10 @@
 🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 key of a nested git config left as a comment there, since a key can run a command on the next git act
+   │  │  └─ sub/.git/config: core.fsmonitor
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it
+   │  │  └─ chmod +x sub/.git/hooks/post-checkout
    │  ├─ 🌙 2 exec lines of a rebase left as a comment, since --continue runs each: read the todo, then restore what you trust: git rebase --edit-todo
    │  └─ + laid at <fixture>/t9/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD detached at <sha>
@@ -169,7 +171,8 @@
 🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
+   │  ├─ 🌙 1 key of a nested git config left as a comment there, since a key can run a command on the next git act
+   │  │  └─ plugins/x/.git/config: core.fsmonitor
    │  ├─ into <fixture>/t10/<seat>/.claude
    │  ├─ + plugins/… (2 files)
    │  └─ 🌙 the brain login never left grove-1; log in here: rhx brains.auth.set
@@ -225,8 +228,10 @@
 🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 key of a nested git config left as a comment there, since a key can run a command on the next git act
+   │  │  └─ sub/.git/config: core.fsmonitor
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it
+   │  │  └─ chmod +x sub/.git/hooks/post-checkout
    │  └─ + laid at <fixture>/t12/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD detached at <sha>
    │     └─ 3 files laid · 0 deletes applied
@@ -238,8 +243,10 @@
 🗄️ git.tree.backup.restore --from grove-1 --of acme/widget --tree widget
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 key of a nested git config left as a comment there, since a key can run a command on the next git act
+   │  │  └─ sub/gd/config: core.fsmonitor
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it
+   │  │  └─ chmod +x sub/gd/hooks/post-checkout
    │  └─ + laid at <fixture>/t13/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD detached at <sha>
    │     └─ 1 file laid · 0 deletes applied
@@ -251,8 +258,10 @@
 🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  ├─ 🌙 1 nested git dir laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 key of a nested git config left as a comment there, since a key can run a command on the next git act
+   │  │  └─ plugins/y/.git/config: core.fsmonitor
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it
+   │  │  └─ chmod +x plugins/y/.git/hooks/post-checkout
    │  ├─ into <fixture>/t14/<seat>/.claude
    │  ├─ + plugins/… (3 files)
    │  └─ 🌙 the brain login never left grove-1; log in here: rhx brains.auth.set
@@ -265,8 +274,10 @@
    ├─ org=acme/repo=widget/tree=widget · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
    │  ├─ 🌙 1 commondir pointer dropped: it named a dir outside the tree, where git would read config and hooks
-   │  ├─ 🌙 3 nested git dirs laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 key of a nested git config left as a comment there, since a key can run a command on the next git act
+   │  │  └─ sub/common/config: core.fsmonitor
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it
+   │  │  └─ chmod +x sub/common/hooks/post-checkout
    │  └─ + laid at <fixture>/t16/<seat>/git/acme/widget, from origin and its own snapshot
    │     ├─ HEAD detached at <sha>
    │     └─ 6 files laid · 0 deletes applied
@@ -278,8 +289,10 @@
 🗄️ git.tree.backup.restore --from grove-1 --home .claude
    ├─ home=.claude · <date> · STANDARD
    │  ├─ 🌙 from the old address: grove-1 has not yet copied this snapshot into bound=inside/; only grove-1's own seat or the admin tier can read it
-   │  ├─ 🌙 2 nested git dirs laid inert: 1 config key cut, since a key can run a command on the next git act
-   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it: chmod +x <hook>
+   │  ├─ 🌙 1 key of a nested git config left as a comment there, since a key can run a command on the next git act
+   │  │  └─ plugins/z/common/config: core.fsmonitor
+   │  ├─ 🌙 1 hook of a nested git dir laid NOT executable: read it, then arm it
+   │  │  └─ chmod +x plugins/z/common/hooks/post-checkout
    │  ├─ into <fixture>/t17/<seat>/.claude
    │  ├─ + plugins/… (5 files)
    │  └─ 🌙 the brain login never left grove-1; log in here: rhx brains.auth.set

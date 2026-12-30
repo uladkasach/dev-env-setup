@@ -1,0 +1,20 @@
+🧊 git.tree.freeze set --idle 2d --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 1 of 3 · gadget.typed · stopped partway: 💥 a part of it is left on this grove
+   ├─ 2 of 3 · gadget.young · ✋ its mechanic is at work, mid-turn, for 3d
+   ├─ 3 of 3 · gadget.busy · deep · <size> in <secs>
+   ├─ ejected: 1 crew, <size> of files
+   ├─ refused, each untouched: 1
+   │  └─ gadget.young  ✋ its mechanic is at work, mid-turn, for 3d
+   │     ├─ once it ends, run this again
+   │     └─ or leave it out: --skip gadget.young
+   ├─ stopped partway: 1
+   │  └─ gadget.typed  at cool  💥 a part of it is left on this grove
+   │     ├─ a trace: <fixture>/dead/<seat>/git/acme/_worktrees/gadget.typed/.trace
+   │     └─ it is whole in the backup. to clear these, run this again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.typed --into deep --mode apply
+   ├─ left alone: 5 not idle yet · 10 there already
+   ├─ passed by: 1 dir with no git of its own. each pass backs them up
+   ├─ let go: 2 .env, 2 .log, over 2 crews
+   ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
+   └─ 💥 2 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply

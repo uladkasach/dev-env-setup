@@ -28,6 +28,8 @@ grove_provision_5_27_backup_files() {
     "$dir/grove.backup.operations.sh"   /usr/local/lib/grove-backup/grove.backup.operations.sh   644 \
     "$dir/grove.backup.lock.sh"         /usr/local/lib/grove-backup/grove.backup.lock.sh         644 \
     "$dir/grove.backup.frozen.sh"       /usr/local/lib/grove-backup/grove.backup.frozen.sh       644 \
+    "$dir/grove.backup.frozen.acts.sh"  /usr/local/lib/grove-backup/grove.backup.frozen.acts.sh  644 \
+    "$dir/grove.backup.frozen.back.sh"  /usr/local/lib/grove-backup/grove.backup.frozen.back.sh  644 \
     "$dir/grove.backup.snapshots.sh"    /usr/local/lib/grove-backup/grove.backup.snapshots.sh    644 \
     "$dir/grove.backup.retention.sh"    /usr/local/lib/grove-backup/grove.backup.retention.sh    644 \
     "$dir/grove.backup.tree.sh"         /usr/local/lib/grove-backup/grove.backup.tree.sh         644 \
