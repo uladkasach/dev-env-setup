@@ -1,9 +1,9 @@
 🗄️ git.grove.backup.backfill --what chains --mode apply
    ├─ grove: g
    ├─ chains: 3 over 2 subjects · 2 KB
-   ├─ ✓ user=u/home=.claude · chain 2026-12-01T0900Z → date=2026-12-02 · 376 B
-   ├─ ✓ user=u/org=acme/repo=widget/tree=widget/actors · chain 2026-12-03T0900Z → date=2026-12-03 · 294 B
-   ├─ ✓ user=u/home=.claude · chain 2026-12-04T0900Z · date=2026-12-04 has a newer file already
+   ├─ ✓ user=u/home=.claude · chain 2026-12-01T0900Z → 2026-12-02 · 376 B
+   ├─ ✓ user=u/org=acme/repo=widget/tree=widget/actors · chain 2026-12-03T0900Z → 2026-12-03 · 294 B
+   ├─ ✓ user=u/home=.claude · chain 2026-12-04T0900Z · 2026-12-04 has a newer file already
    └─ wrote 3 whole files; each chain has its receipt, and none was let go
 
 🥥 let the chains go, on your word: rhx git.grove.backup.backfill --what chains --let-go

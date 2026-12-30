@@ -1023,6 +1023,53 @@ grove_backup_lay_worktree_link() {
   return 0
 }
 
+# .what = the clone a worktree links into: the one here, or one laid from origin where this box has none
+# usage: grove_backup_lay_clone_base <unit dir> <clone path> <the tree's unit> <its key>
+#   sets LAY_CLONE_MODE: present · fresh
+# 🛑 .why under the clone's own lock: two trees of one repo may come back at the same moment, and the second
+#   would find the first's half-laid clone, read it as one a dead restore left, and wipe it. so the ask
+#   whether it is here, the wipe, and the lay are one act. a clone that is here whole needs no lock: the
+#   marks beside it are read first, and a lay under way has set its own before the dir is made
+grove_backup_lay_clone_base() {
+  local u="$1" live="$2" unit="$3" key="$4" clone rc lock
+  LAY_CLONE_MODE=present
+  [[ -d "$live/.git" && ! -e "$(grove_backup_lay_unfinished_path "$live")" ]] && return 0
+
+  clone="$(grove_backup_unit_clone "$unit")"
+  grove_backup_crew_lock_set "$clone" "the lay of $(basename -- "$live")" "$GROVE_BACKUP_CREW_LOCK_WAIT_SECS"
+  case $? in
+    1) grove_backup_lay_say "✋ ConstraintError: its clone $live is under another act: $GROVE_BACKUP_CREW_LOCK_WHO"
+       grove_backup_lay_say "   └─ let that act end, then run this again"
+       return "$UNIT_REFUSED" ;;
+    2) grove_backup_lay_say "💥 MalfunctionError: its clone $live · $GROVE_BACKUP_CREW_LOCK_WHY"; return 1 ;;
+  esac
+  lock="$GROVE_BACKUP_CREW_LOCK_FD"
+  grove_backup_lay_clone_base_locked "$u" "$live" "$key"
+  rc=$?
+  grove_backup_crew_lock_del "$lock"
+  return "$rc"
+}
+
+# .what = the same, once the clone's lock is ours: asked again, since another act may have just laid it
+grove_backup_lay_clone_base_locked() { # <unit dir> <clone path> <key>
+  local u="$1" live="$2" key="$3"
+  grove_backup_lay_unfinished_wipe "$live" || return 1
+  [[ -d "$live/.git" ]] && return 0
+  if [[ -e "$live" ]]; then
+    grove_backup_lay_say "✋ ConstraintError: $live is present and is no clone; its worktree cannot link into it"
+    return "$UNIT_REFUSED"
+  fi
+  LAY_CLONE_MODE=fresh
+  grove_backup_lay_unfinished_set "$live" "$key" || { grove_backup_lay_say "💥 MalfunctionError: could not mark $live as laid in part"; return 1; }
+  grove_backup_lay_tree_base "$u" "$live" || return 1
+  if [[ -n "$(grove_backup_lay_meta "$u" origin)" ]]; then
+    grove_backup_lay_git "$live" checkout -q 2>"$LAY_WORK/live.err" \
+      || { grove_backup_lay_say "💥 MalfunctionError: its clone $live could not check out origin's HEAD: $(head -n 1 "$LAY_WORK/live.err")"; return 1; }
+  fi
+  grove_backup_lay_unfinished_clear "$live"
+  grove_backup_lay_say "+ its clone $live, from origin"
+}
+
 # .what = a worktree — linked into its clone, which comes from origin if absent
 grove_backup_lay_worktree() {
   local unit="$1" key="$2" class="$3" org repo tree target live u rc head_ref head_sha head_branch branch gd cd live_mode
@@ -1032,7 +1079,6 @@ grove_backup_lay_worktree() {
   live="$HOME/git/$org/$repo"
   target="${LAY_INTO:-$HOME/git/$org/_worktrees/$tree}"
   grove_backup_lay_unfinished_wipe "$target" "$live" || return 1
-  grove_backup_lay_unfinished_wipe "$live" || return 1
 
   if [[ -e "$target" ]]; then
     [[ "$LAY_ALL" -eq 1 ]] && { grove_backup_lay_say "= already here; kept as it stands"; return "$UNIT_KEPT"; }
@@ -1067,22 +1113,8 @@ grove_backup_lay_worktree() {
 
   # the clone it links into — from origin, when this box has none. a clone already here is
   #   the human's own: its config and exclude are kept, and only an absent key is added
-  live_mode=present
-  if [[ ! -d "$live/.git" ]]; then
-    live_mode=fresh
-    if [[ -e "$live" ]]; then
-      grove_backup_lay_say "✋ ConstraintError: $live is present and is no clone; its worktree cannot link into it"
-      return "$UNIT_REFUSED"
-    fi
-    grove_backup_lay_unfinished_set "$live" "$key" || { grove_backup_lay_say "💥 MalfunctionError: could not mark $live as laid in part"; return 1; }
-    grove_backup_lay_tree_base "$u" "$live" || return 1
-    if [[ -n "$(grove_backup_lay_meta "$u" origin)" ]]; then
-      grove_backup_lay_git "$live" checkout -q 2>"$LAY_WORK/live.err" \
-        || { grove_backup_lay_say "💥 MalfunctionError: its clone $live could not check out origin's HEAD: $(head -n 1 "$LAY_WORK/live.err")"; return 1; }
-    fi
-    grove_backup_lay_unfinished_clear "$live"
-    grove_backup_lay_say "+ its clone $live, from origin"
-  fi
+  grove_backup_lay_clone_base "$u" "$live" "$unit" "$key" || return
+  live_mode="$LAY_CLONE_MODE"
   cd="$live/.git"
   grove_backup_lay_tree_objects "$u" "$live" || return 1
   grove_backup_lay_tree_repo_state "$u" "$live" "$cd" "$live_mode" || return 1

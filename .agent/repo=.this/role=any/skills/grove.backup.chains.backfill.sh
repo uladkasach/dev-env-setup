@@ -14,7 +14,7 @@
 #     short     the chain has a break: what lays ahead of it is in the file; <why> names the break
 #     none      the chain lays naught; <why> names the cause
 #
-# .load it after grove.backup.chains.sh and the backfill's own `constraint` and `malfunction`
+# .load it after grove.backup.chains.sh and git.tree.operations.sh, which has `constraint` and `malfunction`
 ######################################################################
 
 # .what = the receipts file, on this box
@@ -122,12 +122,17 @@ chain_twin_is_equal() {
   [[ -z "$CHAIN_DIFF" ]]
 }
 
-# .what = the pass's own lock, for the span of one act; a pass active now is awaited
-chains_pass_lock_take() {
-  exec 9>"$(grove_backup_state_dir)/run.lock"
-  flock -w 7200 9 || malfunction "a pass has run for over two hours on this box" "read it: journalctl -u grove-backup -n 50; then rerun"
+# .what = one subject's crew lock, for the span of one act
+# .why it waits as long as it does: this runs for hours with no one beside it, and to end the run over one
+#   heavy tree a pass packs would leave the rest unwritten
+CHAINS_LOCK_WAIT_SECS=7200
+chains_lock_set() { # <subject>
+  grove_backup_crew_lock_set "$1" git.grove.backup.backfill "$CHAINS_LOCK_WAIT_SECS"
+  case $? in
+    1) malfunction "$1 has been under another act for two hours: $GROVE_BACKUP_CREW_LOCK_WHO" "once it ends, rerun: it begins where this one stopped" ;;
+    2) malfunction "$1 · $GROVE_BACKUP_CREW_LOCK_WHY" "check the disk and its permissions, then rerun" ;;
+  esac
 }
-chains_pass_lock_drop() { exec 9>&-; }
 
 ######################################################################
 # .what = one chain into one whole file, proven, with its receipt
@@ -136,7 +141,7 @@ chains_pass_lock_drop() { exec 9>&-; }
 ######################################################################
 chains_backfill_one() {
   local list="$1" subject="$2" stamp="$3" next="$4"
-  local box="$LAY_WORK/box" dir kind rc at day key sha out="$LAY_WORK/whole.tar.gz" there there_at ours="" why="" verb=whole decision kb line recent
+  local box="$LAY_WORK/box" dir kind rc at day key sha out="$LAY_WORK/whole.tar.gz" there there_at ours="" why="" verb=whole decision kb line lock
   kind="$(grove_backup_unit_kind "$subject")"
   dir="$box/$(grove_backup_unit_field "$subject" home)"
   [[ "$kind" == conversation ]] && dir="$box/tree/$GROVE_BACKUP_CONVERSATION_DIR_REL"
@@ -170,9 +175,9 @@ chains_backfill_one() {
   sha="$(cat "$out.sha")"
   key="$(grove_backup_key "$GROVE_BACKUP_GROVE" "$subject" "$day")"
 
-  # the put. a pass writes a file of today alone, so only a day that near needs its lock
-  recent=""
-  [[ ! "$day" < "$(date -u -d yesterday +%F)" ]] && { recent=yes; chains_pass_lock_take; }
+  # the ask what that day has, and the put, are one act: a pass may put a file of the same day
+  chains_lock_set "$subject"
+  lock="$GROVE_BACKUP_CREW_LOCK_FD"
   grove_backup_s3_head "$key" "$LAY_WORK/there"; rc=$?
   [[ "$rc" -eq 0 || "$rc" -eq 6 ]] || malfunction "the file at that day could not be asked for: $GROVE_BACKUP_AWS_ERR" "rerun: it begins at this chain"
   there="" there_at=""
@@ -188,11 +193,11 @@ chains_backfill_one() {
     grove_backup_s3_put "$out" "$key" "$sha" || malfunction "the put of $key failed: ${GROVE_BACKUP_AWS_ERR:-the bucket refused it}" \
       "its chain stays as it was, and passes go on" "rerun: it begins at this chain"
   fi
-  [[ -n "$recent" ]] && chains_pass_lock_drop
+  grove_backup_crew_lock_del "$lock"
 
   if [[ "$decision" == covered ]]; then
     chains_receipt_set covered "$subject" "$stamp" "$key" "$there" "$why"
-    echo "   ├─ ✓ $subject · chain $stamp · date=$day has a newer file already"
+    echo "   ├─ ✓ $subject · chain $stamp · $day has a newer file already"
     return 0
   fi
 
@@ -200,7 +205,7 @@ chains_backfill_one() {
   chain_twin_is_equal "$key" "$dir" "$box" || malfunction "$key does not lay as its chain does: $CHAIN_DIFF" \
     "its chain stays as it was, and passes go on" "rerun: it writes that file again"
   chains_receipt_set "$verb" "$subject" "$stamp" "$key" "$sha" "$why"
-  line="   ├─ $([[ "$verb" == short ]] && echo ✋ || echo ✓) $subject · chain $stamp → date=$day · $(grove_backup_bytes_human "$(stat -c %s "$out")")"
+  line="   ├─ $([[ "$verb" == short ]] && echo ✋ || echo ✓) $subject · chain $stamp → $day · $(grove_backup_bytes_human "$(stat -c %s "$out")")"
   [[ "$CHAIN_LEFT_OUT" -gt 0 ]] && line+=" · less $(grove_backup_plural "$CHAIN_LEFT_OUT" path) no backup carries"
   [[ -n "$why" ]] && line+=" · $why"
   echo "$line"
@@ -299,7 +304,7 @@ chains_backfill() {
 
   echo "🗄️ git.grove.backup.backfill --what $what --mode $mode"
   echo "   ├─ grove: $GROVE_BACKUP_GROVE"
-  BACKFILL_HEADER_OPEN=1
+  VERB_HEADER_OPEN=1
   [[ "$total" -eq 0 ]] && { echo "   └─ the bucket has no chain; naught to do"; return 0; }
   echo "   ├─ chains: $total over $(grove_backup_plural "$(cut -f2 "$chains" | sort -u | wc -l)" subject) · $(grove_backup_bytes_human "$(awk -F'\t' '{ n += $5 } END { print n + 0 }' "$chains")")"
   [[ -n "$let_go" ]] && { chains_migrate_set "$mode" "$list" "$chains"; return; }
@@ -332,9 +337,11 @@ chains_backfill() {
 
   # their classes, once, by the pass's own label step
   GROVE_BACKUP_RETENTION_CAP=1000000 GROVE_BACKUP_TAG_DECLINED=0 GROVE_BACKUP_TAG_FAULT=0
-  chains_pass_lock_take
-  while IFS= read -r subject; do grove_backup_retention_subject_converge "$subject"; done < <(cut -f2 "$chains" | sort -u)
-  chains_pass_lock_drop
+  while IFS= read -r subject; do
+    chains_lock_set "$subject"
+    grove_backup_retention_subject_converge "$subject"
+    grove_backup_crew_lock_del "$GROVE_BACKUP_CREW_LOCK_FD"
+  done < <(cut -f2 "$chains" | sort -u)
   [[ "$GROVE_BACKUP_TAG_DECLINED" -eq 1 || "$GROVE_BACKUP_TAG_FAULT" -eq 1 ]] \
     && echo "   ├─ 🌙 their labels did not all land; the passes label what is left"
 

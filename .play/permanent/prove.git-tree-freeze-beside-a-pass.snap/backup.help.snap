@@ -1,0 +1,11 @@
+git.tree.backup — back up one crew now, ahead of the timer's next pass
+
+usage:
+  rhx git.tree.backup --name <tree> [--mode plan|apply]
+
+options:
+  --name <tree>        the crew, by its tree's name; <org>/<tree> where two orgs have one
+  --mode plan|apply    plan names the days of its last copies, and puts naught (default)
+
+run it on the crew's grove, as the seat that owns the work:
+  cd ~/git/more/dev-env-setup && rhx git.tree.backup --name svc-quotes.feat-x --mode apply

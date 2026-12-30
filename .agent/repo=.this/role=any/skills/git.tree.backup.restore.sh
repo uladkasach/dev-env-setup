@@ -81,15 +81,13 @@ help() {
 # the root is four dirs above this skill, never `git rev-parse`: a grove's checkout
 #   is pushed with no .git, so git finds no repo there (see git.tree.backup.get)
 REPO_ROOT="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../../.." && pwd)"
-# shellcheck source=../../../../src/grove.provision/5.devtools/5.27.backup/grove.backup.sh
-source "$REPO_ROOT/src/grove.provision/5.devtools/5.27.backup/grove.backup.sh" || {
-  echo "💥 MalfunctionError: could not load grove.backup.sh under $REPO_ROOT" >&2; exit 1; }
+# shellcheck source=git.tree.operations.sh
+source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/git.tree.operations.sh" || {
+  echo "💥 MalfunctionError: could not load git.tree.operations.sh beside this skill" >&2; exit 1; }
+# a play that sources this file drives one step by hand, so it has the engine from here on
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || engine_load "$REPO_ROOT"
 
-# 🛑 .why every line passes ONE sink that strips control bytes — C0, DEL, and the utf-8 C1 set
-#   (`C2 80`–`C2 9F`, where CSI sits) — with tab, newline, and every utf-8 glyph kept: a line
-#   may carry text a unit supplied (a path kept, an origin, a branch), and
-#   an escape sequence there could forge a ✓ line, move the cursor over a 🌙, or write the
-#   clipboard. one sink, so no lane is left raw
+# .what = print the lines one unit gathered, as its branches, through the one sink
 lines_flush() {
   local i j glyph trunk last
   for i in "${!LAY_LINES[@]}"; do
@@ -106,23 +104,8 @@ lines_flush() {
       [[ "${LAY_LINES[$j]}" == "   "* ]] || break
       echo "   │  $trunk${LAY_LINES[$j]#   }"
     done
-  done | LC_ALL=C tr -d '\000-\010\013-\037\177' | LC_ALL=C sed 's/\xc2[\x80-\x9f]//g'
+  done | verb_sink
   LAY_LINES=()
-}
-
-
-# a refusal after the header closes that tree: it is the last `└─` of it, and its own lines hang one
-#   level in. before the header, it stands alone at column 0
-RESTORE_HEADER_OPEN=0
-
-constraint() {
-  local lead="" pad="   " line glyph
-  [[ "$RESTORE_HEADER_OPEN" -eq 1 ]] && { lead="   └─ "; pad="      "; }
-  echo "${lead}✋ ConstraintError: $1" >&2
-  shift
-  local left="$#"
-  for line in "$@"; do left=$((left - 1)); glyph="├─"; [[ "$left" -eq 0 ]] && glyph="└─"; echo "$pad$glyph $line" >&2; done
-  exit 2
 }
 
 # .what = the tally word for a unit's rc; any rc outside the vocabulary is a failure
@@ -329,6 +312,25 @@ restore_unit_dispatch() {
   restore_conversation_of "$unit" "$rc"
 }
 
+# .what = the same, under the crew's own lock; one another act has is refused by name, and the rest go on
+# .why a lay aside takes none: it writes a dir no other act knows of
+restore_unit_dispatch_alone() {
+  local rc lock
+  [[ -n "$LAY_INTO" ]] && { restore_unit_dispatch "$@"; return; }
+  crew_lock_await "$1" git.tree.backup.restore "   │  ├─ "
+  case $? in
+    1) grove_backup_lay_say "✋ ConstraintError: another act is on this crew: $GROVE_BACKUP_CREW_LOCK_WHO"
+       grove_backup_lay_say "   └─ once it ends, run this again: what is here by then is kept"
+       return "$UNIT_REFUSED" ;;
+    2) grove_backup_lay_say "💥 MalfunctionError: $GROVE_BACKUP_CREW_LOCK_WHY"; return 1 ;;
+  esac
+  lock="$GROVE_BACKUP_CREW_LOCK_FD"
+  restore_unit_dispatch "$@"
+  rc=$?
+  grove_backup_crew_lock_del "$lock"
+  return "$rc"
+}
+
 ######################################################################
 # main
 ######################################################################
@@ -336,6 +338,7 @@ restore_main() {
   local ask="$*"
   # in main, never at source time: a play that sources this file calls main with its own args
   if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi
+  engine_load "$REPO_ROOT"
   # a run prints only the lines it gathered: a caller that sourced this file and drove one step
   #   by hand may have left lines behind, and the first unit would print them as its own
   LAY_LINES=()
@@ -460,7 +463,7 @@ restore_main() {
   echo "🐢 lets carry $LAY_FROM's work home..."
   echo ""
   echo "🗄️ git.tree.backup.restore $ask"
-  RESTORE_HEADER_OPEN=1
+  VERB_HEADER_OPEN=1
   local day outcome
   local -A tally=([landed]=0 [kept]=0 [waits]=0 [refused]=0 [failed]=0)
   for unit in "${targets[@]}"; do
@@ -476,7 +479,7 @@ restore_main() {
     # a snapshot read from the old lane says so, and who else can read it [i010]
     [[ -n "$key" ]] && ! grove_backup_key_is_in_bound "$key" \
       && grove_backup_lay_say "🌙 from the old address: $LAY_FROM has not yet copied this snapshot into $GROVE_BACKUP_BOUND_INSIDE/; only $LAY_FROM's own seat or the admin tier can read it"
-    restore_unit_dispatch "$unit" "$key" "$class"
+    restore_unit_dispatch_alone "$unit" "$key" "$class"
     rc=$?
     lines_flush
     grove_backup_scratch_clear "$LAY_WORK"/unit.* "$LAY_WORK/obj.tar.gz"

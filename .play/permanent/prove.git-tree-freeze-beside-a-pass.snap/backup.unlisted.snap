@@ -1,0 +1,4 @@
+🗄️ git.tree.backup --name widget.feat-x --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: the bucket could not be listed
+      └─ the endpoint reset the connection

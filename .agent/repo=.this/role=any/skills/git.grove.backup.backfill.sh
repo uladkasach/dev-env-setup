@@ -45,37 +45,13 @@ help() {
 }
 
 REPO_ROOT="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../../../.." && pwd)"
-# shellcheck source=../../../../src/grove.provision/5.devtools/5.27.backup/grove.backup.sh
-source "$REPO_ROOT/src/grove.provision/5.devtools/5.27.backup/grove.backup.sh" || {
-  echo "💥 MalfunctionError: could not load grove.backup.sh under $REPO_ROOT" >&2; exit 1; }
 SKILLS_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+# shellcheck source=git.tree.operations.sh
+source "$SKILLS_DIR/git.tree.operations.sh" && engine_load "$REPO_ROOT" || {
+  echo "💥 MalfunctionError: could not load the backup engine under $REPO_ROOT" >&2; exit 1; }
 # shellcheck source=grove.backup.chains.sh
 source "$SKILLS_DIR/grove.backup.chains.sh" && source "$SKILLS_DIR/grove.backup.chains.backfill.sh" || {
   echo "💥 MalfunctionError: could not load the chain reader under $SKILLS_DIR" >&2; exit 1; }
-
-# a refusal after the header drew its `├─` lines closes that tree: it is the last `└─` of it, and its
-#   own lines hang one level in. before the header, it stands alone at column 0
-BACKFILL_HEADER_OPEN=0
-
-constraint() {
-  local lead="" pad="   " line glyph
-  [[ "$BACKFILL_HEADER_OPEN" -eq 1 ]] && { lead="   └─ "; pad="      "; }
-  echo "${lead}✋ ConstraintError: $1" >&2
-  shift
-  local left="$#"
-  for line in "$@"; do left=$((left - 1)); glyph="├─"; [[ "$left" -eq 0 ]] && glyph="└─"; echo "$pad$glyph $line" >&2; done
-  exit 2
-}
-
-malfunction() {
-  local lead="" pad="   " line glyph
-  [[ "$BACKFILL_HEADER_OPEN" -eq 1 ]] && { lead="   └─ "; pad="      "; }
-  echo "${lead}💥 MalfunctionError: $1" >&2
-  shift
-  local left="$#"
-  for line in "$@"; do left=$((left - 1)); glyph="├─"; [[ "$left" -eq 0 ]] && glyph="└─"; echo "$pad$glyph $line" >&2; done
-  exit 1
-}
 
 BACKFILL_PROGRESS_EVERY=500
 
@@ -146,7 +122,7 @@ backfill_main() {
   echo "🗄️ git.grove.backup.backfill --mode $mode"
   echo "   ├─ grove: $GROVE_BACKUP_GROVE"
   echo "   ├─ subjects: $total"
-  BACKFILL_HEADER_OPEN=1
+  VERB_HEADER_OPEN=1
 
   GROVE_BACKUP_RETENTION_CAP=1000000
   GROVE_BACKUP_TAG_DECLINED=0
@@ -155,7 +131,13 @@ backfill_main() {
   while IFS= read -r subject; do
     i=$((i + 1))
     before="$BACKFILL_LABELED"
+    # a plan writes only its own copy of the records, so it needs no lock
+    if [[ "$mode" == apply ]] && ! crew_lock_await "$subject" git.grove.backup.backfill "   ├─ "; then
+      echo "   ├─ 🌙 $subject · ${GROVE_BACKUP_CREW_LOCK_WHO:-$GROVE_BACKUP_CREW_LOCK_WHY}: left as it is, and a rerun labels it"
+      continue
+    fi
     grove_backup_retention_subject_converge "$subject"
+    [[ "$mode" == apply ]] && grove_backup_crew_lock_del "$GROVE_BACKUP_CREW_LOCK_FD"
     [[ "$BACKFILL_LABELED" -gt "$before" ]] && labeled_subjects=$((labeled_subjects + 1))
     [[ "$GROVE_BACKUP_TAG_DECLINED" -eq 1 ]] && { declined=1; break; }
     [[ $((i % BACKFILL_PROGRESS_EVERY)) -eq 0 ]] && echo "   │  … $i of $total subjects" >&2

@@ -50,31 +50,50 @@ grove_backup_units_stalest_first() {
 
 # .what = the run's one failure exit: name the cause and its fix, write the failed status,
 #   clear the work dir, rc 1. reads GROVE_BACKUP_CAUSE and GROVE_BACKUP_FIX
-# usage: grove_backup_run_fail <began> <units> <put> <skipped> <failures> <tmp> [<tally>]
+# usage: grove_backup_run_fail <began> <units> <put> <skipped> <failures> [<tally>]
 # .why one exit, so no path out of a failed pass forgets the status or leaves a staged
 #   unit on the disk the clones live on
 grove_backup_run_fail() {
-  echo "✗ grove backup · FAILED · $GROVE_BACKUP_CAUSE${7:-}" >&2
+  echo "✗ grove backup · FAILED · $GROVE_BACKUP_CAUSE${6:-}" >&2
   [[ -n "$GROVE_BACKUP_FIX" ]] && echo "   └─ $GROVE_BACKUP_FIX" >&2
   grove_backup_status_write "$1" failed "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX" "$2" "$3" "$4" "$5"
-  grove_backup_scratch_clear "$6"
+  grove_backup_run_end
   return 1
+}
+
+# .what = the pass's step for one unit, under its crew's lock; rc as grove_backup_unit_step
+# 🛑 .why no wait: a verb may have the crew for as long as an install runs, and every unit after it would
+#   wait too. that verb puts what it freezes itself, and the next pass is three hours off, so this one is
+#   named and left
+grove_backup_unit_step_alone() { # <kind> <path> <unit> <tmp> <index>
+  local unit="$3" rc lock
+  grove_backup_crew_lock_set "$unit" "the backup pass" 0
+  case $? in
+    1) echo "   🌙 $unit · $GROVE_BACKUP_CREW_LOCK_WHO: left for the next pass"
+       return 1 ;;
+    2) GROVE_BACKUP_PACK_WHY="$GROVE_BACKUP_CREW_LOCK_WHY"
+       echo "   ✗ $unit · $GROVE_BACKUP_PACK_WHY" >&2
+       jq -nc --arg unit "$unit" --arg why "$GROVE_BACKUP_PACK_WHY" '{ unit: $unit, kind: "unit", why: $why }' >>"$4/failures.json"
+       return 2 ;;
+  esac
+  lock="$GROVE_BACKUP_CREW_LOCK_FD"
+  # the one-subject step (grove.backup.tree.sh): the same code `git.tree.backup` runs
+  grove_backup_unit_step "$@"
+  rc=$?
+  grove_backup_crew_lock_del "$lock"
+  return "$rc"
 }
 
 ######################################################################
 # .what = the whole run — see the header
 ######################################################################
 grove_backup_run() {
-  local began state tmp index failures line kind user path unit rc
+  local began state tmp index failures line kind user path unit
   local put=0 skipped=0 failed_units=0 total=0 denied=0
   local -a units
 
   began="$(grove_backup_now)"
   state="$(grove_backup_state_dir)"
-  GROVE_BACKUP_RULES_DIGEST="$(grove_backup_pack_rules_digest)"
-  GROVE_BACKUP_ORIGIN_UNCHECKED=0
-  GROVE_BACKUP_TAG_DECLINED=0 GROVE_BACKUP_TAG_FAULT=0 GROVE_BACKUP_TAG_LANDED=0 GROVE_BACKUP_CLOCK_OFF=0
-  GROVE_BACKUP_RET_LABELED=0 GROVE_BACKUP_RET_CORRECTED=0 GROVE_BACKUP_RET_ADOPTED=0 GROVE_BACKUP_RET_RETIRED=0 GROVE_BACKUP_RULES_ON=null
   mkdir -p "$state" || return 1
 
   # 1. one lock per box
@@ -84,19 +103,15 @@ grove_backup_run() {
     return 0
   fi
 
-  tmp="$state/tmp"
-  grove_backup_scratch_clear "$tmp" && mkdir -p "$tmp" && chmod 700 "$tmp" || return 1
+  grove_backup_run_begin pass || return 1
+  tmp="$GROVE_BACKUP_RUN_TMP"
   failures="$tmp/failures.json"
-  : >"$failures"
-  GROVE_BACKUP_PASS_BYTES=0
-  GROVE_BACKUP_PASS_PUTS="$tmp/puts.tsv"
-  : >"$GROVE_BACKUP_PASS_PUTS"
 
   # the disk is asked per unit, of that unit's own bytes (grove_backup_disk_fits): a quiet
   #   unit stages naught, so a near-full disk still lands every unit that fits
 
   # 2. the reach
-  grove_backup_reach_check yes || { grove_backup_run_fail "$began" 0 0 0 "$failures" "$tmp"; return; }
+  grove_backup_reach_check yes || { grove_backup_run_fail "$began" 0 0 0 "$failures"; return; }
 
   # 3. the walk — zero units is never a ✓ (inventory b13); a gap the walk names is a failure
   #   from the start, so the pass reads ✗ while any tree's work rides in no unit
@@ -108,54 +123,34 @@ grove_backup_run() {
   if [[ "$total" -eq 0 ]]; then
     GROVE_BACKUP_CAUSE="no subjects found under $(grove_backup_seat_home)"
     GROVE_BACKUP_FIX="a run of zero subjects is never a ✓; read the walk as ground, since camper cannot read the journal: sudo journalctl -u grove-backup -n 50"
-    grove_backup_run_fail "$began" 0 0 0 "$failures" "$tmp"
+    grove_backup_run_fail "$began" 0 0 0 "$failures"
     return
   fi
 
   # the grove's two lanes, read once and merged — each unit's latest object comes from it
   index="$tmp/index"
-  grove_backup_s3_list_grove "$GROVE_BACKUP_GROVE" "$index"
-  rc=$?
-  if [[ "$rc" -ne 0 ]]; then
-    [[ "$rc" -eq 3 ]] && grove_backup_cause_denied
-    [[ "$rc" -ne 3 ]] && GROVE_BACKUP_CAUSE="the bucket could not be listed" \
-                     && GROVE_BACKUP_FIX="$GROVE_BACKUP_AWS_ERR"
-    grove_backup_run_fail "$began" "$total" 0 0 "$failures" "$tmp"
-    return
-  fi
+  grove_backup_index_set "$index" || { grove_backup_run_fail "$began" "$total" 0 0 "$failures"; return; }
 
   # the grove's own seat reads its old address [a003]: a refused read there would end the move
   #   with no signal, so it is a named ✗, never a pass that moves naught and reads ✓
   if [[ "${GROVE_BACKUP_OLD_LANE_UNREAD:-0}" -eq 1 ]]; then
     GROVE_BACKUP_CAUSE="this grove's own seat could not list its old address (grove=$GROVE_BACKUP_GROVE/user=), so the move into $GROVE_BACKUP_BOUND_INSIDE/ cannot run"
     GROVE_BACKUP_FIX="the grant to read the old address under this grove's own seat is owed by ahbode/infrastructure [a003]; ask for it, then the next pass moves"
-    grove_backup_run_fail "$began" "$total" 0 0 "$failures" "$tmp"
+    grove_backup_run_fail "$began" "$total" 0 0 "$failures"
     return
   fi
 
   # a box that never wrote this prefix, on a name that holds one, is a rebuild that kept its
   #   name: its first pass would put fresh, near-empty units over the dead grove's latest, and
   #   a restore would then lay those. so it writes naught until a human adopts the prefix
-  if ! grove_backup_prefix_is_ours "$state" "$index"; then
-    GROVE_BACKUP_CAUSE="grove=$GROVE_BACKUP_GROVE holds a backup this box never wrote"
-    GROVE_BACKUP_FIX="if this box replaced $GROVE_BACKUP_GROVE, as camper: restore first, cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from $GROVE_BACKUP_GROVE --all; then adopt the prefix, /usr/local/lib/grove-backup/grove-backup --adopt"
-    grove_backup_run_fail "$began" "$total" 0 0 "$failures" "$tmp"
-    return
-  fi
-  grove_backup_prefix_claim "$state"
+  grove_backup_prefix_ask "$state" "$index" || { grove_backup_run_fail "$began" "$total" 0 0 "$failures"; return; }
   # the move into the bound, before any subject: each past snapshot copied in the bucket, so the
   #   subjects below match their copies and skip [i010, i011, i012]; a copy that did not land is
   #   named, and its subject still reads from its old address
   local move_ok=yes
   grove_backup_move_into_bound "$index.raw" "$failures" || move_ok=""
   if [[ "$GROVE_BACKUP_MOVE_COPIED" -gt 0 ]]; then
-    grove_backup_s3_list_grove "$GROVE_BACKUP_GROVE" "$index" || {
-      rc=$?
-      [[ "$rc" -eq 3 ]] && grove_backup_cause_denied
-      [[ "$rc" -ne 3 ]] && GROVE_BACKUP_CAUSE="the bucket could not be listed" && GROVE_BACKUP_FIX="$GROVE_BACKUP_AWS_ERR"
-      grove_backup_run_fail "$began" "$total" 0 0 "$failures" "$tmp"
-      return
-    }
+    grove_backup_index_set "$index" || { grove_backup_run_fail "$began" "$total" 0 0 "$failures"; return; }
   fi
 
   # each unit's latest object, by the one rule the restore and `get` read it by
@@ -190,8 +185,7 @@ grove_backup_run() {
   mapfile -t units < <(grove_backup_units_stalest_first "${units[@]}")
   for line in "${units[@]}"; do
     IFS=$'\t' read -r kind user path unit <<<"$line"
-    # the one-subject step (grove.backup.tree.sh): the same code `git.tree.backup` runs
-    grove_backup_unit_step "$kind" "$path" "$unit" "$tmp" "$index"
+    grove_backup_unit_step_alone "$kind" "$path" "$unit" "$tmp" "$index"
     case $? in
       0) put=$((put + 1)) ;;
       1) skipped=$((skipped + 1)) ;;
@@ -208,7 +202,7 @@ grove_backup_run() {
 
   if [[ "$denied" -eq 1 ]]; then
     grove_backup_cause_denied
-    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" "$tmp"
+    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures"
     return
   fi
 
@@ -224,7 +218,7 @@ grove_backup_run() {
   if [[ "$failed_count" -eq 0 && "$gap_count" -eq 0 && -n "$move_cause" ]]; then
     GROVE_BACKUP_CAUSE="$move_cause"
     GROVE_BACKUP_FIX="the failures name each one; a refused copy is owed by ahbode/infrastructure [a003], an archived one needs an admin thaw [a005]"
-    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" "$tmp" \
+    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" \
       " · $put put · $skipped skipped · $(grove_backup_bytes_human "$GROVE_BACKUP_PASS_BYTES")"
     return
   fi
@@ -237,7 +231,7 @@ grove_backup_run() {
     [[ "$move_count" -gt 0 ]] && GROVE_BACKUP_FIX="$GROVE_BACKUP_FIX; a refused copy is owed by ahbode/infrastructure [a003]"
     [[ "$(jq -s 'any(.kind == "disk")' "$failures")" == true ]] \
       && GROVE_BACKUP_FIX="free space on the disk that holds $state, then: sudo systemctl start grove-backup.service"
-    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" "$tmp" \
+    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" \
       " · $put put · $skipped skipped · $(grove_backup_bytes_human "$GROVE_BACKUP_PASS_BYTES")"
     return
   fi
@@ -254,7 +248,7 @@ grove_backup_run() {
   if [[ "$v_exit" -ne 0 ]]; then
     GROVE_BACKUP_CAUSE="retention: $v_causes"
     GROVE_BACKUP_FIX="every backup landed; a tag fault retries on the next pass, a decline is owed by the bucket's grant (s3:PutObjectTagging, s3:GetObjectTagging)"
-    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" "$tmp" \
+    grove_backup_run_fail "$began" "$total" "$put" "$skipped" "$failures" \
       " · $put put · $skipped skipped · $(grove_backup_bytes_human "$GROVE_BACKUP_PASS_BYTES")"
     return "$v_exit"
   fi
@@ -269,7 +263,7 @@ grove_backup_run() {
     local moved=$(( GROVE_BACKUP_RET_LABELED + GROVE_BACKUP_RET_CORRECTED + GROVE_BACKUP_RET_ADOPTED + GROVE_BACKUP_RET_RETIRED ))
     [[ "$moved" -gt 0 ]] && echo "   retention · $GROVE_BACKUP_RET_LABELED labeled · $GROVE_BACKUP_RET_CORRECTED corrected · $GROVE_BACKUP_RET_ADOPTED adopted · $GROVE_BACKUP_RET_RETIRED retired"
   fi
-  grove_backup_scratch_clear "$tmp"
+  grove_backup_run_end
   return 0
 }
 

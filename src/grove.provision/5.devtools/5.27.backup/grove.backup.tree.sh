@@ -177,6 +177,7 @@ grove_backup_half_step() {
 # usage: grove_backup_unit_step <kind> <path> <subject> <tmp> <index>
 # rc: 0 put (either half) · 1 skipped (both) · 2 failed (named in <tmp>/failures.json) ·
 #     3 denied: the pass stops
+#   sets GROVE_BACKUP_STEP_SAID: what went up, in words, for a caller that prints a line of its own
 # .why one function, so the timer pass and `git.tree.backup` run the same step
 # .why a tree counts ONCE, its conversation with it, on one line: put if either put, skipped if both
 #   did, so put + skipped + failed still sums to the subjects the walk named
@@ -209,6 +210,7 @@ grove_backup_unit_step() {
     [[ "$half_b" -eq 0 ]] && said="$said · conversation $(grove_backup_bytes_human "$GROVE_BACKUP_UNIT_BYTES")"
   fi
   [[ -n "$said" ]] && echo "   + $unit$said"
+  GROVE_BACKUP_STEP_SAID="${said# · }"
   [[ "$half_a" -eq 3 || "$half_b" -eq 3 ]] && return 3
 
   # label its subject, the last act: the put just made turns the prior newest into a class (F41).

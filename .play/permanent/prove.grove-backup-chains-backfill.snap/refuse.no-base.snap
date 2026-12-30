@@ -2,8 +2,8 @@
    ├─ grove: g
    ├─ chains: 3 over 2 subjects · 1 KB
    ├─ ✋ user=u/home=.claude · chain 2026-12-01T0900Z · naught of it lays: it has no base (seg 0000)
-   ├─ ✓ user=u/org=acme/repo=widget/tree=widget/actors · chain 2026-12-03T0900Z → date=2026-12-03 · 294 B
-   ├─ ✓ user=u/home=.claude · chain 2026-12-04T0900Z → date=2026-12-04 · 377 B
+   ├─ ✓ user=u/org=acme/repo=widget/tree=widget/actors · chain 2026-12-03T0900Z → 2026-12-03 · 294 B
+   ├─ ✓ user=u/home=.claude · chain 2026-12-04T0900Z → 2026-12-04 · 377 B
    └─ ✋ ConstraintError: 1 chain lost a part; each other one has its whole file
       ├─ user=u/home=.claude · chain 2026-12-01T0900Z · naught of it lays: it has no base (seg 0000)
       └─ each old chain stays until you say so: rhx git.grove.backup.backfill --what chains --let-go

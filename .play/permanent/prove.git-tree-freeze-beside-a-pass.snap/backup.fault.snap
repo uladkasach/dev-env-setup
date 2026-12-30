@@ -1,0 +1,4 @@
+🗄️ git.tree.backup --name widget.feat-x --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: it could not be backed up: the put failed: the endpoint reset the connection
+      └─ run it again; the timer's next pass tries it too

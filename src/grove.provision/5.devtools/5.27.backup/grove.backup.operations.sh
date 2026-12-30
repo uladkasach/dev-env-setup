@@ -118,6 +118,68 @@ grove_backup_prefix_is_ours() {
 grove_backup_prefix_claim() {
   [[ -e "$1/prefix.claimed" ]] || grove_backup_now >"$1/prefix.claimed"
 }
+
+# .what = ask whether this box may put under its name, and claim it where it may: every act that puts asks
+#   here first. rc 0 = it may · 2 = it may not, the cause and its fix named
+grove_backup_prefix_ask() { # <agent dir> <index>
+  if ! grove_backup_prefix_is_ours "$1" "$2"; then
+    GROVE_BACKUP_CAUSE="grove=$GROVE_BACKUP_GROVE holds a backup this box never wrote"
+    GROVE_BACKUP_FIX="if this box replaced $GROVE_BACKUP_GROVE, as camper: restore first, cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from $GROVE_BACKUP_GROVE --all; then adopt the prefix, /usr/local/lib/grove-backup/grove-backup --adopt"
+    return 2
+  fi
+  grove_backup_prefix_claim "$1"
+}
+
+######################################################################
+# .what = open one act of the engine: every counter at zero, and a scratch dir of its own
+#   sets GROVE_BACKUP_RUN_TMP. `grove_backup_run_end` clears it
+# usage: grove_backup_run_begin [pass]     rc 0 · 1 = the scratch could not be made
+#
+# .why one home for the counters: the pass and each verb run the same step, and a counter the step adds
+#   to and no one set is a fault only that verb would meet
+# 🛑 .why a dir per act, never one shared: a verb on one crew runs beside a pass, and two acts in one
+#   scratch would wipe each other's staged pack
+# .why a lock file inside it: an act cut short leaves its scratch, maybe gigabytes. the next act takes the
+#   lock of each dir it finds: taken = no one is at work there, so it is cleared; busy = left alone. a dir
+#   with no such file is an older engine's, whose own pass may be at work in it, so the pass alone, which
+#   has the box's run lock, clears it
+######################################################################
+grove_backup_run_begin() {
+  local base entry door
+  GROVE_BACKUP_RULES_DIGEST="$(grove_backup_pack_rules_digest)"
+  GROVE_BACKUP_ORIGIN_UNCHECKED=0
+  GROVE_BACKUP_TAG_DECLINED=0 GROVE_BACKUP_TAG_FAULT=0 GROVE_BACKUP_TAG_LANDED=0 GROVE_BACKUP_CLOCK_OFF=0
+  GROVE_BACKUP_RET_LABELED=0 GROVE_BACKUP_RET_CORRECTED=0 GROVE_BACKUP_RET_ADOPTED=0 GROVE_BACKUP_RET_RETIRED=0 GROVE_BACKUP_RULES_ON=null
+  GROVE_BACKUP_RUN_TMP="" GROVE_BACKUP_RUN_FD=""
+  base="$(grove_backup_state_dir)/tmp"
+  mkdir -p "$base" && chmod 700 "$base" || return 1
+
+  # one act at a time clears and makes, so none clears a dir that was made and not yet locked
+  exec {door}>>"$base.lock" && flock -w 60 "$door" || return 1
+  for entry in "$base"/* "$base"/.[!.]*; do
+    [[ -e "$entry" || -L "$entry" ]] || continue
+    [[ -f "$entry/live" || "${1:-}" == pass ]] || continue
+    [[ -f "$entry/live" ]] && ! flock -n "$entry/live" true && continue
+    grove_backup_scratch_clear "$entry"
+  done
+  GROVE_BACKUP_RUN_TMP="$(mktemp -d "$base/run.XXXXXX")" \
+    && exec {GROVE_BACKUP_RUN_FD}>"$GROVE_BACKUP_RUN_TMP/live" \
+    && flock -n "$GROVE_BACKUP_RUN_FD"
+  local rc=$?
+  exec {door}>&-
+  [[ "$rc" -eq 0 ]] || return 1
+
+  GROVE_BACKUP_PASS_BYTES=0
+  GROVE_BACKUP_PASS_PUTS="$GROVE_BACKUP_RUN_TMP/puts.tsv"
+  : >"$GROVE_BACKUP_PASS_PUTS" && : >"$GROVE_BACKUP_RUN_TMP/failures.json"
+}
+
+# .what = close it: the scratch goes, and its lock with it
+grove_backup_run_end() {
+  [[ -n "${GROVE_BACKUP_RUN_TMP:-}" ]] && grove_backup_scratch_clear "$GROVE_BACKUP_RUN_TMP"
+  [[ -n "${GROVE_BACKUP_RUN_FD:-}" ]] && exec {GROVE_BACKUP_RUN_FD}>&-
+  GROVE_BACKUP_RUN_TMP="" GROVE_BACKUP_RUN_FD=""
+}
 grove_backup_iso()         { date -u -d "@$1" +%Y-%m-%dT%H:%MZ; }
 
 ######################################################################
@@ -501,6 +563,19 @@ grove_backup_s3_list_grove() {
   grove_backup_index_merge <"$out.raw" >"$out"
 }
 
+# .what = this grove's own index into <file>, for an act that puts. rc 0 · 2 = not read, the cause and its
+#   fix named
+grove_backup_index_set() { # <file>
+  local rc
+  grove_backup_s3_list_grove "$GROVE_BACKUP_GROVE" "$1"
+  rc=$?
+  [[ "$rc" -eq 0 ]] && return 0
+  [[ "$rc" -eq 3 ]] && { grove_backup_cause_denied; return 2; }
+  GROVE_BACKUP_CAUSE="the bucket could not be listed"
+  GROVE_BACKUP_FIX="$GROVE_BACKUP_AWS_ERR"
+  return 2
+}
+
 # .what = lines of both lanes on stdin → one line per snapshot, by the merge rule above
 grove_backup_index_merge() {
   awk -F'\t' -v bound="$GROVE_BACKUP_BOUND_INSIDE/" '
@@ -695,6 +770,13 @@ grove_backup_unit_kind() {
   printf 'worktree'
 }
 
+# .what = the unit of the clone a tree belongs to, from the tree's own
+grove_backup_unit_clone() {
+  local repo
+  repo="$(grove_backup_unit_field "$1" repo)"
+  printf 'user=%s/org=%s/repo=%s/tree=%s' "$(grove_backup_unit_field "$1" user)" "$(grove_backup_unit_field "$1" org)" "$repo" "$repo"
+}
+
 # the field <name>= of a unit id
 grove_backup_unit_field() {
   local unit="$1" name="$2" value
@@ -707,7 +789,8 @@ grove_backup_unit_field() {
 # .why the exit follows the cause: a transient fault is a malfunction (1), a credential,
 #   a bucket name, or a grant is a constraint (2)
 grove_backup_cause_is_transient() {
-  [[ "${GROVE_BACKUP_CAUSE:-}" == "aws unreachable" || "${GROVE_BACKUP_CAUSE:-}" == "the list failed" ]]
+  case "${GROVE_BACKUP_CAUSE:-}" in "aws unreachable"|"the list failed"|"the bucket could not be listed") return 0 ;; esac
+  return 1
 }
 
 # the day a key's snapshot is of; a key that names no snapshot prints naught, rc 1
