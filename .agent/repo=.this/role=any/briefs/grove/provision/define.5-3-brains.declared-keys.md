@@ -20,27 +20,22 @@ the first two are not interchangeable, and a wrong pick fails silent. `settings.
 - claude drops a global-config value equal to its default on every save (`Ls(config, (v, k) => S(v) !== S(Rx[k]))`, `Rx.verbose = false`). measured: `verbose: false` written, verified, read absent seconds later.
 - the settings file is never filtered against `Rx`, so `false` there survives every save and outranks a stale `true` in a lower source.
 
-## `autoScrollEnabled: true` + the scroll patch — a reply follows; a submit never moves the view
+## `autoScrollEnabled: false` — a submit keeps the view; ctrl+down pins it to the bottom
 
-the want: a reply follows while the view sits at the bottom, and a submit leaves a scrolled-up view where it is. claude 2.1.330 has no knob for that pair, and neither value of the key gives it:
+the want: a submit leaves a scrolled-up view where it is, and a reply follows while the view sits at the bottom. off, plus the `scroll:bottom` action, gives exactly that (measured 2026-12-30 on 2.1.358, scratch config, two full loops):
 
-- on, two unforced repins yank a scrolled-up view on every submit: `repin(!1,"onSubmit")` at the submit, and `repin(!1,"ownSubmitLanded")` when a typed prompt's line lands, wherever the view sat.
-- off, every unforced repin returns early — and that also stops the re-pin on scroll. a wheel scroll to the bottom calls `scrollTo(max)`, never `scrollToBottom()`, so the view is not sticky and a reply grows below it. measured 2026-12-02 on 2.1.330.
-- no mod reaches it: the mod api gives no scroll offset, only which messages are on screen, and a scroll-back lands on a message's top, not the line read. a mod that resubmits as a plugin prompt (someonewithpc/claude-mod-submit-without-autoscroll) skips the repin but drops pasted text and images.
-- upstream asks for the knob: anthropics/claude-code#98580.
+| step | off |
+|---|---|
+| scroll up, submit | the view stays; a "1 new message ↓" pill shows |
+| `scroll:bottom` (ctrl+down, or a click on the pill) | jumps to the bottom and PINS the view |
+| the next replies, untouched | each one follows the bottom as it streams |
+| scroll up again, submit | the view stays again |
 
-so the key stays on, and the **scroll patch** (`claude.scroll.patch.mjs`, applied by the provision half) makes two same-length edits in the pinned binary:
-
-| edit | from | to | effect |
-|---|---|---|---|
-| `onSubmit` | `if(!En)co.repin(…)` | `if(!1 )co.repin(…)` | the submit never repins; a view at the bottom is still sticky, so it follows |
-| `promptLanded` | `if(T\|\|!this.#c)` | `if(0\|\|!this.#c)` | the prompt's line repins only where the view was not scrolled away |
-
-- enter, ctrl+enter, pastes, images and @file are untouched: no submit path changes.
-- the patched copy is renamed over `claude.exe`, so the pnpm content cache keeps the original bytes.
-- each edit matches the code's shape, not its minified names, so a rename patches itself; a bump that moves the logic reads `unknown`, loud, until re-read (`howto.repatch-claude-scroll-on-a-pin-bump`, clamp `prove.claude-scroll-patch-survives-renames`).
-- the key lives in settings: `ll()` reads every settings source first, and falls back to the global config only for `b9e` keys whose value differs from the default (2.1.330). the settings value also outranks a `/config` toggle left in the global config.
-- `ctrl+down → scroll:bottom` is the way back down from a scrolled-up view (see `the declared binds`). tmux hands a claude pane the key itself, never a wheel tick (2.8.tmux).
+- 🛑 the pin comes only from `scroll:bottom`. a wheel scroll to the very bottom does NOT re-pin, so a reply grows below it (measured on 2.1.330 and again on 2.1.358). ⇒ the way back is ctrl+down, never the wheel.
+- on is the wrong trade: a reply follows, but EVERY submit yanks a scrolled-up view to the bottom, and `chat:queueSubmit` jumps too (2.1.358).
+- the key lives in settings: settings sources outrank the global config, so the value also outranks a `/config` toggle left there.
+- ctrl+down reaches claude only because tmux hands a claude pane the key itself, never a wheel tick (2.8.tmux). tmux finds claude by any process on the pane's tty, so a wrapper or an exec'd `claude.exe` still counts (`prove.tmux-scroll-sends-no-arrows`).
+- 📜 a binary patch once kept the view on submit with the key on (2.1.330). 2.1.358 ships its app code as compiled bytecode, so the patch retired with the bump; off + ctrl+down replaced it with zero patch.
 
 ## `diffSidebarOpen` — why the global config half exists
 
@@ -78,6 +73,24 @@ the subagent tool is allowed (see `subagents are allowed`), so the subagent mode
 
 .refs = `gotcha.5-3-brains.demo=one-home-consolidation` — the three-bundle split, the silent model drift, what `gk6` gates, the reap, why `DISABLE_UPDATES` is no knob (m7)
 
+## the resource cuts — features no crew uses, turned off
+
+each one spends cpu, a network call, or a model call per session, and no crew reads its output.
+
+| key | what it stops |
+|---|---|
+| `env.CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES` | a model call per live subagent, to summarize its progress |
+| `env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE` | the title rewrites. tmux sets no `set-titles`, so the title never leaves the pane; crewspace matches kitty titles, which this cannot touch |
+| `env.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY` | the session feedback survey |
+| `env.DISABLE_TELEMETRY` · `env.DISABLE_ERROR_REPORTING` | the telemetry and error-report uploads |
+| `env.CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL` | the official plugin marketplace auto-install |
+| `syncClaudeAiPlugins: false` · `syncClaudeAiSkills: false` | the claude.ai plugin and skill sync |
+| `prefersReducedMotion: true` | the spinner animation redraws |
+| `enabledPlugins."cc-plugin-{easel,mermaid,responsive-mode,title-mark,claude-test}@builtin": false` | five built-in mods, each loaded per session |
+
+- 📌 2.1.358 ships bytecode, so no read site can be cited. each name was proven present in the pinned string table (`rhx brains.claude.strings`); a name absent there would be a dead flag. the read sites stay owed, per `one home for every brain knob`.
+- 🌙 `CLAUDE_CODE_TOOL_MEMORY_LIMIT` is declined. it is present in the table beside `…_TOOL_MEMORY_CGROUP_EXCLUDE`, but its value format is unproven, and a guessed format is a verify that reads ✔ on an inert flag.
+
 ## two env flags adopted, not chosen
 
 | flag | the verify's claim |
@@ -96,7 +109,7 @@ both sat on the live box and were adopted to keep a fresh box like it (see `keys
 | `Chat` | `ctrl+x ctrl+s` | `null` — unbinds claude's send-now chord |
 | `Chat` | `enter` | `chat:submit` — queues, never cuts the turn |
 | `Chat` | `ctrl+enter` | `chat:sendNow` |
-| `Scroll` | `ctrl+down` | `scroll:bottom` — the way down, since a submit no longer jumps there; it pins the view, so a reply follows |
+| `Scroll` | `ctrl+down` | `scroll:bottom` — the way down, since a submit no longer jumps there; it pins the view, so a reply follows (see `autoScrollEnabled: false`) |
 
 - claude merges every block of a context, so the verify reads a key as bound only where each block that names it agrees — one `null` beside a second bind still leaves the chord bound.
 - the apply merges each set into its context's blocks, or appends a block, and keeps every other keymap. it refuses a `.bindings` that is present and not a list, rather than drop a human's own keymaps; an absent `.bindings` it creates.
@@ -152,6 +165,16 @@ claude deletes a session transcript N days after its last activity. N defaults t
 - every `/resume`, post-compaction re-read, and archaeology run against a session dies on day 31.
 - the loss is unrecoverable and unreported: a human learns of it from a `/resume` that finds none (`rule.forbid.failhide`).
 - 36500 days is a hundred years — "never" in the only unit the option takes. claude declares no sentinel for never.
+
+## `fileCheckpointingEnabled: false`
+
+claude snapshots every file a session touched before each turn, so `/rewind` can restore them. the snapshot lands in the transcript as a `file-history-snapshot` entry, plus a backup copy under the config dir's `file-history/`.
+
+- each entry lists EVERY file touched so far, re-written in full each turn: the cost grows with turns × files
+- measured 2026-12-27, one grove: `file-history-snapshot` was 70%, 46%, and 34% of the three largest transcripts (1.7G, 937M, 696M); the 1.7G one had 12,116 snapshots at ~98K each
+- no crew uses `/rewind`. the trajectory a reflection needs is already in the transcript's `Edit` and `Write` calls (old → new, in order) and in git
+- the env twin `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING` is not declared — the settings shelf is the one home
+- measured in the 2.1.330 binary: `fileCheckpointingEnabled` defaults to true, described "Snapshot files before edits so /rewind can restore"
 
 ## `feedbackDrafts`
 

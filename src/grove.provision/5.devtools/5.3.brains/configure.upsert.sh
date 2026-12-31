@@ -540,7 +540,7 @@ _grove_provision_5_3_brains_converge_filter() {
 ####################################################################
 _grove_provision_5_3_brains_settings_upsert() {
   local settings="$1" backup="$2" want="$3"
-  local patch='{"env": {"DISABLE_AUTOUPDATER": "1", "DISABLE_INSTALLATION_CHECKS": "1", "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false", "CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK": "1", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1", "ANTHROPIC_MODEL": "claude-opus-5-5[1m]", "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000", "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "450000"}, "disableClaudeAiConnectors": true, "permissions": {"defaultMode": "auto"}, "model": "claude-opus-5-5[1m]", "effortLevel": "medium", "cleanupPeriodDays": 36500, "skipAutoPermissionPrompt": true, "tui": "fullscreen", "autoScrollEnabled": true, "verbose": false, "feedbackDrafts": "off", "enabledPlugins": {"cc-plugin-diff@builtin": false}, "skillOverrides": {"auto-mode-setup": "off"}}'
+  local patch='{"env": {"DISABLE_AUTOUPDATER": "1", "DISABLE_INSTALLATION_CHECKS": "1", "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false", "CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK": "1", "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1", "ANTHROPIC_MODEL": "claude-opus-5-5[1m]", "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5[1m]", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1000000", "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "450000", "CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES": "1", "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1", "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1", "DISABLE_TELEMETRY": "1", "DISABLE_ERROR_REPORTING": "1", "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL": "1"}, "disableClaudeAiConnectors": true, "syncClaudeAiPlugins": false, "syncClaudeAiSkills": false, "prefersReducedMotion": true, "permissions": {"defaultMode": "auto"}, "model": "claude-opus-5-5[1m]", "effortLevel": "medium", "cleanupPeriodDays": 36500, "fileCheckpointingEnabled": false, "skipAutoPermissionPrompt": true, "tui": "fullscreen", "autoScrollEnabled": false, "verbose": false, "feedbackDrafts": "off", "enabledPlugins": {"cc-plugin-diff@builtin": false, "cc-plugin-easel@builtin": false, "cc-plugin-mermaid@builtin": false, "cc-plugin-responsive-mode@builtin": false, "cc-plugin-title-mark@builtin": false, "cc-plugin-claude-test@builtin": false},"skillOverrides": {"auto-mode-setup": "off"}}'
   local tmp
 
   # the PreModelSwitch hook joins the patch by --arg, so its shell quotes never meet json ones.
@@ -876,14 +876,14 @@ _grove_provision_5_3_brains_config_upsert() {
 #   - ctrl+enter reaches claude through tmux via the kitty map + tmux marker (4.3.2.emulator,
 #     2.8.tmux); this half decides what the key DOES
 #   - `ctrl+down → scroll:bottom` (the `Scroll` block): the way back down from a scrolled-up
-#     view, which the scroll patch (provision half) no longer jumps away from on submit. it
-#     pins the view, so a reply follows again. tmux hands a claude pane the key itself, never
-#     a wheel tick (2.8.tmux)
+#     view. it pins the view, so a reply follows again. tmux hands a claude pane the key
+#     itself, never a wheel tick (2.8.tmux)
 #
 # ⚠️ merged, never overwritten — a human may hold their own keymaps here. each entry is
 #   upserted into its own context's block; every other block and key is left as found
-# ⚠️ an ENROLLED clone reads `$CLAUDE_CONFIG_DIR/keybindings.json` (the actor dir), not this
-#   file, until rhachet links it there the way it links `.credentials.json` (ehmpathy/rhachet#579)
+# an ENROLLED clone reads `$CLAUDE_CONFIG_DIR/keybindings.json` (the actor dir); rhachet links
+#   that path to this file (measured 2026-12-30, via the actor's `.home/.claude/`), so one write
+#   reaches every crew
 ####################################################################
 _grove_provision_5_3_brains_keybindings_upsert() {
   # `arrow` is the path claude reads; `file` is what it leads to, and the one the half writes

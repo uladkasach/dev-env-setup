@@ -49,6 +49,13 @@ GROVE_OPENHOURS_AROUND=(
   "2026-11-27"   # full day around
   "2026-12-24"   # full day around
   "2026-12-25"   # full day around
+  "2026-12-28"   # full day around
+  "2026-12-29"   # full day around
+  "2026-12-30"   # full day around
+  "2026-12-31"   # full day around
+  "2027-01-01"   # full day around
+  "2027-01-02"   # full day around
+  "2027-01-03"   # full day around
 )
 
 # the rendered copy the PAYLOAD reads. it runs from `~/.local/bin`, outside any

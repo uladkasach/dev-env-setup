@@ -43,17 +43,16 @@ session on `claude-opus-5-5[1m]`, because the settings `env` block is applied at
 READS `~/.claude/settings.json`. `bash_aliases.sh` used to carry one, and it had drifted a full
 version behind with no signal (`rule.forbid.two-writers-on-one-artifact`).
 
-### 🛑 under `rhx enroll claude`, the shell export WINS
+### under `rhx enroll claude`, the same file is read
 
-an enrolled clone runs with `CLAUDE_CONFIG_DIR` relocated to the actor's brain dir, so it never
-reads `~/.claude/settings.json` — and no settings `env` block is there to override what the shell
-exported. measured 2026-09-28 on the september grove's camper seat: its installed
-`~/.bash_aliases` still exported `ANTHROPIC_MODEL='claude-opus-5[1m]'` (a copy from before the
-2026-09-25 removal), while its `settings.json` declared `claude-opus-5-5[1m]`. an enrolled claude
-opened from that shell defaults to the stale model.
+an enrolled clone runs with `CLAUDE_CONFIG_DIR` at the actor's brain dir. that dir's
+`settings.json` is an arrow to `~/.claude/settings.json`, and its keybindings arrow to
+`~/.claude/keybindings.json` (measured 2026-12-30), so the declared `env` block overrides a shell
+export there too.
 
-⇒ **a stale installed rc copy is a live model pin, not a harmless leftover.** the repair is a
-re-apply of `2.7.aliases` on each seat, which replaces the whole copy.
+📜 measured 2026-09-28, before the arrow: an enrolled clone read a stale shell export of
+`ANTHROPIC_MODEL` over the declared model. ⇒ a stale installed rc copy can still pin a model on a
+seat whose actor dir lacks the arrow; a re-apply of `2.7.aliases` replaces the whole copy.
 
 ## 🛑 .`gk6` is a TRUST list, NOT a permission list — the `env` block is applied UNFILTERED
 
@@ -124,8 +123,11 @@ next apply and never reaches the next box.
 
 - a typo'd model id boots a dead default. confirm the id string is one the cli accepts before
   you apply.
-- `CLAUDE_CODE_SUBAGENT_MODEL` is still a shell export in `bash_aliases.sh`, and is the sole
-  writer of that name — it is NOT in this settings patch.
+- `CLAUDE_CODE_SUBAGENT_MODEL` lives in the settings patch's `env` block, beside `ANTHROPIC_MODEL`.
+
+## .how to change a knob
+
+`howto.change-a-claude-knob`.
 
 ## .see also
 

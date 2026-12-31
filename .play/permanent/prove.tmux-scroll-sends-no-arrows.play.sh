@@ -21,6 +21,13 @@
 #   wheel, main screen      a plain app → copy-mode, tmux scrolls its 50k
 #   keys, alt, mouse        C-Up / C-Down → one SGR wheel tick each, AT THE
 #                           CURSOR (1;1 here), and no arrow
+#   C-Down, claude          exec'd (`claude.exe`), under a bash wrapper, or
+#                           under rhachet's enroll wrapper (claude on its own
+#                           pty) → the key itself; a non-claude `node` → the tick
+#   tty-only-bind           the 2026-12-30 match, the enroll wrapper → MUST get
+#                           the tick (the wrapper's claude is not on its tty)
+#   old-down-bind           the C-Down name match as it stood before
+#                           2026-12-30, claude under a wrapper → MUST get the tick
 #   keys, alt, no mouse     C-Up / C-Down → no key at all
 #   keys, main screen       C-Up → copy-mode
 #   old-key-bind            the C-Up bind as it stood before 2026-11-21 →
@@ -111,10 +118,58 @@ for bin in tmux python3; do
   command -v "$bin" >/dev/null || { echo "✋ no $bin on PATH"; exit 1; }
 done
 
-# a python3 whose process name reads `node`, the name tmux sees for a claude pane
-#   - the kernel names a process for the file it executed, so a symlink renames it
+# python3 stand-ins, renamed by symlink — the kernel names a process for the file it executed
+#   - CLAUDE: an exec'd native claude, whose pane command reads `claude.exe`
+#   - WRAP: a bash parent that runs CLAUDE as its child, so the pane command reads `bash`
+#   - NODE: a `node` that is NOT claude, which must still get the tick
+CLAUDE="$TMPD/claude.exe"
+ln -s "$(command -v python3)" "$CLAUDE"
 NODE="$TMPD/node"
 ln -s "$(command -v python3)" "$NODE"
+WRAP="$TMPD/wrap"
+printf '#!/usr/bin/env bash\n%q "$@"\ntrue\n' "$CLAUDE" >"$WRAP"
+chmod +x "$WRAP"
+
+#   - JIT: rhachet's enroll wrapper shape — its args read `…/rhachet/bin/run.jit enroll claude`,
+#     and no claude runs on its tty (the real one spawns claude on a pty of its own)
+mkdir -p "$TMPD/rhachet/bin"
+JIT="$TMPD/rhachet/bin/run.jit"
+printf '#!/usr/bin/env bash\nshift 2\n%q "$@"\ntrue\n' "$(command -v python3)" >"$JIT"
+chmod +x "$JIT"
+#   - WTJIT: the same wrapper run from a rhachet worktree's own `bin/`, with no `/rhachet/` in its path
+mkdir -p "$TMPD/rhachet.beav.some-fix/bin"
+WTJIT="$TMPD/rhachet.beav.some-fix/bin/run.jit"
+cp "$JIT" "$WTJIT"
+
+# the C-Down bind of 2026-12-30: claude found by the tty's process args, with no wrapper shape
+TTYONLY="$TMPD/ttyonly.conf"
+{
+  cat "$CONF"
+  cat <<'TMUX'
+bind -n C-Down if -F '#{alternate_on}' {
+  if-shell 'ps -o args= -t #{pane_tty} | grep -qE "@anthropic-ai/claude-code|(^|/)claude(\.exe)?( |$)"' { send-keys C-Down } {
+    if -F '#{mouse_sgr_flag}' {
+      run-shell 'tmux send-keys -t #{pane_id} -H $(printf "\033[<65;%d;%dM" #{e|+:#{cursor_x},1} #{e|+:#{cursor_y},1} | od -An -tx1)'
+    }
+  }
+} { send-keys C-Down }
+TMUX
+} >"$TTYONLY"
+
+# the C-Down bind as it stood before 2026-12-30: claude found by the pane's one command name
+OLDDOWN="$TMPD/olddown.conf"
+{
+  cat "$CONF"
+  cat <<'TMUX'
+bind -n C-Down if -F '#{alternate_on}' {
+  if -F '#{m/r:^(node|claude)$,#{pane_current_command}}' { send-keys C-Down } {
+    if -F '#{mouse_sgr_flag}' {
+      run-shell 'tmux send-keys -t #{pane_id} -H $(printf "\033[<65;%d;%dM" #{e|+:#{cursor_x},1} #{e|+:#{cursor_y},1} | od -An -tx1)'
+    }
+  }
+} { send-keys C-Down }
+TMUX
+} >"$OLDDOWN"
 
 # the C-Up bind as it stood before 2026-11-21, on the same base conf
 {
@@ -247,11 +302,33 @@ if tui "ctrl+down, alt, mouse — nvim shape" "$CONF" alt-mouse "$KEY_DOWN"; the
   saw "no arrow key" "$LOG" "$ARROWS" no
   saw "one wheel-down tick, at the cursor" "$LOG" "$TICK_DOWN_AT_CURSOR" yes
 fi
-if tui "ctrl+down, alt, mouse — claude shape (pane command: node)" "$CONF" alt-mouse "$KEY_DOWN" "$NODE"; then
+if tui "ctrl+down, alt, mouse — claude shape (exec'd: claude.exe)" "$CONF" alt-mouse "$KEY_DOWN" "$CLAUDE"; then
   saw "ctrl+down itself, ESC [ 1 ; 5 B — claude's scroll:bottom" "$LOG" '1b5b313b3542' yes
   saw "no wheel tick" "$LOG" '1b5b3c3635' no
 fi
-if tui "ctrl+up, alt, mouse — claude shape (pane command: node)" "$CONF" alt-mouse "$KEY_UP" "$NODE"; then
+if tui "ctrl+down, alt, mouse — claude shape (child of a bash wrapper)" "$CONF" alt-mouse "$KEY_DOWN" "$WRAP"; then
+  saw "ctrl+down itself, ESC [ 1 ; 5 B — claude's scroll:bottom" "$LOG" '1b5b313b3542' yes
+  saw "no wheel tick" "$LOG" '1b5b3c3635' no
+fi
+if tui "ctrl+down, alt, mouse — claude shape (rhachet enroll wrapper, claude on its own pty)" "$CONF" alt-mouse "$KEY_DOWN" "$JIT enroll claude"; then
+  saw "ctrl+down itself, ESC [ 1 ; 5 B — claude's scroll:bottom" "$LOG" '1b5b313b3542' yes
+  saw "no wheel tick" "$LOG" '1b5b3c3635' no
+fi
+if tui "ctrl+down, alt, mouse — claude shape (enroll wrapper from a rhachet worktree's bin/)" "$CONF" alt-mouse "$KEY_DOWN" "$WTJIT enroll claude"; then
+  saw "ctrl+down itself, ESC [ 1 ; 5 B — claude's scroll:bottom" "$LOG" '1b5b313b3542' yes
+  saw "no wheel tick" "$LOG" '1b5b3c3635' no
+fi
+if tui "tty-only-bind — the enroll wrapper → must get the tick (the 2026-12-31 defect)" "$TTYONLY" alt-mouse "$KEY_DOWN" "$JIT enroll claude"; then
+  saw "a wheel tick, not ctrl+down — the defect, reproduced" "$LOG" "$TICK_DOWN_AT_CURSOR" yes
+fi
+if tui "ctrl+down, alt, mouse — a node that is not claude" "$CONF" alt-mouse "$KEY_DOWN" "$NODE"; then
+  saw "no arrow key" "$LOG" "$ARROWS" no
+  saw "one wheel-down tick, at the cursor" "$LOG" "$TICK_DOWN_AT_CURSOR" yes
+fi
+if tui "old-down-bind — claude under a bash wrapper → must get the tick (the defect)" "$OLDDOWN" alt-mouse "$KEY_DOWN" "$WRAP"; then
+  saw "a wheel tick, not ctrl+down — the defect, reproduced" "$LOG" "$TICK_DOWN_AT_CURSOR" yes
+fi
+if tui "ctrl+up, alt, mouse — claude shape (exec'd: claude.exe)" "$CONF" alt-mouse "$KEY_UP" "$CLAUDE"; then
   saw "no arrow key" "$LOG" "$ARROWS" no
   saw "one wheel-up tick, at the cursor" "$LOG" "$TICK_UP_AT_CURSOR" yes
 fi
