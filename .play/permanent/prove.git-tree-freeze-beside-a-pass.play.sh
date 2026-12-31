@@ -234,7 +234,7 @@ fresh_restore --of acme/gadget --tree "$q"; claim "a grove that died with a crew
 claim "its edit, its note, and its conversation" "$(tail -n 1 "$(fresh_tree "$q")/src/quote.ts") · $(cat "$(fresh_tree "$q")/notes.md") · $(grep -c "hello from $q" "$(fresh_tree "$q")/$ACTOR_AMBIENT/projects/p/"*.jsonl)" "// an edit · notes · 1"
 
 # another tree at its path
-gx -C "$gadget" worktree add -q -b feat-q-2 "$(tree_of "$q")" origin/main
+tombstone_out "$q"; gx -C "$gadget" worktree add -q -b feat-q-2 "$(tree_of "$q")" origin/main
 packs_reset; run; claim "another tree sits at its path: the pass ends ✗" "$?" 1
 grep -F -e 'frozen crew' -e 'in no subject' "$fixture/run.out" >"$fixture/out"; snap pass.cold-beside-a-tree "$fixture/out"
 claim "that tree goes up by the usual rule" "$(puts_of "$q")" 1
@@ -279,7 +279,7 @@ snap_restore restore.freeze.into
 
 echo "   a newer tree wore its name"
 touch -d '-2 hours' "$record"
-gx -C "$gadget" worktree add -q -b feat-q-3 "$(tree_of "$q")" origin/main && printf 'the newer one\n' >"$(tree_of "$q")/newer.md"
+tombstone_out "$q"; gx -C "$gadget" worktree add -q -b feat-q-3 "$(tree_of "$q")" origin/main && printf 'the newer one\n' >"$(tree_of "$q")/newer.md"
 run >/dev/null; gx -C "$gadget" worktree remove --force "$(tree_of "$q")"
 fresh_restore --all; claim "--all: neither is laid" "$? · $(test -e "$(fresh_tree "$q")" && echo laid || echo not)" "2 · not"
 tail -n 4 "$fixture/out" >"$fixture/tail"; snap restore.all.newer "$fixture/tail"

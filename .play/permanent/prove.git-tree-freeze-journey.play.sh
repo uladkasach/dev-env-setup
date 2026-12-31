@@ -82,12 +82,12 @@ for t in widget.feat-x widget.spike; do gx -C "$clone" worktree remove --force "
 rm -rf "$clone" "$solo" "$dropped"
 
 crew_make gadget.quotes; clone_up gadget.quotes mechanic "$session_a"; clone_up gadget.quotes reviewer "$session_b"
-crew_tmux kill-session -t '=gadget_quotes/reviewer'; crew_sat gadget.quotes $((6 * day))
+crew_tmux kill-session -t '=gadget_quotes/reviewer'; crew_sat gadget.quotes $((20 * day))
 head -c 400000 /dev/zero | tr '\0' 'x' >"$(tree_of gadget.quotes)/.temp/draft.txt"
-crew_make gadget.tidy;  clone_up gadget.tidy mechanic 30000000-1c1b-4c5e-9f51-0123456789ab;          crew_sat gadget.tidy $((4 * day))
+crew_make gadget.tidy;  clone_up gadget.tidy mechanic 30000000-1c1b-4c5e-9f51-0123456789ab;          crew_sat gadget.tidy $((16 * day))
 crew_make gadget.asks;  clone_up gadget.asks mechanic 40000000-1c1b-4c5e-9f51-0123456789ab waiting; crew_sat gadget.asks 3600
 crew_make gadget.hung;  clone_up gadget.hung mechanic 50000000-1c1b-4c5e-9f51-0123456789ab busy;     crew_sat gadget.hung $((3 * day))
-crew_make gadget.stray; clone_up gadget.stray mechanic 60000000-1c1b-4c5e-9f51-0123456789ab;         crew_sat gadget.stray $((5 * day))
+crew_make gadget.stray; clone_up gadget.stray mechanic 60000000-1c1b-4c5e-9f51-0123456789ab;         crew_sat gadget.stray $((15 * day))
 # a process of another window works in it
 crew_tmux new-session -d -s elsewhere/shell -c "$(tree_of gadget.stray)" 'exec sleep 3000'
 was="$(digest gadget.quotes)"; was_log="$(gx -C "$(tree_of gadget.quotes)" log --format='%H %s' -5)"
@@ -96,21 +96,22 @@ pass; claim "a pass backs them up, as each hour" "$? · $(status .verdict)" "0 �
 ######################################################################
 echo "   the grove is full: look, plan, sweep"
 ######################################################################
-types t0 git.tree.freeze get; claim "t0 · five crews, and the sweep as the next line" "$? · $(grep -cE '─ gadget\.(quotes|tidy|asks|hung|stray) ' "$fixture/out") · $(tail -n 1 "$fixture/out" | grep -c 'freeze set --idle 2d --into deep$')" "0 · 3 · 1"
+types t0 git.tree.freeze get; claim "t0 · five crews, and the sweep as the next line" "$? · $(grep -cE '─ gadget\.(quotes|tidy|asks|hung|stray) ' "$fixture/out") · $(tail -n 1 "$fixture/out" | grep -c 'freeze set$')" "0 · 3 · 1"
 
 whole="$(grove_whole)"
-types t1 git.tree.freeze set --idle 2d --into deep; rc=$?
+types t1 git.tree.freeze set; rc=$?
 claim "t1 · the plan: two would go, two refused, one left alone" "$rc · $(said 'would eject: 2 crews') $(said 'would refuse: 2') $(said 'left alone: 1 not idle yet')" "2 · 1 1 1"
 claim "t1 · the grove is as it was" "$(diff <(printf '%s\n' "$whole") <(grove_whole) | head -n 3)" ""
 
 others="$(for t in asks hung stray; do crew_digest "gadget.$t"; crew_up_count "gadget.$t"; done)"
 before="$(du -sk "$seat" | cut -f1)"
-types t2 git.tree.freeze set --idle 2d --into deep --mode apply; rc=$?
+types t2 git.tree.freeze set --mode apply; rc=$?
 claim "t2 · two deep, smallest first; two refused" "$rc · $(grep -oE 'gadget\.[a-z]+ · deep' "$fixture/out" | paste -sd' ')" "2 · gadget.tidy · deep gadget.quotes · deep"
 claim "t2 · the others are as they were" "$(diff <(printf '%s\n' "$others") <(for t in asks hung stray; do crew_digest "gadget.$t"; crew_up_count "gadget.$t"; done) | head -n 3)" ""
 claim "t2 · there is more room" "$([[ "$(du -sk "$seat" | cut -f1)" -lt "$before" ]] && echo yes)" yes
 
-claim "t3 · no trace of either on the grove" "$(find "$seat" "$fixture/tmp" -name '*quotes*' -o -name '*tidy*' | grep -v 'src/quote' | head -n 3)" ""
+claim "t3 · no trace of either on the grove but its tombstone" "$(find "$seat" "$fixture/tmp" -name '*quotes*' -o -name '*tidy*' | grep -v -e 'src/quote' | sort | sed "s#^$seat/##" | paste -sd' ') · $(sits "$(tree_of gadget.quotes)") $(sits "$(tree_of gadget.tidy)")" \
+  "git/acme/_worktrees/gadget.quotes git/acme/_worktrees/gadget.tidy · tombstone tombstone"
 claim "t3 · nor in git, nor a process" "$(gx -C "$gadget" branch --list quotes tidy | wc -l) $(gx -C "$gadget" worktree list | grep -cE 'quotes|tidy') $(crew_tmux list-sessions -F '#{session_name}' | grep -cE 'quotes|tidy')" "0 0 0"
 claim "t3 · the bucket has two files and a record of each" "$(freezes_of gadget.quotes | wc -l) $(freezes_of gadget.tidy | wc -l)" "3 3"
 
@@ -123,12 +124,16 @@ pass; claim "t4 · a pass runs: no loss is told, and the frozen copy is as it wa
 
 # the human who was asked has answered since; the stray is ended, as the ✋ said
 crew_sat gadget.asks 3600; crew_tmux kill-session -t '=elsewhere/shell'
-types t5 git.tree.freeze set --idle 2d --into deep --mode apply; rc=$?
+types t5 git.tree.freeze set --mode apply; rc=$?
 claim "t5 · that one goes, and only the one mid-turn is refused" "$rc · $(grep -oE 'gadget\.[a-z]+ · deep' "$fixture/out") · $(said 'refused, each untouched: 1') · $(grep -c 'gadget.hung  ✋' "$fixture/out")" "2 · gadget.stray · deep · 1 · 1"
 
 ######################################################################
 echo "   the first one is due again"
 ######################################################################
+gx -C "$gadget" worktree add -q -b quotes-2 "$(tree_of gadget.quotes)" origin/main 2>/dev/null
+claim "t6 · someone would sprout it again: git refuses, and the file there says the way back" "$? · $(sits "$(tree_of gadget.quotes)") · $(grep -c 'rethaw --name acme/gadget.quotes --mode apply$' "$(tree_of gadget.quotes)")" "128 · tombstone · 1"
+# they delete that file, and make their tree all the same
+tombstone_out gadget.quotes; gx -C "$gadget" worktree prune; gx -C "$gadget" branch -q -D quotes-2 2>/dev/null
 gx -C "$gadget" worktree add -q -b quotes-2 "$(tree_of gadget.quotes)" origin/main
 printf 'new work\n' >"$(tree_of gadget.quotes)/new.md"; newer="$(digest gadget.quotes)"
 pass; claim "t6 · a new tree took its name, and a pass backs that one up" "$? · $(find "$(bucket_of gadget.quotes)" -maxdepth 1 -name 'date=*.tar.gz' | sort | tail -n 1 | xargs tar -xzOf | grep -ac 'new work')" "0 · 1"

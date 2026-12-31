@@ -11,7 +11,7 @@ term.synonyms.forbidden:
 - evict
 
 ## .what
-put a crew down, whole, to a **tier** (`tree.tier`): its clones, its windows, its packages, its files. it comes back by `tree.rethaw`, as it was. a freeze to deep **ejects** the crew: naught of it is left on the grove.
+put a crew down, whole, to a **tier** (`tree.tier`): its clones, its windows, its packages, its files. it comes back by `tree.rethaw`, as it was. a freeze to deep **ejects** the crew: naught of it is left on the grove but its **tombstone** (`tree.tombstone`).
 
 as a noun, a freeze is one such act. it has one address in the bucket, `freeze=<when>`, and no other freeze ever has it [freeze.i005].
 

@@ -1,6 +1,6 @@
 🧊 git.tree.freeze get
    ├─ on: grove-1 (cloud), as <seat>
-   ├─ live   5 · 1 idle 2d or more
+   ├─ live   5 · 1 idle 3d or more
    │  ├─ gadget.idle   idle 5d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  ├─ gadget.odd    idle 3d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  ├─ gadget.busy   at work 5h   2 uncommitted, 1 unpushed   ram <size>   files <size>
@@ -27,5 +27,5 @@
    ├─ no git of its own 1. each pass backs them up
    │  └─ widget.dropped   files <size>
    ├─ iron: disk <size> of <size> used · ram <size> of <size> used
-   ├─ an eject of the 8 idle 2d or more frees at least <size> of disk, <size> of ram
-   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep
+   ├─ due by now: 5 to cold, idle 3d or more · 2 to deep, idle 14d or more. that frees at least <size> of disk, <size> of ram
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set

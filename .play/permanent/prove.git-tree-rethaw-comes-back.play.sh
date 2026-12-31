@@ -205,7 +205,7 @@ GROVE_BACKUP_DISK_FLOOR_KB=99999999999999; refuses "too little room" 2; GROVE_BA
 cp "$key/contribution.tar.gz" "$fixture/whole.gz"; printf 'x' >>"$key/contribution.tar.gz"; refuses "what came down is not what its record names" 1; cp "$fixture/whole.gz" "$key/contribution.tar.gz"
 STUB_GET=3; refuses "the backup lets no one read it" 2; STUB_GET=0
 gx -C "$gadget" branch r origin/main; refuses "its branch is there, with other commits" 2; gx -C "$gadget" branch -q -D r
-crew_make gadget.r-2 && mv -T "$(tree_of gadget.r-2)" "$(tree_of "$t")" && gx -C "$gadget" worktree repair "$(tree_of "$t")" >/dev/null 2>&1
+tombstone_out "$t"; crew_make gadget.r-2 && mv -T "$(tree_of gadget.r-2)" "$(tree_of "$t")" && gx -C "$gadget" worktree repair "$(tree_of "$t")" >/dev/null 2>&1
 refuses "another tree at its path, that no freeze put down" 2
 clone_up "$t" mechanic 3aaef5f1-1c1b-4c5e-9f51-0123456789ab; freeze "$t" warm
 back "$t"; claim "another tree at its path, that a freeze put down: it wakes, and the deep one is named" "$? · $(who "$t") · $(has "$key/rethaw.json")" "0 · mechanic:3aae · no"; note "another tree at its path, that a freeze put down"
@@ -351,6 +351,14 @@ wait "$one"; rc="$?"; wait "$two"; rc="$rc $?"
 cat "$fixture/out.t" "$fixture/out.u" >"$fixture/out"
 claim "the repo's clone is absent, and two of its crews are called back at once: both, over one clone" "$rc · $(unlike "$was" "$t") · $(unlike "$was_u" "$u") · $(gx -C "$gadget" worktree list | wc -l)" "0 0 ·  ·  · 3"
 cp "$fixture/out.t" "$fixture/out"; note "the repo's clone is absent"
+# a neighbor's git has the clone's config for a moment, as the crew is called back
+freeze "$u" cold; gx -C "$gadget" config --remove-section "branch.${u#gadget.}" 2>/dev/null
+: >"$gadget/.git/config.lock"; ( sleep 4; rm -f "$gadget/.git/config.lock" ) &
+back "$u" --into warm
+claim "another git has the clone's config locked for 4 seconds: it waits, and the crew is back" "$? · $(unlike "$was_u" "$u")" "0 · "
+: >"$gadget/.git/config.lock"; ( sleep 6; rm -f "$gadget/.git/config.lock" ) &
+freeze "$u" deep
+claim "the same, as it is frozen to deep: naught of its branch is left there" "$(gx -C "$gadget" config --get-regexp "^branch\.${u#gadget.}\." | wc -l)" 0
 snap repo
 fi
 

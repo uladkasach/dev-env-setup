@@ -4,8 +4,8 @@ one per choice. a case with a file of its own disputes a reviewer. withdrawn = t
 
 | case | title | rework | status | confidence |
 |---|---|---|---|---|
-| F1 | the sweep's first line is 2 days idle, by the crew's panes, into deep | clean | open | 75% |
-| F2 | each live sweep waits for the human after its plan | clean | open | 90% |
+| F1 | a sweep with no tier named: 3 days idle to cold, 14 days to deep | clean | ruled, 2026-12-31 | — |
+| F2 | a live sweep by the default line runs once its plan reads right; it waits for no word | clean | ruled, 2026-12-31 | — |
 | F3 | a rethaw's default is `--into live` | clean | open | 85% |
 | F4 | warm ends the claude process and resumes its session, rather than stops it at the kernel | dirty | open | 90% |
 | F5 | the crew's record lives in the camp backup, none on the box | dirty | open | 90% |
@@ -75,6 +75,14 @@ one per choice. a case with a file of its own disputes a reviewer. withdrawn = t
 | F69 | files with no git where a frozen crew had its dir: it is still at its tier, and each verb stops until they are moved aside | clean | open | 90% |
 | F70 | a turn that ran for 2 days or more is asked about by name; a shorter one is left alone as work | clean | open | 85% |
 | F71 | where tmux does not answer, `freeze get` says so and ends, and lists no crew | clean | open | 88% |
+| F72 | a tombstone is a read-only file at the very path of the crew's dir, at cold as at deep | clean | open | 90% |
+
+## F72 — where a tombstone sits, and what it is
+
+- the fork: a file at the crew's own path; a dir there with a note in it; or a list of the frozen in one place
+- taken: the file. who looks for a crew looks at its path, and git refuses a tree there by itself. a dir with a note is taken for a tree by each tool that asks only if one is there, and a list is read by none who does not know of it
+- at cold too: a crew at cold is as gone to the eye as one at deep, and a tree of its name would do the same harm
+- why not higher: a tool that asks for a dir and meets a file may say so in its own odd words
 
 ## F71 — a grove whose tmux does not answer
 
@@ -349,17 +357,15 @@ one per choice. a case with a file of its own disputes a reviewer. withdrawn = t
 - taken: end it. each next crew would meet the same fault, so one lapsed credential would put 312 crews down and eject none. both are asked before the first crew too
 - why not higher: crews at cold do free some disk, and the wisher may want that much
 
-## F1 — 2 days idle, by its panes, into deep
+## F1 — how long a crew sits still before it goes down, and how far
 
-- the fork: 7 days by file times into cool, as the first draft had; or the directors' read of idle, over a shorter wait, into deep
-- taken: 2 days by the panes, into deep. file times picked 243 light trees worth about 30 GB; the crews that cost the most are the ones parked at a gate
-- why not higher: the directors freeze at 30 minutes, for ram alone; how long a wait earns a full eject is the wisher's call
+- the fork: one wait and one tier, or a tier by age
+- ruled (S32): by age. 3 days to cold, 14 days to deep, with no word to add. how idle a crew is comes from the record of its clones, never from file times
 
-## F2 — each live sweep waits for the human
+## F2 — a live sweep, and the human's word
 
-- the fork: run the sweep once its plays are green, or show the plan and wait
-- taken: show the plan and wait. a sweep ejects crews from a live box
-- why not higher: the wisher asked for relief now, and may prefer it unasked
+- the fork: run the sweep once its plan reads right, or show the plan and wait
+- ruled: run it. each crew it puts down comes back whole by one line, so no word is owed
 
 ## F3 — a rethaw goes into live by default
 

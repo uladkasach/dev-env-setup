@@ -51,6 +51,16 @@ grove_backup_frozen_dir() { # <org> <repo> <tree>
   printf '%s/.local/share/grove-freeze/%s/%s/%s' "$(grove_backup_seat_home)" "$1" "$2" "$3"
 }
 
+# the first words of the tombstone, the note a frozen crew leaves where its dir was: a plain file, so git makes no
+#   tree there, and who reads it is told how to call the crew back (git.tree.freeze.operations.sh writes it)
+GROVE_BACKUP_FROZEN_TOMBSTONE_LEAD="🧊 frozen, not lost: "
+
+# .what = is <path> the tombstone of a frozen crew, and no dir of one? rc 0 = yes
+grove_backup_frozen_tombstone_is() { [[ -f "$1" && ! -L "$1" && "$(head -c 400 -- "$1" 2>/dev/null | head -n 1)" == "$GROVE_BACKUP_FROZEN_TOMBSTONE_LEAD"* ]]; }
+
+# .what = does aught but a tombstone sit at the path of a crew? rc 0 = yes
+grove_backup_frozen_path_is_taken() { [[ -e "$1" || -L "$1" ]] && ! grove_backup_frozen_tombstone_is "$1"; }
+
 # .what = is this text the name of a freeze? rc 0 = yes
 grove_backup_freeze_is_valid() { [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z$ ]]; }
 
@@ -78,7 +88,7 @@ grove_backup_frozen_cold_walk() {
   while IFS=$'\t' read -r path unit; do
     dir="$(grove_backup_frozen_dir "$(grove_backup_unit_field "$unit" org)" "$(grove_backup_unit_field "$unit" repo)" "$(grove_backup_unit_field "$unit" tree)")"
     [[ -f "$dir/packed/contribution.tar.gz" ]] || continue
-    if [[ -e "$path" ]] && ! grove_backup_restore_is_unfinished "$path"; then
+    if grove_backup_frozen_path_is_taken "$path" && ! grove_backup_restore_is_unfinished "$path"; then
       gd="$(grove_backup_git "$path" rev-parse --absolute-git-dir 2>/dev/null)"
       [[ -n "$gd" && "$(jq -r '.freeze // "none"' "$gd/$GROVE_BACKUP_FROZEN_RECORD_NAME" 2>/dev/null)" == "$(jq -r '.freeze // ""' "$dir/packed/crew.json" 2>/dev/null)" ]] && continue
       printf 'gap\t%s\t%s\t%s\ta frozen crew of this name is not backed up, since another tree sits at its path; it is whole on this grove: %s\n' "$user" "$path" "$unit" "$dir/packed"
@@ -106,7 +116,7 @@ grove_backup_frozen_now() {
   local path="$2" unit="$3" tmp="$4" dir
   dir="$(grove_backup_frozen_dir "$(grove_backup_unit_field "$unit" org)" "$(grove_backup_unit_field "$unit" repo)" "$(grove_backup_unit_field "$unit" tree)")"
   [[ "$1" == packed ]] && path="$(grove_backup_seat_home)/git/$(grove_backup_unit_field "$unit" org)/_worktrees/$(grove_backup_unit_field "$unit" tree)"
-  [[ -e "$path" ]] && ! grove_backup_restore_is_unfinished "$path" && { printf 'worktree\t%s\n' "$path"; return 0; }
+  grove_backup_frozen_path_is_taken "$path" && ! grove_backup_restore_is_unfinished "$path" && { printf 'worktree\t%s\n' "$path"; return 0; }
   if [[ -f "$dir/packed/contribution.tar.gz" ]]; then
     grove_backup_frozen_is_put "$dir" "$unit" "$tmp" && { printf 'deep\t\n'; return 0; }
     printf 'packed\t%s\n' "$dir/packed"
@@ -165,7 +175,7 @@ grove_backup_lay_admits() {
   [[ "$(grove_backup_unit_kind "$unit")" == worktree ]] || return 0
   path="$(grove_backup_seat_home)/git/$(grove_backup_unit_field "$unit" org)/_worktrees/$(grove_backup_unit_field "$unit" tree)"
   # a whole tree is there: the lay keeps it
-  [[ -e "$path" ]] && ! grove_backup_restore_is_unfinished "$path" && return 0
+  grove_backup_frozen_path_is_taken "$path" && ! grove_backup_restore_is_unfinished "$path" && return 0
   dir="$(grove_backup_frozen_dir "$(grove_backup_unit_field "$unit" org)" "$(grove_backup_unit_field "$unit" repo)" "$(grove_backup_unit_field "$unit" tree)")"
   [[ -d "$dir/packed" || -d "$dir/gone" ]] && return 1
   freeze="$(grove_backup_frozen_bucket_get "$list" "$unit")"

@@ -6,7 +6,7 @@
 
 ## .census
 
-8 invariants
+9 invariants
 
 ## .index
 
@@ -20,3 +20,4 @@
 | i006-what-is-let-go-can-be-had-again | tree.freeze |
 | i007-no-signal-to-a-process-not-proven-the-crews | tree.crew |
 | i008-each-open-clone-comes-back-where-it-was | tree.rethaw, tree.crew |
+| i009-a-frozen-crew-says-where-it-is | tree.tombstone, tree.freeze, tree.rethaw |

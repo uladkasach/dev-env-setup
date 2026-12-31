@@ -84,6 +84,43 @@ freeze_deep_record_get() { # <out>
 # .what = is the crew at rest: put down on record, and no process or window of it left? prints true|false
 freeze_is_settled() { freeze_fact '.put_down != null and (.clones + .unread + .processes + .windows | length) == 0'; }
 
+######################################################################
+# .what = the tombstone of a frozen crew: a plain file where its dir was, which says it is whole, where it went, and
+#   the one line that calls it back
+# usage: freeze_tombstone_set <cold|deep> <its freeze> [<the grove whose backup has it>]
+#   rc 0 = it is there, or a tree sits there, which is another crew's · 1 = it could not be written
+# .why at the very path: git makes no tree there, so who would sprout the crew again is stopped, and who looks for
+#   its dir finds the way back. a rethaw takes it out as it lays the crew
+# .why its org goes ahead of its name: that line fits one crew alone, whatever else is on the grove
+######################################################################
+freeze_tombstone_set() {
+  local new="$GROVE_BACKUP_RUN_TMP/tombstone"
+  grove_backup_frozen_path_is_taken "$CREW_PATH" && return 0
+  freeze_tombstone_text "$@" >"$new" || return 1
+  [[ -e "$CREW_PATH" ]] && cmp -s -- "$new" "$CREW_PATH" && return 0
+  chmod 444 -- "$new" && mkdir -p -- "${CREW_PATH%/*}" && mv -fT -- "$new" "$CREW_PATH" 2>/dev/null
+}
+
+freeze_tombstone_text() { # <cold|deep> <its freeze> [<the grove whose backup has it>]
+  local tree="${CREW_PATH##*/}" where
+  where="packed on this grove, at $(grove_backup_frozen_dir_of "$CREW_UNIT")/packed"
+  [[ "$1" == deep ]] && where="in the camp backup, at $(grove_backup_frozen_key "$3" "$CREW_UNIT" "$2" "")"
+  printf '%s%s\n' "$GROVE_BACKUP_FROZEN_TOMBSTONE_LEAD" "$tree"
+  printf '   ├─ %s\n' "do not make this tree again. its files, its commits, and its conversations are whole" \
+    "frozen since: ${2:0:10} ${2:11:2}:${2:13:2} UTC" "it is $where"
+  printf '   └─ to call it back, each clone in its own window: %s\n' "$GIT_TREE_AT rhx git.tree.rethaw --name $(grove_backup_unit_field "$CREW_UNIT" org)/$tree --mode apply"
+}
+
+# .what = the same, from the crew's facts as they were last read; naught for one that is at no such tier
+freeze_tombstone_of_facts() {
+  local tier freeze grove
+  IFS=$'\t' read -r tier freeze grove < <(jq -r '(if .tier == "cold" then .packed elif .tier == "deep" then .bucket else null end) as $f | select($f != null) | [.tier, $f.freeze, ($f.grove // "-")] | @tsv' "$GROVE_BACKUP_RUN_TMP/facts.json")
+  [[ -z "$tier" ]] || freeze_tombstone_set "$tier" "$freeze" "$grove"
+}
+
+# .what = what a crew at deep has here on purpose, once naught else is left: its tombstone
+freeze_left_said() { grove_backup_frozen_tombstone_is "$CREW_PATH" && printf 'its tombstone alone, %s' "$CREW_PATH" || printf 'naught'; }
+
 # .what = this grove's own name, where the bucket is not asked for it
 freeze_grove_name_set() {
   GROVE_BACKUP_GROVE="$(grove_backup_decl_read "$(grove_backup_name_file)" "$GROVE_BACKUP_SLUG_PATTERN")" \

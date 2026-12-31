@@ -1353,6 +1353,13 @@ _git_tree_sanitize_branch() {
   echo "$1" | tr '/' '.'
 }
 
+# .what: a frozen crew leaves its tombstone, a plain file, where its tree was: print it. returns 1 where none is
+# .why: `git tree get`, `set`, and `del` each act by that path, and the file says how to call the crew back
+_git_tree_tombstone_say() {
+  [[ -f "$1" ]] || return 1
+  cat "$1"
+}
+
 # .what: resolve the _worktrees directory path
 _git_tree_worktrees_dir() {
   local git_root
@@ -1458,6 +1465,7 @@ _git_tree_get() {
     sanitized="$(_git_tree_sanitize_branch "$branch")"
     worktree_path="$worktrees_dir/$repo_name.$sanitized"
 
+    _git_tree_tombstone_say "$worktree_path" && return 1
     if [[ ! -d "$worktree_path" ]]; then
       echo "🍃 worktree for '$branch' not found"
       echo -e "   └─ \033[2mtry 'git tree set $branch --from main|tree' to create it\033[0m"
@@ -1756,6 +1764,8 @@ _git_tree_set() {
   # the name passes every bash check and fails only in the human's shell
   local outcome sprouted_from commit_info
 
+  _git_tree_tombstone_say "$worktree_path" && return 1
+
   # findsert: find or insert
   if [[ -d "$worktree_path" ]]; then
     outcome="found"
@@ -1986,7 +1996,7 @@ _git_tree_del() {
     while IFS= read -r wdir; do
       [[ -d "$wdir" ]] || continue
       sanitized="$(_git_tree_sanitize_branch "$branch")"
-      if [[ -d "$wdir/$repo_filter.$sanitized" ]]; then
+      if [[ -e "$wdir/$repo_filter.$sanitized" ]]; then
         repo_name="$repo_filter"
         worktrees_dir="$wdir"
         worktree_path="$wdir/$repo_filter.$sanitized"
@@ -2015,6 +2025,7 @@ _git_tree_del() {
     return 1
   fi
 
+  _git_tree_tombstone_say "$worktree_path" && return 1
   if [[ -d "$worktree_path" ]]; then
     local commit_info
     commit_info=$(_git_commit_line "$worktree_path")

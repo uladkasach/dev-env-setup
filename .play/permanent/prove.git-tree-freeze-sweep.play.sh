@@ -76,8 +76,10 @@ now=1800000000
 base="$(jq -nc --argjson now "$now" '{ name: "a.b", org: "acme", repo: "a", tree: "a.b", kind: "worktree", now: $now, tier: "live", self: false, put_down: null, packed: null, why: null,
   clones: [], crashed: [], windows: [], unread: [], processes: [], signs: { conversation: null, git: ($now - 400000) } }')"
 class() { # <name> <edit of the facts> <want: class target idle> [<into>] [<skip>]
+  local wait=172800
+  [[ "${4:-}" != age ]] || wait="$(( FREEZE_AGE_COLD_DAYS * 86400 ))"
   claim "$1" "$(jq -c --argjson now "$now" "def day: 86400; def clone(\$status; \$ago): { pid: 1, status: \$status, status_at: ((\$now - \$ago) * 1000), started_at: 0, entrypoint: \"cli\" }; $2" <<<"$base" \
-    | freeze_class_of_facts "${4:-deep}" 172800 "${5:-[]}" | jq -r '"\(.class) \(.target) \(.idle // "none")"')" "$3"
+    | freeze_class_of_facts "${4:-deep}" "$wait" "${5:-[]}" | jq -r '"\(.class) \(.target) \(.idle // "none")"')" "$3"
 }
 class "idle past the wait"                      '.' "go deep 400000"
 class "for less"                                '.signs.git = $now - 100000' "young deep 100000"
@@ -116,6 +118,18 @@ class "into warm, at cool, put down"            '.tier = "cool" | .put_down = { 
 class "a freeze that was cut"                   '.tier = "freeze unfinished"' "go deep none"
 class "a freeze that was cut, into cool"        '.tier = "freeze unfinished"' "down cool none" cool
 class "a rethaw that was cut: a human hears of it" '.tier = "rethaw unfinished"' "go deep 400000"
+echo "   with no tier named: by its age, cold at 3 days and deep at 14"
+class "by age, under 3 days"                    '.signs.git = $now - (3 * day - 1)' "young cold 259199" age
+class "by age, at 3 days"                       '.signs.git = $now - 3 * day' "go cold 259200" age
+class "by age, just under 14 days"              '.signs.git = $now - (14 * day - 1)' "go cold 1209599" age
+class "by age, at 14 days"                      '.signs.git = $now - 14 * day' "go deep 1209600" age
+class "by age, a clone at rest for 14 days"     '.clones = [clone("idle"; 14 * day)]' "go deep 1209600" age
+class "by age, a clone mid-turn"                '.clones = [clone("busy"; 60)]' "work cold 60" age
+class "by age, with no sign at all"             '.signs.git = null' "unread cold none" age
+class "by age, a repo's own clone"              '.kind = "clone" | .signs.git = $now - 20 * day' "go warm 1728000" age
+class "by age, at cold, idle 5 days"            '.tier = "cold" | .packed = { put_down: { at: "2027-01-15T07:59:00Z", idle_since: "2027-01-10T08:00:00Z" } }' "down cold 432000" age
+class "by age, at cold, idle 15 days"           '.tier = "cold" | .packed = { put_down: { at: "2027-01-15T07:59:00Z", idle_since: "2026-12-31T08:00:00Z" } }' "go deep 1296000" age
+class "by age, at deep, idle 5 days: it never comes up" '.tier = "deep" | .signs.git = $now - 5 * day' "down cold 432000" age
 for case in "2d 172800" "12h 43200" "30m 1800" "0d " "2 " "2w " "-1d " "1.5h "; do claim "--idle ${case%% *}" "$(freeze_idle_secs "${case%% *}")" "${case#* }"; done
 
 ######################################################################
@@ -251,6 +265,33 @@ crew_sat gadget.kept $((3 * day)); fat kept 300000
 CUT_AT=9 verb_cut freeze_main set --idle 2d --into deep --mode apply; claim "cut in the midst of its first crew" "$?" 137
 freeze get; claim "a read says where each one is" "$? · $(grep -cE 'cut midway|put down|gadget.unread' "$fixture/out" | awk '{ print ($1 > 0) }')" "0 · 1"
 sweep --mode apply; claim "the same line again: both are deep" "$? · $(wheres unread kept)" "0 · deep deep"
+
+######################################################################
+echo "   with no word but set: each idle crew, to the tier of its age"
+######################################################################
+crews_down
+command rm -f "$(tree_of gadget.kept)" "$(tree_of gadget.turn)"
+# those of the grove the play was given sit still for as long as they like: this claim is about ours alone
+for t in widget.feat-x widget.spike; do gx -C "$clone" worktree remove --force "$(tree_of "$t")"; done
+rm -rf "$clone" "$solo" "$dropped"
+crew_make gadget.day; crew_sat gadget.day $((2 * day))
+crew_make gadget.week; crew_sat gadget.week $((7 * day)); crew_make gadget.month; crew_sat gadget.month $((30 * day)); fat month 300000
+crew_make gadget.aged; crew_sat gadget.aged $((20 * day)); freeze set --name gadget.aged --into cold --mode apply
+crew_make gadget.fresh; crew_sat gadget.fresh $((5 * day)); freeze set --name gadget.fresh --into cold --mode apply
+grove_was="$(grove_whole)"
+freeze set; claim "by age, the plan" "$?" 0; snap age.plan
+claim "it changes naught, and puts no tombstone" "$(diff <(printf '%s\n' "$grove_was") <(grove_whole) | head -n 3) · $(sits "$(tree_of gadget.kept)")" " · no"
+freeze set --mode apply; claim "by age: cold past 3 days, deep past 14, and one at cold goes on to deep" "$? · $(wheres day week month aged fresh)" "0 · live cold deep deep cold"; snap age.apply
+claim "each frozen one has its tombstone, and one that had lost its own has it again" \
+  "$(for t in week month aged fresh kept turn; do sits "$(tree_of "gadget.$t")"; done | sort | uniq -c | awk '{ print $1, $2 }')" "6 tombstone"
+claim "each says the line that calls it back, by its own name" "$(for t in week month aged fresh kept turn; do grep -c "rethaw --name acme/gadget.$t --mode apply\$" "$(tree_of "gadget.$t")"; done | paste -sd' ')" "1 1 1 1 1 1"
+freeze set --mode apply; claim "again: naught to do, and no tombstone to put" "$? · $(grep -c 'tombstones:' "$fixture/out")" "0 · 0"; snap age.again
+freeze set --skip gadget.day --until-free 1mb --mode apply; claim "with a room to reach that is there already" "$? · $(grep -c 'naught to do' "$fixture/out")" "0 · 1"
+grove_backup_now() { echo $(( $(date -u +%s) + 10 * day )); }
+freeze set --mode apply; claim "ten days on: the two at cold are deep, and the one that was at work is cold" "$? · $(wheres day week fresh)" "0 · cold deep deep"
+read -ra line < <(tail -n 1 "$(tree_of gadget.week)" | grep -o 'git.tree.rethaw .*')
+( rethaw_main "${line[@]:1}" ) >"$fixture/out" 2>&1
+claim "the line a tombstone says, as it says it: that crew is back" "$? · $(wheres week)" "0 · live"
 
 [[ "$failed" -ne 0 ]] && { echo "💥 MalfunctionError: a claim failed" >&2; exit 1; }
 echo "🌲 all claims passed ✔"

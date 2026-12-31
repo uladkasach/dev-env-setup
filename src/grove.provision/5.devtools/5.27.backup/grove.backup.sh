@@ -13,7 +13,7 @@
 #   (git.tree.operations.sh reads this line before it sources the file, so it stays on a line of its own)
 # .why a number, never a digest: an engine one deploy behind runs the same verbs well. it goes up only where
 #   a function the verbs call changes what it takes, prints, or does
-GROVE_BACKUP_ENGINE_NUMBER=1
+GROVE_BACKUP_ENGINE_NUMBER=2
 
 _grove_backup_lib_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 

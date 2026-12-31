@@ -100,6 +100,16 @@ snapdir="$HERE/.play/permanent/prove.git-tree-freeze-ladder.snap"
 snap() { play_snap_verify dir="$snapdir" name="$1" actual="$(crew_masked <"$fixture/out")" || failed=1; }
 freeze() { ( freeze_main "$@" ) >"$fixture/out" 2>&1; }
 has() { [[ -e "$1" || -L "$1" ]] && echo yes || echo no; }
+tombstone_snap() { play_snap_verify dir="$snapdir" name="$1" actual="$(crew_masked <"$qdir" | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC/<when>/; s/freeze=[^/]+Z/freeze=<when>/')" || failed=1; }
+# .what = who would make the tree again is stopped by git, and naught of the frozen one moves
+sprout_refused() { # <when>
+  local was
+  was="$(sha256sum "$qdir")"
+  claim "$1, git makes no tree in its place, not by force" "$(gx -C "$gadget" worktree add -q -b sprout "$qdir" origin/main 2>/dev/null && echo made) $(gx -C "$gadget" worktree add -q --force -b sprout "$qdir" origin/main 2>/dev/null && echo made) $([[ "$(sha256sum "$qdir")" == "$was" ]] && echo same)" "  same"
+  gx -C "$gadget" branch -q -D sprout 2>/dev/null
+  grove_backup_s3_list "" "$fixture/listed"
+  claim "$1, a restore of a daily copy is refused, as ever" "$(grove_backup_lay_admits "user=$ME/org=acme/repo=gadget/tree=$q" "$fixture/listed"; echo $?)" 1
+}
 
 echo "   the steps from one tier to another"
 steps_case() { claim "$1 → $2$([[ "$3" == false ]] && echo ', a process left')" "$(freeze_steps_of "$1" "$2" "$3" | paste -sd' ')" "$4"; }
@@ -140,7 +150,9 @@ claim "its packages are out, and naught else" "$(has "$qdir/node_modules") · $(
 claim "the seats are still on record" "$(jq '[.seats[] | select(.ran)] | length' "$record")" 2
 
 freeze set --name "$q" --into cold --mode apply; claim "cool → cold" "$?" 0; snap apply.cold
-claim "its dir and its entry are gone, its branch is here" "$(has "$qdir") $(has "$gadget/.git/worktrees/$q") $(gx -C "$gadget" rev-parse -q --verify refs/heads/feat-q >/dev/null && echo yes)" "no no yes"
+claim "a tombstone sits where its dir was; its entry is gone, its branch is here" "$(sits "$qdir") $(has "$gadget/.git/worktrees/$q") $(gx -C "$gadget" rev-parse -q --verify refs/heads/feat-q >/dev/null && echo yes)" "tombstone no yes"
+tombstone_snap tombstone.cold
+sprout_refused "at cold"
 claim "two files and a record, and no other" "$(find "$frozen" -type f -printf '%P\n' | sort | paste -sd' ')" "packed/contribution.tar.gz packed/conversation.tar.gz packed/crew.json"
 claim "the seat's alone" "$(stat -c %a "$frozen/packed" "$seat/.local/share/grove-freeze" | paste -sd' ')" "700 700"
 freeze set --name "$q" --into cold --mode apply; claim "cold again: naught to do" "$?" 0; snap apply.cold.again
@@ -150,7 +162,16 @@ freeze set --name "$q" --into deep --mode apply; claim "cold → deep" "$?" 0; s
 at_deep="$(find "$BUCKET/grove=grove-1/bound=inside/user=$ME/org=acme/repo=gadget/tree=$q" -type f ! -name '*.sha' -printf '%f\n' | sort | paste -sd' ')"
 claim "in the bucket: two files, their label, a record" "$at_deep" "contribution.tar.gz contribution.tar.gz.tag conversation.tar.gz conversation.tar.gz.tag crew.json"
 claim "naught of it is on the grove" "$(has "$frozen") $(gx -C "$gadget" rev-parse -q --verify refs/heads/feat-q >/dev/null && echo yes || echo no) $(has "$seat/.local/share/grove-freeze/acme") $(gx -C "$gadget" config --get-regexp '^branch\.feat-q\.' >/dev/null && echo yes || echo no)" "no no no no"
+claim "but its tombstone, which says it is in the backup now" "$(sits "$qdir")" tombstone; tombstone_snap tombstone.deep
+sprout_refused "at deep"
+# who types `git tree` reads the way back, and naught is made or deleted
+aliased() { (cd "$gadget" && bash -c 'source "$1" >/dev/null 2>&1; shift; git_alias_tree "$@"' _ "$HERE/src/grove.provision/2.shell/2.7.aliases/bash_aliases.sh" "$@") 2>&1; }
+for words in "get feat-q" "set feat-q --from main" "del feat-q" "del --repo gadget --name feat-q"; do
+  # shellcheck disable=SC2086
+  told="$(aliased $words)"; claim "git tree $words: it says the way back, and leaves it" "$? · $(grep -c "rethaw --name acme/$q --mode apply\$" <<<"$told") · $(sits "$qdir")" "1 · 1 · tombstone"
+done
 freeze set --name "$q" --into deep --mode apply; claim "deep again: naught to do" "$?" 0; snap apply.deep.again
+command rm -f "$qdir"; freeze set --name "$q" --into deep --mode apply; claim "a hand deleted its tombstone: the same line puts it back" "$? · $(sits "$qdir")" "0 · tombstone"
 freeze set --name "$q" --into warm --mode apply; claim "a freeze never calls a crew back up" "$?" 2; snap refuse.upward
 
 echo "   down in one go"

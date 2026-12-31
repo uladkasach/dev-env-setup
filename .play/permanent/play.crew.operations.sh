@@ -66,6 +66,15 @@ crew_make() { # <tree>
 }
 tree_of() { printf '%s/git/acme/_worktrees/%s' "$seat" "$1"; }
 
+# .what = what sits where a crew has its dir, by a read of the play's own: a dir, the tombstone a freeze leaves, or no
+sits() { # <path>
+  [[ -d "$1" ]] && { echo dir; return; }
+  [[ -f "$1" ]] && head -n 1 "$1" | grep -q 'frozen, not lost' && { echo tombstone; return; }
+  [[ -e "$1" || -L "$1" ]] && echo another || echo no
+}
+# .what = a hand deletes the tombstone of a crew, so another tree may take its place
+tombstone_out() { [[ "$(sits "$(tree_of "$1")")" == tombstone ]] && command rm -f -- "$(tree_of "$1")"; } # <tree>
+
 # the stand-in. its name in the process table is `claude`, as the real one's is
 cat >"$fixture/bin/claude" <<'CLAUDE'
 #!/bin/bash

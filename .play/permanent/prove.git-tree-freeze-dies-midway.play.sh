@@ -74,7 +74,7 @@ crew_up() { # <tree>
   crew_make "$1" && clone_up "$1" mechanic "$session_a" && clone_up "$1" reviewer "$session_b" waiting && window_up "$1" foreman
 }
 crew_gone() { # <tree>   all this play kept of it, so the next one is read beside none
-  command rm -rf "$(bucket_of "$1")" "$fixture/aside"
+  command rm -rf "$(bucket_of "$1")" "$(tree_of "$1")" "$fixture/aside"
 }
 
 ######################################################################
@@ -119,7 +119,9 @@ cut_case() { # <act number> <half: 0|1>
 }
 # .what = each path under the seat or the engine's own dir that names this crew, and its branch
 left_of() {
-  { find "$seat" "$STATE" -name "*$1*" -not -path "$STATE/crew.locks/*" 2>/dev/null; find "$STATE/tmp" -mindepth 1 -maxdepth 1 2>/dev/null
+  # its tombstone is there on purpose; that it is there at all is asked too
+  [[ "$(sits "$(tree_of "$1")")" == tombstone ]] || echo "no tombstone"
+  { find "$seat" "$STATE" -name "*$1*" -not -path "$STATE/crew.locks/*" -not \( -type f -path "$(tree_of "$1")" \) 2>/dev/null; find "$STATE/tmp" -mindepth 1 -maxdepth 1 2>/dev/null
     gx -C "$gadget" for-each-ref --format='%(refname)' "refs/heads/${1#*.}"; crew_tmux list-sessions -F '#{session_name}' 2>/dev/null; } | paste -sd' '
 }
 

@@ -592,7 +592,7 @@ grove_backup_frozen_cold_finish() {
   home="$(grove_backup_seat_home)"
   path="$home/git/$org/_worktrees/$tree"
   entry="$(grove_backup_frozen_record_get "$dir/packed/crew.json" "$org" "$repo" "$tree" | jq -r '.git_entry // ""')"
-  if [[ -n "$entry" && ! -e "$path" ]]; then
+  if [[ -n "$entry" ]] && ! grove_backup_frozen_path_is_taken "$path"; then
     entry="$home/git/$org/$repo/.git/worktrees/$entry"
     to="$(cat "$entry/gitdir" 2>/dev/null)"
     if [[ "$to" == "$path/.git" || "$to" == "$dir/gone/.git" || "$to" == "$dir/trash/.git" ]]; then
@@ -665,14 +665,9 @@ grove_backup_frozen_deep() {
   if [[ -n "$branch" && -d "$clone" ]] && grove_backup_git "$clone" show-ref --verify --quiet "$branch"; then
     grove_backup_lay_git "$clone" update-ref -d "$branch" "$head" 2>"$tmp/err" || { grove_backup_frozen_stop 1 "its branch could not be deleted: $(head -n 1 "$tmp/err")"; return; }
   fi
-  # git fails, and never waits, where another act of this repo is at its config: so it is asked a few times
   if [[ -n "$branch" && -d "$clone" ]]; then
-    for rc in 1 2 3 4 5; do
-      LC_ALL=C grove_backup_lay_git "$clone" config --local --remove-section "branch.$short" 2>"$tmp/err" && break
-      grep -qi 'no such section' "$tmp/err" && break
-      [[ "$rc" -lt 5 ]] || { grove_backup_frozen_stop 1 "what the config of $clone says of its branch could not be deleted: $(head -n 1 "$tmp/err")"; return; }
-      sleep 0.3
-    done
+    grove_backup_lay_config_write "$clone" "$tmp/err" --local --remove-section "branch.$short" || grep -qi 'no such section' "$tmp/err" \
+      || { grove_backup_frozen_stop 1 "what the config of $clone says of its branch could not be deleted: $(head -n 1 "$tmp/err")"; return; }
   fi
   grove_backup_frozen_marks_del "$unit"
 }

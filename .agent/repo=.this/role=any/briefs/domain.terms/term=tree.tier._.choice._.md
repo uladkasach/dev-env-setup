@@ -18,7 +18,7 @@ how far down a crew is. five, and each step down gives the grove back more:
 | **warm** | all but its clones | starts each clone again |
 | **cool** | the same, less its packages | + an install |
 | **cold** | one packed copy | + an unpack |
-| **deep** | naught: it is in the camp's backup alone | + a download |
+| **deep** | its tombstone alone (`tree.tombstone`): it is in the camp's backup alone | + a download |
 
 a tier is read off the disk and the bucket, never kept in a file of its own. a crew cut midway is at none of the five, and is called `freeze unfinished` or `rethaw unfinished`.
 

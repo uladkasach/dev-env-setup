@@ -574,6 +574,19 @@ grove_backup_lay_tree_objects() {
   done <"$u/.grove-backup/refs.txt"
 }
 
+# .what = one write to a repo's config; where another git has it locked, wait for that one and try again, up to 10s
+# usage: grove_backup_lay_config_write <dir> <err file> <git config args>…     rc: as git config
+# .why a clone's config is shared by each tree of it, and git gives up at once on a lock another git has for a
+#   moment: a neighbor at work, or a second call-back. so no lock of ours would be enough
+grove_backup_lay_config_write() {
+  local dir="$1" err="$2" tries=100 rc; shift 2
+  while true; do
+    LC_ALL=C grove_backup_lay_git "$dir" config "$@" 2>"$err"; rc=$?
+    [[ "$rc" -ne 0 && "$tries" -gt 0 ]] && grep -q 'could not lock config file .*File exists' "$err" || return "$rc"
+    tries=$((tries - 1)); sleep 0.1
+  done
+}
+
 # .what = the subject's branch and remote config, exclude list, and hooks, into <common dir>
 #
 # 🛑 .why a unit is untrusted here (see grove.backup.pack.sh, `a unit is UNTRUSTED input`)
@@ -612,11 +625,11 @@ grove_backup_lay_tree_repo_state() { # <u> <dir> <common dir> [fresh|present|lea
     fi
     # git exits 5 on an unset of a key that is absent: that is the one silence allowed
     [[ "$mode" == fresh ]] && while read -r key; do
-      grove_backup_lay_git "$dir" config --unset-all "$key" 2>"$LAY_WORK/unset.err"
+      grove_backup_lay_config_write "$dir" "$LAY_WORK/unset.err" --unset-all "$key"
       case $? in 0|5) ;; *) grove_backup_lay_say "💥 MalfunctionError: could not clear $key: $(head -n 1 "$LAY_WORK/unset.err")"; return 1 ;; esac
     done < <(cut -d' ' -f1 "$carried" | sort -u)
     while read -r key value; do
-      grove_backup_lay_git "$dir" config --add "$key" "$value" 2>"$LAY_WORK/add.err" && continue
+      grove_backup_lay_config_write "$dir" "$LAY_WORK/add.err" --add "$key" "$value" && continue
       grove_backup_lay_say "💥 MalfunctionError: could not set $key: $(head -n 1 "$LAY_WORK/add.err")"
       return 1
     done <"$carried"
@@ -1180,7 +1193,8 @@ grove_backup_lay_worktree() {
   target="${LAY_INTO:-$HOME/git/$org/_worktrees/$tree}"
   grove_backup_lay_unfinished_wipe "$target" "$live" || return 1
 
-  if [[ -e "$target" ]]; then
+  # the tombstone of a frozen crew is no tree: it gives way to one, right before the dir is made
+  if grove_backup_frozen_path_is_taken "$target" || [[ -n "$LAY_INTO" && -e "$target" ]]; then
     [[ "$LAY_ALL" -eq 1 ]] && { grove_backup_lay_say "= already here; kept as it stands"; return "$UNIT_KEPT"; }
     grove_backup_lay_say "✋ ConstraintError: $target is present; a restore never lays over it"
     grove_backup_lay_say "   └─ lay it aside instead: rhx git.tree.backup.restore --from $LAY_FROM --of $org/$repo --tree $tree --into <dir>"
@@ -1226,6 +1240,7 @@ grove_backup_lay_worktree() {
   grove_backup_lay_tree_repo_state "$u" "$live" "$cd" "$live_mode" "$head_branch" || return 1
   [[ "$live_mode" == leave ]] || grove_backup_lay_tree_stash "$u" "$live" "$cd" || return 1
 
+  grove_backup_frozen_tombstone_is "$target" && rm -f -- "$target"
   grove_backup_lay_unfinished_set "$target" "$key" || { grove_backup_lay_say "💥 MalfunctionError: could not mark $target as laid in part"; return 1; }
   grove_backup_lay_worktree_link "$u" "$live" "$cd" "$target" "$head_branch" "$head_sha"
   rc=$?

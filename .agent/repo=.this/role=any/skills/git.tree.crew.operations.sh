@@ -511,7 +511,7 @@ crew_left_get() {
   else
     echo "could not read: $CREW_FACTS_WHY"
   fi
-  [[ -e "$path" || -L "$path" ]] && echo "its dir: $path"
+  grove_backup_frozen_path_is_taken "$path" && echo "its dir: $path"
   [[ -e "$frozen" || -L "$frozen" ]] && echo "its packed copy: $frozen"
   gd="$clone/.git/worktrees/$entry"
   [[ -n "$entry" && -f "$gd/gitdir" && "$(<"$gd/gitdir")" == "$path/.git" ]] && echo "its worktree entry: $gd"

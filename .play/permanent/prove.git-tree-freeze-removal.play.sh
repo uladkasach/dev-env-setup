@@ -128,7 +128,7 @@ swhole="$(crew_digest "$s")"
 told_more() { gx -C "$rdir" rev-parse HEAD >>"$1.shas"; }
 AFTER_ORIGIN=told_more freeze set --name "$s" --into cold --mode apply
 claim "its pack lacks a commit its neighbor has: 💥, and it is whole" "$? · $(grep -c 'its pack does not read back' "$fixture/out") · $([[ "$(crew_digest "$s")" == "$swhole" ]] && echo whole)" "1 · 1 · whole"
-freeze set --name "$s" --into cold --mode apply; claim "told right, it goes" "$? · $(has "$sdir")" "0 · no"
+freeze set --name "$s" --into cold --mode apply; claim "told right, it goes" "$? · $(sits "$sdir")" "0 · tombstone"
 fi
 
 if part moved; then
@@ -193,7 +193,7 @@ mkdir -p "$p/node_modules/sealed/in" "$p/node_modules/shut/in" && printf 'x' >"$
 ln "$fixture/shared.js" "$p/node_modules/sealed/in/i.js" && ln "$fixture/shared.js" "$p/node_modules/shut/in/i.js"
 chmod 0555 "$p/node_modules/sealed/in" "$p/node_modules/sealed"; chmod 0000 "$p/node_modules/shut/in" "$p/node_modules/shut"
 freeze set --name gadget.feat-p --into cold --mode apply
-claim "an empty dir, a package dir with its packages out, a sealed package, a tracked file at 0600, a new one at 0666" "$? · $(has "$p")" "0 · no"
+claim "an empty dir, a package dir with its packages out, a sealed package, a tracked file at 0600, a new one at 0666" "$? · $(sits "$p")" "0 · tombstone"
 claim "pnpm's shared copy is as it was" "$(stat -c %a "$fixture/shared.js")" 444
 
 # a file a tool left in its git dir, and a list there of what git passes over: both ride, and are in the pack
@@ -202,7 +202,7 @@ ggd="$gadget/.git/worktrees/gadget.feat-g"
 printf 'work\n' >"$ggd/worktree.exclude" && printf '[core]\n\texcludesFile = %s/worktree.exclude\n' "$ggd" >"$ggd/config.worktree"
 mkdir "$ggd/aside" && printf 'set aside\n' >"$ggd/aside/work.patch"
 freeze set --name gadget.feat-g --into cold --mode apply
-claim "a file a tool left in its git dir" "$? · $(has "$(tree_of gadget.feat-g)") · $(tar -xzOf "$(frozen_of gadget.feat-g)/packed/contribution.tar.gz" --wildcards '*aside/work.patch')" "0 · no · set aside"
+claim "a file a tool left in its git dir" "$? · $(sits "$(tree_of gadget.feat-g)") · $(tar -xzOf "$(frozen_of gadget.feat-g)/packed/contribution.tar.gz" --wildcards '*aside/work.patch')" "0 · tombstone · set aside"
 
 # origin's main moves on, and then goes silent, once its part was fetched; a neighbor commits, stashes, and prunes
 crew_with_talk gadget.feat-n
@@ -211,7 +211,7 @@ origin_moves() { gx -C "$fixture/another" commit -q --allow-empty -m 'main moves
 neighbor() { printf 'x\n' >>"$gadget/README.md"; gx -C "$gadget" add README.md; gx -C "$gadget" stash -q; gx -C "$gadget" commit -q --allow-empty -m 'the neighbor works on'; }
 prune() { gx -C "$gadget" worktree prune; has "$gadget/.git/worktrees/gadget.feat-n" >"$fixture/pruned"; }
 AFTER_ORIGIN=origin_moves AFTER_LAY=neighbor AFTER_RENAME=prune freeze set --name gadget.feat-n --into cold --mode apply
-claim "origin moves on and goes silent, a neighbor commits and stashes, and a prune while it is renamed" "$? · $(has "$(tree_of gadget.feat-n)") · its entry then: $(cat "$fixture/pruned")" "0 · no · its entry then: yes"
+claim "origin moves on and goes silent, a neighbor commits and stashes, and a prune while it is renamed" "$? · $(sits "$(tree_of gadget.feat-n)") · its entry then: $(cat "$fixture/pruned")" "0 · tombstone · its entry then: yes"
 mv "$gadget_origin.away" "$gadget_origin"
 claim "the neighbor's stash is there" "$(gx -C "$gadget" stash list | wc -l)" 1
 
@@ -233,7 +233,8 @@ unit="user=$ME/org=acme/repo=gadget/tree=$r"
 left() { crew_left_get "$fixture/left" worktree "$rdir" "$unit" refs/heads/feat-r "$r" mechanic | crew_masked; }
 planted() { claim "$1" "$(left)" "$2"; }
 at="<fixture>/dead/<seat>"
-claim "naught planted, naught said" "$(left)" ""
+claim "naught planted, naught said: its tombstone is there on purpose" "$(left) · $(sits "$rdir")" " · tombstone"
+tombstone_out "$r"; printf 'a file of another kind\n' >"$rdir"; planted "a file where its dir was that is no tombstone" "its dir: $at/git/acme/_worktrees/$r"; rm "$rdir"
 mkdir -p "$rdir"; planted "its dir" "its dir: $at/git/acme/_worktrees/$r"; rmdir "$rdir"
 mkdir -p "$(frozen_of "$r")"; planted "its packed copy" "its packed copy: $at/.local/share/grove-freeze/acme/gadget/$r"; rmdir "$(frozen_of "$r")"
 mkdir -p "$rgd"; printf '%s/.git\n' "$rdir" >"$rgd/gitdir"

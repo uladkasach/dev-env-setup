@@ -72,7 +72,7 @@
    ├─ aboard: mechanic · reviewer
    ├─ it has: branch deep with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
    ├─ let go: .env · .log, 1 file, <size>
-   ├─ left on this grove: naught
+   ├─ left on this grove: its tombstone alone, <fixture>/dead/<seat>/git/acme/_worktrees/gadget.deep
    └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.deep --mode apply
 
 🧊 git.tree.freeze get --name gadget.back

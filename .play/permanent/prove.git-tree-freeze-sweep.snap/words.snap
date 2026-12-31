@@ -5,7 +5,7 @@
       └─ the closest: gadget.kept · gadget.busy · gadget.cold
 
 ## --idle is no time
-✋ ConstraintError: --idle takes a count of days, hours, or minutes, such as 2d, 12h, or 30m, got 'soon'
+✋ ConstraintError: --idle takes a count of days, hours, or minutes, such as 3d, 12h, or 30m, got 'soon'
    └─ see: rhx git.tree.freeze --help
 
 ## --name and --idle
@@ -17,7 +17,7 @@
    └─ see: rhx git.tree.freeze --help
 
 ## --skip with --name
-✋ ConstraintError: --until-free, --skip, and --all go with --idle
+✋ ConstraintError: --until-free, --skip, and --all are for many crews, and --name is one
    └─ see: rhx git.tree.freeze --help
 
 ## no tier

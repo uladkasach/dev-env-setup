@@ -166,7 +166,8 @@ trip() { # <tier>
   [[ "$rc" -eq 0 ]] || stop "$tier: the freeze ended with $rc"
   down=$(( SECONDS - began ))
   clone_record >/dev/null && stop "$tier: a clone still runs"
-  [[ "$tier" =~ ^(warm|cool)$ || ! -e "$TREE" ]] || stop "$tier: its dir is still on this grove"
+  [[ "$tier" =~ ^(warm|cool)$ || ! -d "$TREE" ]] || stop "$tier: its dir is still on this grove"
+  [[ "$tier" =~ ^(warm|cool)$ ]] || grep -q -- "rethaw --name uladkasach/$NAME --mode apply\$" "$TREE" || stop "$tier: no tombstone where its dir was, or one that does not say the way back"
   [[ "$tier" != deep || ! -e "$PACKED" ]] || stop "deep: a packed copy is still on this grove"
   began="$SECONDS"
   rhx git.tree.rethaw --name "$NAME" --mode apply </dev/null >"$scratch/out" 2>&1; rc=$?

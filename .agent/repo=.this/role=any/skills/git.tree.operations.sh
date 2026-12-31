@@ -7,7 +7,7 @@
 ######################################################################
 
 # .what = the engine this checkout's verbs were written for (grove.backup.sh names its own)
-GIT_TREE_ENGINE_NUMBER=1
+GIT_TREE_ENGINE_NUMBER=2
 
 # where a human runs a verb on a grove; every fix line that names a command starts there
 GIT_TREE_AT="cd ~/git/more/dev-env-setup &&"

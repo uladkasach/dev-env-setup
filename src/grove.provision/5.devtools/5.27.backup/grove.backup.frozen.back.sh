@@ -134,7 +134,7 @@ grove_backup_frozen_laid() {
     why="$(printf '%s\n' "${LAY_LINES[@]}" | grep -m 1 -e '^💥' -e '^✋' || printf '%s' "${LAY_LINES[-1]:-no cause was given}")"
     [[ "$rc" -eq "$UNIT_REFUSED" ]] || rc=1
     # one that came down in this run, with no part of it laid, is in the bucket as it was
-    [[ "${2:-}" == fetched && ! -e "$path" ]] && { grove_backup_frozen_fetch_undo "$unit"; grove_backup_frozen_stop "$rc" "it could not be laid: ${why#*Error: }"; return; }
+    [[ "${2:-}" == fetched ]] && ! grove_backup_frozen_path_is_taken "$path" && { grove_backup_frozen_fetch_undo "$unit"; grove_backup_frozen_stop "$rc" "it could not be laid: ${why#*Error: }"; return; }
     grove_backup_frozen_stop "$rc" "it could not be laid: ${why#*Error: }" "its packed copy is whole, at $dir/packed"
     return
   fi

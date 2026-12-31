@@ -7,7 +7,7 @@
    └─ name a lower tier: --into cool, cold, or deep
 
 ## with --name
-✋ ConstraintError: --until-free, --skip, and --all go with --idle
+✋ ConstraintError: --until-free, --skip, and --all are for many crews, and --name is one
    └─ see: rhx git.tree.freeze --help
 
 

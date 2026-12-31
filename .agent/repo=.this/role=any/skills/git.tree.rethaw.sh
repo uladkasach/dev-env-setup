@@ -323,7 +323,7 @@ rethaw_name() {
 rethaw_stopped() { # <rc> <the same line>
   local why="$FREEZE_WHY" tier
   local -a fix=("${FREEZE_FIX[@]}")
-  freeze_facts_set && tier="$(freeze_fact .tier)" || tier="a tier that could not be read"
+  freeze_facts_set && tier="$(freeze_fact .tier)" && freeze_tombstone_of_facts || tier="${tier:-a tier that could not be read}"
   freeze_stop "$1" "$why" "${fix[@]}" "it is at $tier. the same line goes on from there: $2"
   freeze_refuse "$1"
 }

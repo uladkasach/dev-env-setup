@@ -1,6 +1,6 @@
 🧊 git.tree.freeze set --name gadget.feat-q --into deep --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    ├─ deep: 2 files in the camp backup, each checked by s3
-   ├─ left on this grove: naught
+   ├─ left on this grove: its tombstone alone, <fixture>/dead/<seat>/git/acme/_worktrees/gadget.feat-q
    ├─ disk: <size> used → <size>
    └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-q --mode apply

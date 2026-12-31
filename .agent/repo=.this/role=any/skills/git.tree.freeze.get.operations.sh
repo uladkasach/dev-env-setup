@@ -9,7 +9,7 @@
 ######################################################################
 
 # how long a crew has sat still for `get` to count it as idle, and to offer the sweep that takes it
-FREEZE_GET_IDLE=2d
+FREEZE_GET_IDLE="${FREEZE_AGE_COLD_DAYS}d"
 # how many crews of a tier are named, unless --all asks for each
 FREEZE_GET_LINES=3
 
@@ -48,7 +48,7 @@ freeze_get_all() {
   grove_crews_facts_set "$FREEZE_INDEX" || freeze_refuse $?
   freeze_at "weighs each crew"
   grove_crews_iron_set
-  freeze_class_of_facts deep "$(freeze_idle_secs "$FREEZE_GET_IDLE")" '[]' <"$tmp/crews.jsonl" | grove_crews_weighed | freeze_get_grouped >"$tmp/classed.jsonl"
+  freeze_class_of_facts age "$(freeze_idle_secs "$FREEZE_GET_IDLE")" '[]' <"$tmp/crews.jsonl" | grove_crews_weighed | freeze_get_grouped >"$tmp/classed.jsonl"
   # what git, or a record in the bucket, says of a crew is asked of those that are named alone
   freeze_at "reads what each has"
   jq -sc --argjson all "$ARG_ALL" --argjson lines "$FREEZE_GET_LINES" 'group_by(.group)[] | sort_by(-(.still // -1), .name) | (if $all == 1 then . else .[0:$lines] end)[]' "$tmp/classed.jsonl" >"$tmp/named.jsonl"
@@ -120,16 +120,15 @@ freeze_get_groups_say() {
 }
 
 freeze_get_iron_say() {
-  local tmp="$GROVE_BACKUP_RUN_TMP" ram kb_used kb_all n disk
+  local tmp="$GROVE_BACKUP_RUN_TMP" ram kb_used kb_all disk
   ram="$(grove_ram_used)"
   read -r kb_all kb_used < <(df -Pk -- "$(grove_backup_seat_home)" 2>/dev/null | awk 'NR == 2 { print $2, $3 }')
   echo "   ├─ iron: disk $(grove_backup_bytes_human $(( ${kb_used:-0} * 1024 ))) of $(grove_backup_bytes_human $(( ${kb_all:-0} * 1024 ))) used · ram $(grove_backup_bytes_human "${ram%%$'\t'*}") of $(grove_backup_bytes_human "${ram##*$'\t'}") used"
-  jq -c 'select(.class == "go" and .target == "deep")' "$tmp/classed.jsonl" >"$tmp/still.jsonl"
-  n="$(wc -l <"$tmp/still.jsonl")"
-  [[ "$n" -gt 0 ]] || { echo "   └─ no crew here has sat still for $FREEZE_GET_IDLE"; return 0; }
-  disk="$(jq -r '"\(.path)\tyes"' "$tmp/still.jsonl" | grove_crews_iron_of)"
-  echo "   ├─ an eject of the $n idle $FREEZE_GET_IDLE or more frees at least $(grove_backup_bytes_human "$disk") of disk, $(grove_backup_bytes_human "$(jq -s '[.[].processes[].rss] | add // 0 | . * 1024' "$tmp/still.jsonl")") of ram"
-  echo "   └─ next: $GIT_TREE_AT rhx git.tree.freeze set --idle $FREEZE_GET_IDLE --into deep"
+  jq -c 'select(.class == "go" and .target != "warm")' "$tmp/classed.jsonl" >"$tmp/still.jsonl"
+  [[ -s "$tmp/still.jsonl" ]] || { echo "   └─ no crew here has sat still for $FREEZE_GET_IDLE, and is above the tier it is due"; return 0; }
+  disk="$(jq -r '"\(.path)\t\(if .target == "deep" then "yes" else "no" end)"' "$tmp/still.jsonl" | grove_crews_iron_of)"
+  echo "   ├─ due by now: $(jq -s '[.[] | select(.target == "cold")] | length' "$tmp/still.jsonl") to cold, idle ${FREEZE_AGE_COLD_DAYS}d or more · $(jq -s '[.[] | select(.target == "deep")] | length' "$tmp/still.jsonl") to deep, idle ${FREEZE_AGE_DEEP_DAYS}d or more. that frees at least $(grove_backup_bytes_human "$disk") of disk, $(grove_backup_bytes_human "$(jq -s '[.[].processes[].rss] | add // 0 | . * 1024' "$tmp/still.jsonl")") of ram"
+  echo "   └─ next: $GIT_TREE_AT rhx git.tree.freeze set"
 }
 
 ######################################################################
@@ -192,7 +191,7 @@ freeze_get_name_say() { # <tier>
   fi
   [[ "$(freeze_fact .beside)" == none ]] || echo "   ├─ 🌙 another crew of this name is at $(freeze_fact .beside), on $(freeze_fact '.beside_branch // "no branch" | ltrimstr("refs/heads/")')"
   if [[ "$tier" == deep ]]; then
-    freeze_left_ask && echo "   ├─ left on this grove: naught"
+    freeze_left_ask && echo "   ├─ left on this grove: $(freeze_left_said)"
     [[ "${#FREEZE_FIX[@]}" -eq 0 ]] || { echo "   ├─ 💥 left on this grove"; printf '%s\n' "${FREEZE_FIX[@]}" | jq -rR "$FREEZE_WORDS_DEF"'[., inputs] | branches("   │  ")'; }
   fi
   way="$GIT_TREE_AT rhx git.tree.rethaw --name $CREW_NAME --mode apply"

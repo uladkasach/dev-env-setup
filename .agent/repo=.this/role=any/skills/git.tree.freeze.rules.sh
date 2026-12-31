@@ -181,7 +181,8 @@ crew_lines_of() {
     part == "clients" { k = $1 ":" $2; if ($3 > $4 && $3 > typed[k]) typed[k] = $3; next }
     part == "panes"   {
       key = $1 ":" $2; alive[key] = 1; panepid[$4] = key; panesocket[key] = $8; panesession[key] = $3
-      if (cg[$4] ~ /^tmux-spawn-.*\.scope$/) scope[cg[$4]] = key
+      # a window that has just opened is in the scope of the server until systemd moves it: that one is no window'"'"'s own
+      if (cg[$4] ~ /^tmux-spawn-.*\.scope$/ && cg[$4] != cg[$1]) scope[cg[$4]] = key
       name = $3; sub(/\/.*$/, "", name)
       c = crew_at($5); if (c == "" || crew[c] != name) c = crew_at($6)
       if (c == "" || $3 !~ /\/./ || crew[c] != name) next
@@ -301,9 +302,14 @@ FREEZE_SIGN_DEF='
 # a turn that has run for this long is one a sweep asks about, by name
 FREEZE_TURN_LONG_SECS=172800
 
+# how long a crew sits still before a sweep with no tier named takes it to cold, and then to deep
+FREEZE_AGE_COLD_DAYS=3
+FREEZE_AGE_DEEP_DAYS=14
+
 ######################################################################
 # .what = what a sweep does with each crew of a grove
-# usage: freeze_class_of_facts <into> <idle for, in secs> <names to skip: a json list>
+# usage: freeze_class_of_facts <into | age> <idle for, in secs> <names to skip: a json list>
+#   age: the tier is by how long the crew sat still, cold, or deep past FREEZE_AGE_DEEP_DAYS
 #   in:  the facts of one crew per line · out: the same, each with
 #          idle    how long since its last sign of work, in secs, or null
 #          target  how far down it goes: a repo'"'"'s own clone stays on its grove, so to warm at most
@@ -312,11 +318,12 @@ FREEZE_TURN_LONG_SECS=172800
 # .why a turn of days is `go`: it refuses, and so a human hears of it. a short one is work, and is left alone
 ######################################################################
 freeze_class_of_facts() {
-  jq -c --arg into "$1" --argjson wait "$2" --argjson skip "$3" --argjson long "$FREEZE_TURN_LONG_SECS" "$FREEZE_SIGN_DEF"'
+  jq -c --arg into "$1" --argjson wait "$2" --argjson skip "$3" --argjson long "$FREEZE_TURN_LONG_SECS" --argjson deep "$(( FREEZE_AGE_DEEP_DAYS * 86400 ))" "$FREEZE_SIGN_DEF"'
     def rank: { live: 0, warm: 1, cool: 2, cold: 3, deep: 4 }[.];
     . as $f
     | (sign | if . == null then null else [$f.now - ., 0] | max | floor end) as $idle
-    | (if .kind == "clone" and ($into | rank) > 1 then "warm" else $into end) as $target
+    | (if $into != "age" then $into elif ($idle // 0) >= $deep then "deep" else "cold" end) as $due
+    | (if .kind == "clone" and ($due | rank) > 1 then "warm" else $due end) as $target
     | ((.clones + .unread + .processes + .windows | length) == 0) as $quiet
     | [.clones[] | select(at_work) | $f.now - (.status_at // .started_at) / 1000] as $turns
     | (.tier | rank) as $at | ($target | rank) as $to

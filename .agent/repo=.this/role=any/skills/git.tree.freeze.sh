@@ -8,14 +8,17 @@
 #   rhx git.tree.freeze get --name svc-quotes.feat-x                              # one crew
 #   rhx git.tree.freeze set --name svc-quotes.feat-x --into deep                  # plan: what would go, and what would refuse
 #   rhx git.tree.freeze set --name svc-quotes.feat-x --into deep --mode apply
-#   rhx git.tree.freeze set --idle 2d --into deep --skip svc-core.main-line       # each crew idle for 2 days, less one
-#   rhx git.tree.freeze set --idle 2d --into deep --until-free 90gb               # longest idle first, until 90 GB is free
+#   rhx git.tree.freeze set                                                       # each idle crew: cold past 3 days, deep past 14
+#   rhx git.tree.freeze set --idle 3d --into deep --skip svc-core.main-line       # each crew idle for 3 days, less one
+#   rhx git.tree.freeze set --idle 3d --into deep --until-free 90gb               # longest idle first, until 90 GB is free
 #
 # .the tiers, each one all of the one above it, and one part more let go
 #   warm  its clones and its terminals are ended; what each needs to come back is written down
 #   cool  node_modules is out
 #   cold  its dir is two packed files on this grove, read back and equal by every file before it goes
 #   deep  those two are in the camp backup, and naught of it is on this grove
+#   at cold and deep its tombstone, a plain file, sits where its dir was: it says where the crew is, and the line
+#   that calls it back, and git makes no tree over it
 #
 # guarantee:
 #   - plan by default; a plan changes naught, and neither does a read
@@ -31,19 +34,23 @@ help() {
   echo ""
   echo "usage:"
   echo "  rhx git.tree.freeze get [--name <tree>] [--all]"
+  echo "  rhx git.tree.freeze set [--until-free <size>] [--skip <tree>]… [--all] [--mode plan|apply]     # each idle crew, by its age"
   echo "  rhx git.tree.freeze set --name <tree> --into warm|cool|cold|deep [--mode plan|apply]"
   echo "  rhx git.tree.freeze set --idle <time> --into warm|cool|cold|deep [--until-free <size>] [--skip <tree>]… [--all] [--mode plan|apply]"
   echo ""
+  echo "with no --name and no --idle, a crew that sat still for ${FREEZE_AGE_COLD_DAYS}d goes to cold, and one that did for ${FREEZE_AGE_DEEP_DAYS}d goes to deep"
+  echo ""
   echo "options:"
   echo "  --name <tree>        the crew, by its tree's name; <org>/<tree> where two orgs have one"
-  echo "  --idle <time>        each crew that showed no sign of work for this long: 2d, 12h, 30m"
+  echo "  --idle <time>        each crew that showed no sign of work for this long: 3d, 12h, 30m"
   echo "  --until-free <size>  longest idle first, and stop once this much disk is free here: 90gb, 500mb"
-  echo "  --skip <tree>        leave this one out of --idle; as many as you like"
+  echo "  --skip <tree>        leave this one out of a sweep; as many as you like"
   echo "  --into <tier>        how far down (required by set)"
   echo "                         warm  its clones and terminals end; ram comes back"
   echo "                         cool  node_modules goes too"
   echo "                         cold  its dir becomes two packed files on this grove"
   echo "                         deep  those go to the camp backup, and naught of it stays here"
+  echo "                         at cold and deep, a file where its dir was says so, and how to call it back"
   echo "  --all                name every crew, not the first few of each kind"
   echo "  --mode plan|apply    plan names what would go, and what would refuse; it changes naught (default)"
   echo ""
@@ -145,6 +152,7 @@ freeze_step_cold() {
   freeze_at "packs it, lays the pack aside, and compares the two"
   freeze_let_go_note "$1" || { freeze_stop 1 "its record could not be written"; return; }
   grove_backup_frozen_cold "$CREW_PATH" "$CREW_UNIT" "$1" || { freeze_stop $? "$GROVE_BACKUP_FROZEN_WHY" "${GROVE_BACKUP_FROZEN_FIX[@]}"; return; }
+  freeze_tombstone_set cold "$(jq -r .freeze "$(grove_backup_frozen_dir_of "$CREW_UNIT")/packed/crew.json")" || freeze_tombstone_short_say
   FREEZE_SAID="packed, laid aside, and equal by every file"
 }
 
@@ -155,6 +163,7 @@ freeze_step_deep() {
   freeze_at "puts it in the camp backup"
   cp -- "$(grove_backup_frozen_dir_of "$CREW_UNIT")/packed/crew.json" "$crew" || { freeze_stop 1 "the record beside its pack could not be read"; return; }
   grove_backup_frozen_deep "$CREW_UNIT" || { freeze_stop $? "$GROVE_BACKUP_FROZEN_WHY" "${GROVE_BACKUP_FROZEN_FIX[@]}"; return; }
+  freeze_tombstone_set deep "$(jq -r .freeze "$crew")" "$GROVE_BACKUP_GROVE" || freeze_tombstone_short_say
   [[ -z "$FREEZE_SAY_LEAD" || -z "$GROVE_BACKUP_FROZEN_NOTE" ]] || freeze_say "🌙 $GROVE_BACKUP_FROZEN_NOTE"
   FREEZE_SAID="$(jq -r '[.files[] | select(. != null)] | length' "$crew") files in the camp backup, each checked by s3${GROVE_BACKUP_FROZEN_NOTE:+ · 🌙 $GROVE_BACKUP_FROZEN_NOTE}"
   freeze_leftovers_del
@@ -188,8 +197,13 @@ freeze_left_stop() {
 # .what = a crew that is at deep already: its record comes from the backup, and what an earlier run could not
 #   delete goes now
 freeze_deep_again() {
-  freeze_deep_record_get "$GROVE_BACKUP_RUN_TMP/crew.json" && freeze_leftovers_del
+  freeze_deep_record_get "$GROVE_BACKUP_RUN_TMP/crew.json" || return
+  freeze_tombstone_of_facts || freeze_tombstone_short_say
+  freeze_leftovers_del
 }
+
+# .what = a tombstone that could not be written: the crew is whole all the same, so it stops no freeze
+freeze_tombstone_short_say() { freeze_say "🌙 no tombstone could be written at $CREW_PATH. where it is: $GIT_TREE_AT rhx git.tree.freeze get --name $CREW_NAME"; }
 
 # .what = let go of each package in pnpm's shared cache that no tree uses, once a node_modules went
 # .why never beside an install: it reads that cache as it links from it
@@ -242,6 +256,7 @@ freeze_ready() {
   fi
   if [[ "$tier" == cold && "$ARG_MODE" == apply ]]; then
     grove_backup_frozen_cold_finish "$CREW_UNIT" || { freeze_stop 1 "what a cut freeze left could not be cleared: $GROVE_BACKUP_FROZEN_WHY"; return; }
+    freeze_tombstone_of_facts || freeze_tombstone_short_say
   fi
   if [[ "$ARG_MODE" == apply && ( "$tier" == "freeze unfinished" || "$tier" == cold ) ]]; then freeze_facts_set || return; fi
 
@@ -355,7 +370,7 @@ freeze_set_name() {
   [[ "$into" != deep ]] || freeze_left_stop || freeze_refuse $?
   freeze_tick_end
   [[ -n "$FREEZE_STEPS" ]] || { echo "   └─ it is at $into already: naught to do"; return 0; }
-  [[ "$into" != deep ]] || echo "   ├─ left on this grove: naught"
+  [[ "$into" != deep ]] || echo "   ├─ left on this grove: $(freeze_left_said)"
   echo "   ├─ disk: $(grove_backup_bytes_human $(( disk * 1024 ))) used → $(grove_backup_bytes_human $(( $(freeze_disk_used) * 1024 )))"
   echo "   └─ way back: $GIT_TREE_AT rhx git.tree.rethaw --name $ARG_NAME --mode apply"
 }
@@ -378,9 +393,16 @@ freeze_main() {
     freeze_get_all
     return
   fi
+  # with no crew, no wait, and no tier named: each one that is idle, to the tier of its age
+  if [[ -z "$ARG_NAME$ARG_IDLE$ARG_INTO" ]]; then
+    ARG_INTO=age
+    freeze_engine_load grove_backup_frozen_cold=grove.backup.frozen.acts.sh
+    freeze_set_idle
+    return
+  fi
   [[ -n "$ARG_NAME" || -n "$ARG_IDLE" ]] || constraint "say which: --name <tree>, or --idle <time> for each that sat still that long" "$see"
   [[ -z "$ARG_NAME" || -z "$ARG_IDLE" ]] || constraint "--name is one crew, and --idle is each that sat still: name one of the two" "$see"
-  [[ -z "$ARG_NAME" || ( "${#ARG_SKIP[@]}" -eq 0 && "$ARG_ALL" -eq 0 && -z "$ARG_UNTIL_FREE" ) ]] || constraint "--until-free, --skip, and --all go with --idle" "$see"
+  [[ -z "$ARG_NAME" || ( "${#ARG_SKIP[@]}" -eq 0 && "$ARG_ALL" -eq 0 && -z "$ARG_UNTIL_FREE" ) ]] || constraint "--until-free, --skip, and --all are for many crews, and --name is one" "$see"
   freeze_tier_rank "$ARG_INTO" >/dev/null && [[ "$ARG_INTO" != live ]] || constraint "--into takes warm, cool, cold, or deep, got '${ARG_INTO:-naught}'" "$see"
   freeze_engine_load grove_backup_frozen_cold=grove.backup.frozen.acts.sh
   [[ -n "$ARG_NAME" ]] && { freeze_set_name; return; }

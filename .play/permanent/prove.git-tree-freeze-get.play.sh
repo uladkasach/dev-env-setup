@@ -84,7 +84,7 @@ jq '.put_down.at = (now - 200000 | todate)' "$record" >"$record.new" && mv "$rec
 clone_up gadget.back mechanic "$(uuid 71)"; crew_sat gadget.back $((4 * 3600 + 1800))
 crew_freeze_cut gadget.cut
 # a new crew of a name that is at deep
-gx -C "$gadget" worktree add -q -b new "$(tree_of gadget.lost)" origin/main; crew_sat gadget.lost $((26 * 3600 + 1800))
+tombstone_out gadget.lost; gx -C "$gadget" worktree add -q -b new "$(tree_of gadget.lost)" origin/main; crew_sat gadget.lost $((26 * 3600 + 1800))
 
 was="$(grove_whole)"
 freeze get; claim "the whole grove" "$?" 0; snap get
@@ -113,9 +113,9 @@ crew_tmux() { echo 'lost server' >&2; return 1; }
 freeze get; claim "[freeze.i003] tmux does not answer: no crew reads as idle, and it ends 1" "$? · $(told 'idle ')" "1 · 0"; said+="$(masked)"$'\n\n'
 crew_seams_set
 freeze get --name gadget.zz; claim "a name that no tier has" "$?" 2; said+="$(masked)"$'\n\n'
-crew_tmux new-session -d -s gadget_deep/foreman -c "$fixture" 'exec bash --norc --noprofile'; mkdir -p "$(tree_of gadget.deep)"
+crew_tmux new-session -d -s gadget_deep/foreman -c "$fixture" 'exec bash --norc --noprofile'; tombstone_out gadget.deep; mkdir -p "$(tree_of gadget.deep)"
 freeze get --name gadget.deep; claim "files where a crew at deep had its dir: it is at deep still, and they are named" "$? · $(told 'tier: deep') · $(told 'its dir: ')" "0 · 1 · 1"; said+="$(masked)"$'\n\n'
-mkdir -p "$(tree_of gadget.cold)/.log"
+tombstone_out gadget.cold; mkdir -p "$(tree_of gadget.cold)/.log"
 freeze get --all; claim "and so over the whole grove, at cold too" "$(sed -n '/├─ cold/,/├─ cut midway/p' "$fixture/out" | grep -cE '─ gadget\.(cold|deep) ')" 2
 for t in cold deep; do
   freeze set --name "gadget.$t" --into deep --mode apply; claim "a freeze of the one at $t stops, and says what to move" "$? · $(told 'files that are no crew') · $([[ -d "$(tree_of "gadget.$t")" ]] && echo kept)" "2 · 1 · kept"; said+="$(masked)"$'\n\n'

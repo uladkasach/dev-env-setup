@@ -5,7 +5,7 @@
    ├─ cold: packed, laid aside, and equal by every file
    ├─ deep: 2 files in the camp backup, each checked by s3 · 🌙 its files carry no `frozen` label: the bucket refused it, and keeps what has none
    ├─ let go: .env · .log, 1 file, <size>
-   ├─ left on this grove: naught
+   ├─ left on this grove: its tombstone alone, <fixture>/dead/<seat>/git/acme/_worktrees/gadget.feat-t
    ├─ disk: <size> used → <size>
    └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-t --mode apply
 

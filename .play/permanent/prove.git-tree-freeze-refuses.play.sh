@@ -106,6 +106,12 @@ proc 404 403 7 claude.exe tmux-spawn-4.scope "$y" "/s/pnpm/claude.exe"
 crew_lines_of "$t" 1 >"$t/lines"
 claim "the shell pnpm starts claude by is no clone of its own" "$(whose "$x" U)" ""
 claim "a claude under one, with no record, is told by its own pid" "$(whose "$y" U)" 404
+# tmux begun from a window of another: a window it has just opened is in its scope still, and so is the verb
+printf '100\ttmux-spawn-9.scope\n' >>"$t/cgroups"
+proc 601 100 2 zsh tmux-spawn-9.scope "$y";      pane %6 a_x/reviewer 601 "$y" zsh
+proc 700 1 9 bash tmux-spawn-9.scope /s
+crew_lines_of "$t" 700 >"$t/lines"
+claim "[freeze.a002] a window that has just opened claims none of the scope tmux itself is in" "$(whose "$y" P) · $(grep -c '^X' "$t/lines")" "401:crew 402:crew 403:crew 404:crew 601:crew · 0"
 
 ######################################################################
 echo "   what refuses, from the facts alone"
@@ -232,7 +238,7 @@ mv "$fixture/lock" "$ldir/pnpm-lock.yaml"; gx -C "$ldir" add pnpm-lock.yaml
 printf 'not json\n' >"$gadget/.git/worktrees/$l/grove-freeze.json"
 refuses "a record that cannot be read" "$l" warm 2; rm "$gadget/.git/worktrees/$l/grove-freeze.json"
 GROVE_BACKUP_DISK_FLOOR_KB=99999999999999
-freeze set --name "$l" --into cold --mode apply; claim "no room for its pack: it stops at cool, whole" "$? · $([[ -d "$ldir" && ! -d "$seat/.local/share/grove-freeze/acme" ]] && echo whole)" "2 · whole"
+freeze set --name "$l" --into cold --mode apply; claim "no room for its pack: it stops at cool, whole" "$? · $([[ "$(sits "$ldir")" == dir && ! -d "$seat/.local/share/grove-freeze/acme" ]] && echo whole)" "2 · whole"
 said+="## no room for its pack"$'\n'"$(crew_masked <"$fixture/out")"$'\n\n'
 GROVE_BACKUP_DISK_FLOOR_KB=0
 STUB_PUT=3; freeze set --name "$l" --into deep --mode apply; claim "a put denied: it stops at cold, whole" "$? · $(find "$seat/.local/share/grove-freeze/acme/gadget/$l/packed" -type f | wc -l)" "2 · 3"
@@ -250,7 +256,7 @@ said+="## its packed file was torn on the disk"$'\n'"$(crew_masked <"$fixture/ou
 gx -C "$gadget" branch -q -f feat-l main
 freeze set --name "$l" --into deep --mode apply; claim "its branch moved since it was packed" "$? · $(find "$BUCKET/grove=grove-1/bound=inside/user=$ME/org=acme/repo=gadget" -path '*feat-l*' -type f 2>/dev/null | wc -l)" "2 · 0"
 said+="## its branch moved since it was packed"$'\n'"$(crew_masked <"$fixture/out")"$'\n\n'
-gx -C "$gadget" worktree add -q --detach "$ldir"
+tombstone_out "$l"; gx -C "$gadget" worktree add -q --detach "$ldir"
 refuses "a new tree of that name, beside a cold one" "$l" cool 2
 snap refusals.names
 

@@ -1,10 +1,10 @@
 ## t0 · exit 0
 🧊 git.tree.freeze get
    ├─ on: grove-1 (cloud), as <seat>
-   ├─ live   5 · 4 idle 2d or more
-   │  ├─ gadget.quotes   idle 6d   2 uncommitted, 1 unpushed   ram <size>   files <size>
-   │  ├─ gadget.stray    idle 5d   2 uncommitted, 1 unpushed   ram <size>   files <size>
-   │  ├─ gadget.tidy     idle 4d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   ├─ live   5 · 4 idle 3d or more
+   │  ├─ gadget.quotes   idle 20d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.tidy     idle 16d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.stray    idle 15d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  └─ … 2 more, --all prints each
    ├─ warm   0
    ├─ cool   1
@@ -12,15 +12,16 @@
    ├─ cold   0
    ├─ deep   0
    ├─ iron: disk <size> of <size> used · ram <size> of <size> used
-   ├─ an eject of the 4 idle 2d or more frees at least <size> of disk, <size> of ram
-   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep
+   ├─ due by now: 1 to cold, idle 3d or more · 3 to deep, idle 14d or more. that frees at least <size> of disk, <size> of ram
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set
 
 ## t1 · exit 2
-🧊 git.tree.freeze set --idle 2d --into deep
+🧊 git.tree.freeze set
+   ├─ by age: idle 3d or more goes to cold, 14d or more to deep
    ├─ on: grove-1 (cloud), as <seat>
    ├─ would eject: 2 crews, smallest first
-   │  ├─ gadget.tidy     live → deep   idle 4d   2 uncommitted, 1 unpushed   files <size>
-   │  └─ gadget.quotes   live → deep   idle 6d   2 uncommitted, 1 unpushed   files <size>
+   │  ├─ gadget.tidy     live → deep   idle 16d   2 uncommitted, 1 unpushed   files <size>
+   │  └─ gadget.quotes   live → deep   idle 20d   2 uncommitted, 1 unpushed   files <size>
    ├─ would refuse: 2
    │  ├─ gadget.hung  ✋ its mechanic is at work, mid-turn, for 3d
    │  │  ├─ once it ends, run this again
@@ -32,10 +33,11 @@
    ├─ would let go: 2 .env, 2 .log, over 2 crews
    ├─ iron back: at least <size> of disk, <size> of ram
    ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed
-   └─ ✋ 2 would be refused, the rest go: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply
+   └─ ✋ 2 would be refused, the rest go: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply
 
 ## t2 · exit 2
-🧊 git.tree.freeze set --idle 2d --into deep --mode apply
+🧊 git.tree.freeze set --mode apply
+   ├─ by age: idle 3d or more goes to cold, 14d or more to deep
    ├─ on: grove-1 (cloud), as <seat>
    ├─ 1 of 4 · gadget.hung · ✋ its mechanic is at work, mid-turn, for 3d
    ├─ 2 of 4 · gadget.stray · ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, elsewhere/shell
@@ -53,10 +55,11 @@
    ├─ let go: 2 .env, 2 .log, over 2 crews
    ├─ disk: <size> used → <size>
    ├─ ram: <size> used → <size>
-   └─ ✋ 2 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply
+   └─ ✋ 2 not at the tier it is due. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply
 
 ## t5 · exit 2
-🧊 git.tree.freeze set --idle 2d --into deep --mode apply
+🧊 git.tree.freeze set --mode apply
+   ├─ by age: idle 3d or more goes to cold, 14d or more to deep
    ├─ on: grove-1 (cloud), as <seat>
    ├─ 1 of 2 · gadget.hung · ✋ its mechanic is at work, mid-turn, for 6d
    ├─ 2 of 2 · gadget.stray · deep · <size> in <secs>
@@ -69,7 +72,7 @@
    ├─ let go: 1 .env, 1 .log, over 1 crew
    ├─ disk: <size> used → <size>
    ├─ ram: <size> used → <size>
-   └─ ✋ 1 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply
+   └─ ✋ 1 not at the tier it is due. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply
 
 ## t6 · exit 2
 🌅 git.tree.rethaw --name gadget.quotes --mode apply
@@ -114,14 +117,14 @@ you were frozen <when>, and called back <when>. your files, commits, and .temp a
    ├─ cool: node_modules out, <size>
    ├─ cold: packed, laid aside, and equal by every file
    ├─ deep: 2 files in the camp backup, each checked by s3
-   ├─ left on this grove: naught
+   ├─ left on this grove: its tombstone alone, <fixture>/dead/<seat>/git/acme/_worktrees/gadget.quotes
    ├─ disk: <size> used → <size>
    └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes --mode apply
 
 ## t11 · exit 0
 🧊 git.tree.freeze get
    ├─ on: grove-1 (cloud), as <seat>
-   ├─ live   2 · 1 idle 2d or more
+   ├─ live   2 · 1 idle 3d or more
    │  ├─ gadget.hung   at work 6d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  └─ gadget.asks   idle <mins>   2 uncommitted, 1 unpushed   ram <size>   files <size>
    ├─ warm   0
@@ -130,12 +133,12 @@ you were frozen <when>, and called back <when>. your files, commits, and .temp a
    │  └─ gadget.quotes-2   idle 3d   1 uncommitted, 0 unpushed   files <size>
    ├─ cold   0
    ├─ deep   3 · <size> in the camp backup, none of it on this grove
-   │  ├─ gadget.tidy     put down 3 days ago by `set --idle 2d --into deep`   2 uncommitted, 1 unpushed   files <size>
-   │  ├─ gadget.stray    put down <a while> ago by `set --idle 2d --into deep`   2 uncommitted, 1 unpushed   files <size>
+   │  ├─ gadget.tidy     put down 3 days ago by `set, by age`   2 uncommitted, 1 unpushed   files <size>
+   │  ├─ gadget.stray    put down <a while> ago by `set, by age`   2 uncommitted, 1 unpushed   files <size>
    │  ├─ gadget.quotes   put down <a while> ago by `set --name gadget.quotes --into deep`   2 uncommitted, 1 unpushed   files <size>
    │  └─ to call one back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name <tree> --mode apply
    ├─ iron: disk <size> of <size> used · ram <size> of <size> used
-   ├─ an eject of the 2 idle 2d or more frees at least <size> of disk, <size> of ram
-   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep
+   ├─ due by now: 2 to cold, idle 3d or more · 0 to deep, idle 14d or more. that frees at least <size> of disk, <size> of ram
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set
 
 
