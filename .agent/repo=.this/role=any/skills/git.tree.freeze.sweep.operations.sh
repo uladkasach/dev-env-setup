@@ -16,6 +16,9 @@
 #   class · queue.jsonl, those that go, in order · ended.jsonl, what came of each
 ######################################################################
 
+# how many crews a plan with --until-free asks before it looks whether that is enough
+FREEZE_SWEEP_PART=40
+
 # .what = a wait as a human types it, in secs: 2d · 12h · 30m; rc 1 = it is none
 freeze_idle_secs() {
   [[ "$1" =~ ^([1-9][0-9]{0,4})([dhm])$ ]] || return 1
@@ -100,7 +103,6 @@ freeze_sweep_cut() {
   local ended="$GROVE_BACKUP_RUN_TMP/ended.jsonl" part="$GROVE_BACKUP_RUN_TMP/ended.part" low=1 high mid
   freeze_sweep_enough "$ended" || return 0
   high="$(wc -l <"$ended")"
-  FREEZE_SWEEP_SPARED="$high"
   while [[ "$low" -lt "$high" ]]; do
     mid=$(( (low + high) / 2 ))
     head -n "$mid" "$ended" >"$part"
@@ -108,7 +110,7 @@ freeze_sweep_cut() {
     low=$((mid + 1))
   done
   head -n "$high" "$ended" >"$part" && mv -f -- "$part" "$ended"
-  FREEZE_SWEEP_SPARED=$((FREEZE_SWEEP_SPARED - high))
+  FREEZE_SWEEP_SPARED=$(( $(wc -l <"$GROVE_BACKUP_RUN_TMP/queue.jsonl") - high ))
 }
 
 ######################################################################
@@ -125,7 +127,7 @@ freeze_sweep_plan() {
     grove_crews_each freeze_sweep_origin "$tmp/origins.jsonl" "$tmp/origins.asked" || freeze_refuse $?
   fi
   freeze_at "asks each crew what would refuse it"
-  grove_crews_each freeze_sweep_ask "$tmp/queue.jsonl" "$tmp/ended.jsonl" || freeze_refuse $?
+  freeze_sweep_asked_set || freeze_refuse $?
   freeze_sweep_cut
   freeze_tick_end
   rc="$(freeze_sweep_rc)"
@@ -142,6 +144,24 @@ freeze_sweep_plan() {
   return "$rc"
 }
 freeze_sweep_origin() { grove_backup_frozen_base_ask "$CREW_PATH" plan && echo yes || echo no; }
+
+# .what = ask each crew of the queue, in order → ended.jsonl; with --until-free, a part at a time, and no further than
+#   the part that makes it enough
+freeze_sweep_asked_set() {
+  local tmp="$GROVE_BACKUP_RUN_TMP" total at=0 step
+  total="$(wc -l <"$tmp/queue.jsonl")"
+  step="$total"
+  [[ "$FREEZE_SWEEP_NEED" -gt 0 ]] && step="$FREEZE_SWEEP_PART"
+  : >"$tmp/ended.jsonl"
+  while [[ "$at" -lt "$total" ]]; do
+    tail -n "+$((at + 1))" "$tmp/queue.jsonl" | head -n "$step" >"$tmp/queue.part"
+    grove_crews_each freeze_sweep_ask "$tmp/queue.part" "$tmp/asked.part" || return
+    cat "$tmp/asked.part" >>"$tmp/ended.jsonl"
+    at=$((at + step))
+    freeze_sweep_enough "$tmp/ended.jsonl" && return 0
+  done
+  return 0
+}
 
 # .what = one crew of the plan → its line of what would come of it
 freeze_sweep_ask() {

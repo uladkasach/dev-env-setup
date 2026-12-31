@@ -123,6 +123,27 @@ and two found as this family was designed:
 | the seat's keyrack daemon was started by one crew, so to end that crew's processes would sign out the rest | a daemon that serves the whole seat is told by name, and no freeze ends it. the crew whose packages it runs from goes to warm and no lower, with the way out printed |
 | tmux writes `_` for each `.`, so two trees can share a session name | a session is a crew's when its name fits and its pane works in the tree |
 
+and three found on a live grove:
+
+| what went wrong | what this family does |
+|---|---|
+| a clone told only "you were called back" took it for an order, and began work again | the wake-up text asks naught of it: say ok, and rest until asked |
+| an install failed on a repo whose own `dist/` one of its packages is made from | a failed install builds the repo, then installs whole again |
+| a package shipped folders its owner may not write, so its `node_modules` would not delete, and the crew stopped partway | the delete opens such folders and goes on. it touches no file's mode: those files are one with pnpm's shared copy |
+
+## .what it costs, measured
+
+on one grove of 36 cores and 440 crews, with a load of 42 from the crews at work, 2026-12-30:
+
+| act | took |
+|---|---|
+| `git.tree.freeze get`, the whole grove: tier, idle count, what an eject would free | 56s |
+| one crew, live → deep, in a sweep | 51s for the middle one, 85s or less for nine in ten, 175s at most |
+| one crew, deep → live, its install included | 73s |
+| a sweep that ejected 129 crews, one at a time | 2h 23m, and 45 GB of disk back |
+
+so a tick calls `get` once for the whole grove, never once per crew, and a sweep runs in a window of its own.
+
 ## .not in this handoff
 
 - which crews a director protects: stars, owed releases, a window the human has open. that is the director's policy, and it passes them with `--skip`

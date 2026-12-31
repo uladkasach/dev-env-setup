@@ -188,8 +188,13 @@ crew_make gadget.feat-p
 p="$(tree_of gadget.feat-p)"
 mkdir -p "$p/empty/dir" "$p/pkg/node_modules/dep" && : >"$p/pkg/node_modules/dep/i.js"
 chmod 0600 "$p/package.json"; : >"$p/open.txt" && chmod 0666 "$p/open.txt"
+# a package that ships dirs its owner may not write, or open; its files are one with pnpm's shared copy
+mkdir -p "$p/node_modules/sealed/in" "$p/node_modules/shut/in" && printf 'x' >"$fixture/shared.js" && chmod 0444 "$fixture/shared.js"
+ln "$fixture/shared.js" "$p/node_modules/sealed/in/i.js" && ln "$fixture/shared.js" "$p/node_modules/shut/in/i.js"
+chmod 0555 "$p/node_modules/sealed/in" "$p/node_modules/sealed"; chmod 0000 "$p/node_modules/shut/in" "$p/node_modules/shut"
 freeze set --name gadget.feat-p --into cold --mode apply
-claim "an empty dir, a package dir with its packages out, a tracked file at 0600, a new one at 0666" "$? · $(has "$p")" "0 · no"
+claim "an empty dir, a package dir with its packages out, a sealed package, a tracked file at 0600, a new one at 0666" "$? · $(has "$p")" "0 · no"
+claim "pnpm's shared copy is as it was" "$(stat -c %a "$fixture/shared.js")" 444
 
 # a file a tool left in its git dir, and a list there of what git passes over: both ride, and are in the pack
 crew_make gadget.feat-g

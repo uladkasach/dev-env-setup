@@ -16,7 +16,7 @@
 
 ## a word it does not know
 ✋ ConstraintError: unknown argument '--nmae'
-   ├─ it takes: --name --into --mode --idle --skip --all
+   ├─ it takes: --name --into --mode --idle --until-free --skip --all
    └─ see: rhx git.tree.freeze --help
 
 ## no word at all

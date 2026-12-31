@@ -375,6 +375,15 @@ crew_modules_get() { # <crew path>
   return 0
 }
 
+# .what = delete one `node_modules` whole, even where a package ships a dir its owner may not write
+# .why only its dirs, and only once a plain delete fell short: a file in it is one with pnpm's shared copy, whose
+#   mode is every other crew's too. `\;`: a dir is opened before the walk goes into it
+crew_modules_rm() { # <dir>
+  rm -rf --one-file-system -- "$1" 2>/dev/null && return 0
+  find "$1" -xdev -type d ! -perm -u+rwx -exec chmod u+rwx -- {} \; 2>/dev/null
+  rm -rf --one-file-system -- "$1"
+}
+
 ######################################################################
 # .what = take each `node_modules` out that an install makes again
 # usage: crew_modules_del <crew path> <file: each one no install of this repo makes, a line each>
@@ -390,7 +399,7 @@ crew_modules_del() {
   for rel in "${rels[@]}"; do
     top="${rel%node_modules}package.json"
     grove_backup_git "$path" ls-files --error-unmatch -- "$top" >/dev/null 2>&1 || printf '%s\n' "$rel" | tr -d '\000-\037\177' | head -c 300 | sed 's/$/\n/' >>"$unmade"
-    rm -rf --one-file-system -- "${path:?}/$rel" 2>"$unmade.err" || { CREW_MODULES_WHY="$rel could not be deleted: $(head -n 1 "$unmade.err")"; return 1; }
+    crew_modules_rm "${path:?}/$rel" 2>"$unmade.err" || { CREW_MODULES_WHY="$rel could not be deleted: $(head -n 1 "$unmade.err")"; return 1; }
   done
   mapfile -d '' -t rels < <(crew_modules_get "$path")
   [[ "${#rels[@]}" -eq 0 ]] || { CREW_MODULES_WHY="${rels[0]} is there again: a process of no crew here makes it"; return 1; }

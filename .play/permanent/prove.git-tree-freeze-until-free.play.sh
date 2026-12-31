@@ -64,7 +64,12 @@ idle_up first 9 6; idle_up turn 7 6 busy; idle_up second 5 3; idle_up third 3 2;
 all=(first turn second third fourth)
 
 LACKS_KB=$(( 8 * 1024 ))
+# two at a time: the third crew makes it enough, in the second part, so the fifth is asked naught
+FREEZE_SWEEP_PART=2
+eval "ask_as_ever$(declare -f freeze_sweep_ask | sed '1s/^freeze_sweep_ask//')"
+freeze_sweep_ask() { echo "$CREW_NAME" >>"$fixture/asked"; ask_as_ever; }
 sweep; claim "the plan names those it takes, and no one more; the one that refuses is made up for" "$? · $(live "${all[@]}")" "0 · first turn second third fourth "; snap plan
+claim "the plan asks no crew past the part that makes it enough" "$(sort "$fixture/asked" | paste -sd' ')" "gadget.first gadget.fourth gadget.second gadget.turn"
 sweep --mode apply; claim "the apply takes the same ones, and leaves the rest up" "$? · $(live "${all[@]}")" "0 · turn third fourth "; snap apply
 LACKS_KB=0
 sweep --mode apply; claim "the same line again, with the room there: naught" "$? · $(live "${all[@]}")" "0 · turn third fourth "; snap again
