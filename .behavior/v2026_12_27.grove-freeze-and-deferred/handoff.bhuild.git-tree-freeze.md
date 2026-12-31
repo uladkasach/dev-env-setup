@@ -133,11 +133,11 @@ and three found on a live grove:
 
 ## .what it costs, measured
 
-on one grove of 36 cores and 440 crews, with a load of 42 from the crews at work, 2026-12-30:
+on one grove of 36 cores, with crews at work on it all the while, 2026-12-30:
 
 | act | took |
 |---|---|
-| `git.tree.freeze get`, the whole grove: tier, idle count, what an eject would free | 56s |
+| `git.tree.freeze get`, the whole grove: tier, idle count, what an eject would free. 396 crews on it and 131 at deep, at a load of 42 | 56s |
 | one crew, live → deep, in a sweep | 51s for the middle one, 85s or less for nine in ten, 175s at most |
 | one crew, deep → live, its install included | 73s |
 | a sweep that ejected 129 crews, one at a time | 2h 23m, and 45 GB of disk back |
