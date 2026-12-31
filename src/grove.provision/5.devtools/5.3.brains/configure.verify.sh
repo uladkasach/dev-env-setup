@@ -232,15 +232,14 @@ _grove_provision_5_3_brains_unjudged_hooks_verify() {
 # .why  = the chord is untypeable here (kitty maps ctrl+x to ^C); enter only queues and
 #         ctrl+enter sends now (`rule.require.ctrl-enter-sends-now`). an explicit `null` is the
 #         unbind; a key merely ABSENT leaves claude's default chord bound, so absent is a ✋
-#       - ctrl+down jumps to the bottom (`Scroll` block): the scroll patch (provision half)
-#         stops a submit from the jump there, so this key is the way down
+#       - ctrl+down jumps to the bottom (`Scroll` block): the way down from a scrolled-up view
 ####################################################################
 _grove_provision_5_3_brains_keybindings_binds_verify() {
   local keys="$1" bind ctx key want why bound failed=0
   local -a binds=(
     'Chat|enter|chat:submit|enter only queues (it never cuts the turn)'
     'Chat|ctrl+enter|chat:sendNow|ctrl+enter sends now (a live tool moves to the background, the message goes in now)'
-    'Scroll|ctrl+down|scroll:bottom|ctrl+down jumps to the bottom (a submit no longer does, since the scroll patch)'
+    'Scroll|ctrl+down|scroll:bottom|ctrl+down jumps to the bottom'
   )
   for bind in "${binds[@]}"; do
     IFS='|' read -r ctx key want why <<< "$bind"
@@ -276,9 +275,6 @@ _grove_provision_5_3_brains_keybindings_verify() {
     _grove_provision_5_3_brains_keybindings_binds_verify "$keys" || return 1
     echo "   • enter = queue, ctrl+enter = send now, ctrl+x ctrl+s unbound ✔"
     echo "   • ctrl+down = jump to the bottom ✔"
-    # the gap is named where the human reads the ✔, never buried in a brief: the cure is upstream
-    echo "      ⇒ a bare session reads this file; an ENROLLED clone reads its actor dir's copy until"
-    echo "        rhachet links it there (ehmpathy/rhachet#579), so an enrolled clone keeps claude's default keys"
     return 0
   fi
   if [[ "$chord" == misshapen ]]; then
@@ -352,7 +348,16 @@ _grove_provision_5_3_brains_settings_claims() {
     '.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW' '"1000000"' 'the auto-compact window, which turns threshold compaction on for subagents too' \
     '.env.CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS' '"450000"' 'the idle-compaction floor' \
     '.env.CLAUDE_CODE_DISABLE_MOUSE' 'null' 'the mouse capture, left on (with it off, kitty turns each wheel tick into an arrow key)' \
+    '.env.CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES' '"1"' 'the subagent progress summaries, off (each one is a model call per live subagent)' \
+    '.env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE' '"1"' 'the terminal title rewrites, off (tmux holds the title; no reader sees it)' \
+    '.env.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY' '"1"' 'the session feedback survey' \
+    '.env.DISABLE_TELEMETRY' '"1"' 'the telemetry upload' \
+    '.env.DISABLE_ERROR_REPORTING' '"1"' 'the error report upload' \
+    '.env.CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL' '"1"' 'the official plugin marketplace auto-install' \
     '.disableClaudeAiConnectors' 'true' 'the claude.ai connector fetch' \
+    '.syncClaudeAiPlugins' 'false' 'the claude.ai plugin sync' \
+    '.syncClaudeAiSkills' 'false' 'the claude.ai skill sync' \
+    '.prefersReducedMotion' 'true' 'the reduced-motion render (no spinner animation redraws)' \
     '.permissions.defaultMode' '"auto"' 'the auto default mode' \
     '(.permissions.deny // []) | index("Agent")' 'null' 'the subagent tool, never denied' \
     '.model' '"claude-opus-5-5[1m]"' 'the default model' \
@@ -362,12 +367,18 @@ _grove_provision_5_3_brains_settings_claims() {
     '[.modelSettings[]?.effortLevel | select(. != null)] | length' '0' 'the default effort, unshadowed by a per-model override' \
     '.skipAutoPermissionPrompt' 'true' 'the auto-permission prompt skip' \
     '.tui' '"fullscreen"' 'the fullscreen tui' \
-    '.autoScrollEnabled' 'true' 'auto-scroll, on — a reply follows at the bottom; the scroll patch stops the jump on submit' \
+    '.autoScrollEnabled' 'false' 'auto-scroll, off — a submit keeps a scrolled-up view; ctrl+down jumps to the bottom and pins it, so replies follow again' \
     '.verbose' 'false' 'the verbose output default' \
     '.feedbackDrafts' '"off"' 'the claude-drafted feedback queue' \
     '.enabledPlugins["cc-plugin-diff@builtin"]' 'false' 'the built-in diff panel mod, off (it auto-opens beside the transcript and polls git; /diff still works without it)' \
+    '.enabledPlugins["cc-plugin-easel@builtin"]' 'false' 'the built-in easel mod, off' \
+    '.enabledPlugins["cc-plugin-mermaid@builtin"]' 'false' 'the built-in mermaid render mod, off' \
+    '.enabledPlugins["cc-plugin-responsive-mode@builtin"]' 'false' 'the built-in responsive-mode mod, off' \
+    '.enabledPlugins["cc-plugin-title-mark@builtin"]' 'false' 'the built-in title-mark mod, off' \
+    '.enabledPlugins["cc-plugin-claude-test@builtin"]' 'false' 'the built-in claude-test mod, off' \
     '.skillOverrides["auto-mode-setup"]' '"off"' 'the auto-mode environment setup, off (its "teach auto mode about your environment?" popup and its mode-switch offer both gate on this)' \
     '.cleanupPeriodDays' '36500' 'the never-prune transcript retention' \
+    '.fileCheckpointingEnabled' 'false' 'the /rewind file checkpoints, off (each turn rewrites a snapshot of every touched file into the transcript)' \
     '[.hooks.PreModelSwitch[]?.hooks[]?.command]' "$(jq -cn --arg cmd "$_GROVE_PROVISION_5_3_BRAINS_BRAIN_SWITCH_HOOK" '[$cmd]')" 'the brain-switch hook that answers allow, so no cache-miss confirm stalls a crew'
 }
 

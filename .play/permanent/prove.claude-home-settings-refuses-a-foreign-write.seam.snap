@@ -15,7 +15,16 @@
          • the auto-compact window, which turns threshold compaction on for subagents too holds the declared value ✔
          • the idle-compaction floor holds the declared value ✔
          • the mouse capture, left on (with it off, kitty turns each wheel tick into an arrow key) holds the declared value ✔
+         • the subagent progress summaries, off (each one is a model call per live subagent) holds the declared value ✔
+         • the terminal title rewrites, off (tmux holds the title; no reader sees it) holds the declared value ✔
+         • the session feedback survey holds the declared value ✔
+         • the telemetry upload holds the declared value ✔
+         • the error report upload holds the declared value ✔
+         • the official plugin marketplace auto-install holds the declared value ✔
          • the claude.ai connector fetch holds the declared value ✔
+         • the claude.ai plugin sync holds the declared value ✔
+         • the claude.ai skill sync holds the declared value ✔
+         • the reduced-motion render (no spinner animation redraws) holds the declared value ✔
          • the auto default mode holds the declared value ✔
          • the subagent tool, never denied holds the declared value ✔
          • the default model holds the declared value ✔
@@ -25,18 +34,22 @@
          • the default effort, unshadowed by a per-model override holds the declared value ✔
          • the auto-permission prompt skip holds the declared value ✔
          • the fullscreen tui holds the declared value ✔
-         • auto-scroll, on — a reply follows at the bottom; the scroll patch stops the jump on submit holds the declared value ✔
+         • auto-scroll, off — a submit keeps a scrolled-up view; ctrl+down jumps to the bottom and pins it, so replies follow again holds the declared value ✔
          • the verbose output default holds the declared value ✔
          • the claude-drafted feedback queue holds the declared value ✔
          • the built-in diff panel mod, off (it auto-opens beside the transcript and polls git; /diff still works without it) holds the declared value ✔
+         • the built-in easel mod, off holds the declared value ✔
+         • the built-in mermaid render mod, off holds the declared value ✔
+         • the built-in responsive-mode mod, off holds the declared value ✔
+         • the built-in title-mark mod, off holds the declared value ✔
+         • the built-in claude-test mod, off holds the declared value ✔
          • the auto-mode environment setup, off (its "teach auto mode about your environment?" popup and its mode-switch offer both gate on this) holds the declared value ✔
          • the never-prune transcript retention holds the declared value ✔
+         • the /rewind file checkpoints, off (each turn rewrites a snapshot of every touched file into the transcript) holds the declared value ✔
          • the brain-switch hook that answers allow, so no cache-miss confirm stalls a crew holds the declared value ✔
          • no role-authored hook in <seam>/home/.claude/settings.json ✔
          • <seam>/home/.claude/settings.json is read-only (mode 400) ✔
          • enter = queue, ctrl+enter = send now, ctrl+x ctrl+s unbound ✔
          • ctrl+down = jump to the bottom ✔
-            ⇒ a bare session reads this file; an ENROLLED clone reads its actor dir's copy until
-              rhachet links it there (ehmpathy/rhachet#579), so an enrolled clone keeps claude's default keys
          • the diff panel shut-at-start holds the declared value ✔
 exit=0

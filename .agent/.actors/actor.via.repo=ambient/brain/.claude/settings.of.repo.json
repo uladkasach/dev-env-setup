@@ -96,9 +96,6 @@
       "Bash(npx rhachet run --skill git.commit.sponsor:*)",
       "Bash(npx rhachet run --skill git.commit.uses get)",
       "Bash(npx rhachet run --skill git.commit.uses:*)",
-      "Bash(npx rhachet run --skill git.package.patch:*)",
-      "Bash(npx rhachet run --skill git.release.uses get)",
-      "Bash(npx rhachet run --skill git.release.uses:*)",
       "Bash(npx rhachet run --skill git.release:*)",
       "Bash(npx rhachet run --skill git.repo.get:*)",
       "Bash(npx rhachet run --skill git.repo.test:*)",
@@ -161,9 +158,6 @@
       "Bash(rhx git.branch.uses:*)",
       "Bash(rhx git.commit.push:*)",
       "Bash(rhx git.commit.set:*)",
-      "Bash(rhx git.package.patch set --package rhachet --mode apply)",
-      "Bash(rhx git.package.patch set --package rhachet --why '<why>' --upstream https://github.com/ehmpathy/rhachet/issues/1 --mode apply)",
-      "Bash(rhx git.package.patch:*)",
       "Bash(rhx git.release:*)",
       "Bash(rhx git.repo.get files --in ehmpathy/domain-objects)",
       "Bash(rhx git.repo.get files --repos 'ehmpathy/*' --words 'DomainEntity')",
@@ -364,7 +358,7 @@
           {
             "type": "command",
             "command": "bash ./node_modules/rhachet/bin/hooks.dispatch.sh .claude/hooks.dispatch.manifest SessionStart",
-            "timeout": 65,
+            "timeout": 50,
             "author": "rhachet/hooks.dispatch"
           }
         ]
@@ -372,7 +366,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "*",
+        "matcher": "Write|Edit|Read|Bash|NotebookEdit|Grep|Glob|EnterPlanMode|WebFetch",
         "hooks": [
           {
             "type": "command",
@@ -403,7 +397,7 @@
           {
             "type": "command",
             "command": "bash ./node_modules/rhachet/bin/hooks.dispatch.sh .claude/hooks.dispatch.manifest UserPromptSubmit",
-            "timeout": 65,
+            "timeout": 20,
             "author": "rhachet/hooks.dispatch"
           }
         ]
@@ -411,10 +405,8 @@
     ]
   },
   "claudeMdExcludes": [
-    "**/.claude/AGENTS.md",
-    "**/.claude/CLAUDE.md",
-    "**/CLAUDE.local.md",
-    "**/.claude/rules/**"
+    "/home/vlad/.claude/CLAUDE.md",
+    "**/CLAUDE.local.md"
   ],
   "statusLine": {
     "type": "command",
