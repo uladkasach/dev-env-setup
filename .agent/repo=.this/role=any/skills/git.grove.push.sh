@@ -694,7 +694,12 @@ if [[ "$VIA" == "rsync" ]]; then
   # ⚠️ so a `-v`, a `--progress`, or a `--no-links` added to THIS line puts
   #    grove-chosen names on an unsunk stream. the safety is a property of the
   #    argument list, and it expires the moment somebody widens it.
-  if ! _grove_err_sunk rsync -az "${GROVE_BOUNDARY_EXCLUDE_ARGS[@]}" -e "ssh -o BatchMode=yes" \
+  #
+  # .why `--force`: where this tree has a link or a file and the grove has a dir of that very name, with files
+  #    in it, rsync refuses that one path and exits 23, so a push that is right never lands. the guarantee is
+  #    that the contents end up at --into, so the dir gives way. a path this tree does not have is never touched
+  #    (2027-01-01: a role that had mods is linked file by file, in a true dir; with no mods, by one link)
+  if ! _grove_err_sunk rsync -az --force "${GROVE_BOUNDARY_EXCLUDE_ARGS[@]}" -e "ssh -o BatchMode=yes" \
        "$RSYNC_SRC" "$GROVE:$INTO/"; then
     echo "💥 rsync ran and failed — this is NOT an rsync-availability problem" >&2
     echo "   ├─ read rsync's own error above; a tar retry would not fix it" >&2
