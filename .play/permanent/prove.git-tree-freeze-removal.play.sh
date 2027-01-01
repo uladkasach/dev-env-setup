@@ -129,6 +129,21 @@ told_more() { gx -C "$rdir" rev-parse HEAD >>"$1.shas"; }
 AFTER_ORIGIN=told_more freeze set --name "$s" --into cold --mode apply
 claim "its pack lacks a commit its neighbor has: 💥, and it is whole" "$? · $(grep -c 'its pack does not read back' "$fixture/out") · $([[ "$(crew_digest "$s")" == "$swhole" ]] && echo whole)" "1 · 1 · whole"
 freeze set --name "$s" --into cold --mode apply; claim "told right, it goes" "$? · $(sits "$sdir")" "0 · tombstone"
+
+echo "   a commit that only its reflog has"
+# the crew tried a commit once, and went back: no branch of it leads there, so its files and its index are equal
+l=gadget.feat-l
+crew_with_talk "$l"
+ldir="$(tree_of "$l")"
+at="$(gx -C "$ldir" rev-parse HEAD)"
+tried="$(gx -C "$ldir" commit-tree -p origin/main -m 'tried once' 'origin/main^{tree}')"
+gx -C "$ldir" update-ref -m 'tried once' HEAD "$tried" && gx -C "$ldir" update-ref -m 'went back' HEAD "$at"
+lwhole="$(crew_digest "$l")"
+# the pack is told, by mistake, that origin has it
+told_tried() { printf '%s\n' "$tried" >>"$1.shas"; }
+AFTER_ORIGIN=told_tried freeze set --name "$l" --into cold --mode apply
+claim "its pack lacks it: 💥, by what it is, and the crew is whole" "$? · $(grep -c 'its pack does not read back equal: a commit it has' "$fixture/out") · $([[ "$(crew_digest "$l")" == "$lwhole" ]] && echo whole)" "1 · 1 · whole"
+freeze set --name "$l" --into cold --mode apply; claim "told right, it goes as well" "$? · $(sits "$ldir")" "0 · tombstone"
 fi
 
 if part moved; then
