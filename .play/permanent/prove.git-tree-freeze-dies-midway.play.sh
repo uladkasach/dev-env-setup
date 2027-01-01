@@ -133,6 +133,8 @@ if [[ -n "${PLAY_SHARE:-}" ]]; then
   done
   exit "$failed"
 fi
+# bash drops a whole `if` on a bad sum within it, and goes on from here: a share that came by would start six more
+[[ -z "${PLAY_SHARE:-}" ]] || { echo "   💥 MalfunctionError: share $PLAY_SHARE fell out of its cases" >&2; exit 1; }
 shares=6
 for ((n = 1; n <= shares; n++)); do PLAY_SHARE="$n" PLAY_SHARES="$shares" bash "${BASH_SOURCE[0]}" >"$fixture/share.$n" 2>&1 & done
 for ((n = 1; n <= shares; n++)); do wait -n || failed=1; done

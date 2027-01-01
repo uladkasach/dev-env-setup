@@ -59,7 +59,7 @@ back_cut() { verb_cut rethaw_main --name "$t" --mode apply; }
 digest() { crew_digest "$t" 2>/dev/null | grep -v '/projects/p/'; gx -C "$gadget" reflog --format='%H %gs' cut 2>/dev/null; }
 # .what = each conversation begins as it was left → "yes yes"
 talks_are_whole() { local s; for s in "$session_a" "$session_b"; do head -c "$(stat -c %s "$fixture/talk.$s")" "$talks/$s.jsonl" 2>/dev/null | cmp -s - "$fixture/talk.$s" && echo yes || echo no; done | paste -sd' '; }
-told_most() { local s; for s in "$session_a" "$session_b"; do grep -c 'called back' "$talks/$s.jsonl"; done | sort -n | tail -n 1; }
+told_most() { local s; for s in "$session_a" "$session_b"; do cat "$talks/$s.jsonl" 2>/dev/null | grep -c 'called back'; done | sort -n | tail -n 1; }
 
 # .what = where a whole crew sits right now, by a read of its own, never the verb's; naught = it is lost
 whole_where() {
@@ -153,6 +153,8 @@ if [[ -n "${PLAY_SHARE:-}" ]]; then
   done
   exit "$failed"
 fi
+# bash drops a whole `if` on a bad sum within it, and goes on from here: a share that came by would start eight more
+[[ -z "${PLAY_SHARE:-}" ]] || { echo "   💥 MalfunctionError: share $PLAY_SHARE fell out of its cases" >&2; exit 1; }
 shares=8
 for ((n = 1; n <= shares; n++)); do PLAY_SHARE="$n" PLAY_SHARES="$shares" bash "${BASH_SOURCE[0]}" >"$fixture/share.$n" 2>&1 & done
 for ((n = 1; n <= shares; n++)); do wait -n || failed=1; done
