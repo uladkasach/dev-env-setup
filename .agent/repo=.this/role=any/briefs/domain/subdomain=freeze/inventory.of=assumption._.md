@@ -6,7 +6,7 @@
 
 ## .census
 
-6 assumptions
+7 assumptions
 
 ## .index
 
@@ -18,3 +18,4 @@
 | a004-enroll-args-pick-the-config-dir | rhachet | 2027-06-30 |
 | a005-tmux-marks-each-key-and-no-attach | tmux | 2027-06-30 |
 | a006-a-grove-writes-its-own-prefix-alone | ahbode/infrastructure | 2027-06-30 |
+| a007-origin-keeps-its-default-branch | github, and who may rewrite a default branch | 2027-06-30 |

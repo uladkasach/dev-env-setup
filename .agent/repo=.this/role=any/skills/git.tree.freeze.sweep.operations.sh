@@ -283,7 +283,10 @@ freeze_sweep_walk() {
   into="${class##*$'\t'}" class="${class%%$'\t'*}"
   [[ "$class" == go ]] || { FREEZE_SWEEP_CLASS="$class"; return 0; }
   freeze_ready "$into" "$FREEZE_SWEEP_BY" && freeze_go "$into" "$FREEZE_SWEEP_BY" || return
-  [[ "$into" != deep ]] || freeze_left_stop
+  [[ "$into" == deep ]] || return 0
+  # the list of the bucket is from ahead of the put, so the facts alone would name the tier before
+  jq -c '.tier = "deep"' "$GROVE_BACKUP_RUN_TMP/facts.json" >"$GROVE_BACKUP_RUN_TMP/facts.new" && mv -f -- "$GROVE_BACKUP_RUN_TMP/facts.new" "$GROVE_BACKUP_RUN_TMP/facts.json"
+  freeze_left_stop
 }
 
 ######################################################################
@@ -291,15 +294,17 @@ freeze_sweep_walk() {
 ######################################################################
 
 # .what = what came of one crew, or would, as a json line
+# .why its facts may be empty, where a read of them failed: then what the sweep read first says who it is, so no crew
+#   drops out of the report
 freeze_sweep_note() { # <rc> <secs it took>
   local tmp="$GROVE_BACKUP_RUN_TMP" how=gone
   [[ "$1" -ne 0 ]] && how=refused
   [[ "$1" -ne 0 && "$FREEZE_TOUCHED" -eq 1 ]] && how=partway
-  jq -c --arg how "${FREEZE_SWEEP_CLASS:-$how}" --argjson rc "$1" --argjson secs "$2" --arg why "$FREEZE_WHY" --slurpfile line "$tmp/line.json" --slurpfile record "$tmp/record.json" \
+  jq -cn --arg how "${FREEZE_SWEEP_CLASS:-$how}" --argjson rc "$1" --argjson secs "$2" --arg why "$FREEZE_WHY" --slurpfile line "$tmp/line.json" --slurpfile facts "$tmp/facts.json" --slurpfile record "$tmp/record.json" \
     --argjson let_go "$(printf '%s\n' "${FREEZE_LET_GO[@]}" | freeze_as_list)" --argjson fix "$(printf '%s\n' "${FREEZE_FIX[@]}" "${FREEZE_REST:-}" | freeze_as_list)" '
-    { name: $line[0].name, path, kind, tier, target: $line[0].target, idle: $line[0].idle, own: $line[0].own, ram: ([$line[0].processes[].rss] | add // 0),
+    ($facts[0] // $line[0]) | { name: $line[0].name, path, kind, tier, target: $line[0].target, idle: $line[0].idle, own: $line[0].own, ram: ([$line[0].processes[].rss] | add // 0),
       how: $how, rc: $rc, secs: $secs, why: (if $rc == 0 then null else $why end), fix: (if $rc == 0 then [] else $fix end),
-      let_go: $let_go, counts: ($record[0].counts // null), laid: ($record[0].bytes.laid // $line[0].own) }' "$tmp/facts.json"
+      let_go: $let_go, counts: ($record[0].counts // null), laid: ($record[0].bytes.laid // $line[0].own) }'
 }
 
 # .what = the exit of a sweep: 1 where any crew met a fault, else 2 where any was refused
@@ -405,5 +410,5 @@ freeze_sweep_next_say() { # <rc> <how many were not reached>
   [[ "$1" -eq 0 ]] && { echo "   └─ way back, each by its name: $GIT_TREE_AT rhx git.tree.rethaw --name <tree> --mode apply"; return 0; }
   [[ "$ARG_MODE" == plan && "$went" -eq 0 ]] && { echo "   └─ $glyph $short would be refused, and no other is due. do what each line says, then this same line again"; return 0; }
   [[ "$ARG_MODE" == plan ]] && { echo "   └─ $glyph $short would be refused, the rest go: $line"; return 0; }
-  echo "   └─ $glyph $short not at $FREEZE_SWEEP_DUE. do what each line says, then this same line again: $line"
+  echo "   └─ $glyph $short not done. do what each line says, then this same line again: $line"
 }

@@ -238,7 +238,7 @@ clone_up gadget.young mechanic "$(uuid 92)" busy; crew_sat gadget.young $((3 * d
 eval "orig_$(declare -f crew_left_get)"
 crew_left_get() { [[ "$3" == */gadget.typed ]] && echo "a trace: $3/.trace"; orig_crew_left_get "$@"; }
 sweep --mode apply; rc=$?; eval "$(declare -f orig_crew_left_get | sed '1s/orig_//')"
-claim "one 💥 and one ✋: the rest go, and it ends 1" "$rc · $(wheres typed busy young)" "1 · deep deep live"; snap one-of-each
+claim "one 💥 and one ✋: the rest go, and it ends 1" "$rc · $(wheres typed busy young) · $(grep -c 'gadget.typed  at deep' "$fixture/out")" "1 · deep deep live · 1"; snap one-of-each
 
 crews_down; rm -f "$(tree_of gadget.young)/$ACTOR_AMBIENT"/sessions/*.json; crew_sat gadget.young $((3 * day)); crew_sat gadget.unread $((3 * day))
 # a human calls it up after the sweep read it, ahead of its turn
@@ -247,6 +247,10 @@ freeze_sweep_one() { clone_up gadget.young mechanic "$(uuid 93)" busy >&2; orig_
 sweep --skip gadget.unread --mode apply; rc=$?; eval "$(declare -f orig_freeze_sweep_one | sed '1s/orig_//')"
 claim "[freeze.i003] one that came to work since the sweep read it: left alone, its clone up" "$rc · $(wheres young) · $(crew_up_count gadget.young) · $(grep -c 'at work by now: left alone' "$fixture/out")" "0 · live · 1 1 · 1"
 crews_down; rm -f "$(tree_of gadget.young)/$ACTOR_AMBIENT"/sessions/*.json; crew_sat gadget.young $((3 * day))
+eval "orig_$(declare -f freeze_facts_set)"
+freeze_facts_set() { : >"$GROVE_BACKUP_RUN_TMP/facts.json"; freeze_stop 1 "a read of it failed"; }
+sweep --skip gadget.unread --mode apply; rc=$?; eval "$(declare -f orig_freeze_facts_set | sed '1s/orig_//')"
+claim "its facts cannot be read at its turn: it is in the report all the same, and it ends 1" "$rc · $(wheres young) · $(grep -c 'gadget.young · 💥 a read of it failed' "$fixture/out")" "1 · live · 1"
 # another act has its lock until a word ends it, so a slow box changes no claim
 lock_till() { # <command that says the other act is over>
   rm -f "$fixture/locked"
@@ -263,7 +267,7 @@ claim "it is let go within the wait: it goes" "$rc · $(wheres young) · $(grep 
 # a cut in the midst: a whole crew at each moment is another play's claim (dies-midway); here, that the line goes on
 crew_sat gadget.kept $((3 * day)); fat kept 300000
 CUT_AT=9 verb_cut freeze_main set --idle 2d --into deep --mode apply; claim "cut in the midst of its first crew" "$?" 137
-freeze get; claim "a read says where each one is" "$? · $(grep -cE 'cut midway|put down|gadget.unread' "$fixture/out" | awk '{ print ($1 > 0) }')" "0 · 1"
+freeze get --name gadget.unread; claim "a read names the one it was cut at: where it is, by what command, and its way back" "$? · $(grep -c 'set --idle 2d --into deep' "$fixture/out") · $(grep -c 'rethaw --name gadget.unread' "$fixture/out")" "0 · 1 · 1"; snap cut.get
 sweep --mode apply; claim "the same line again: both are deep" "$? · $(wheres unread kept)" "0 · deep deep"
 
 ######################################################################

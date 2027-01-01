@@ -31,6 +31,13 @@ freeze_refuse() { # <rc> [<line ahead of its fix>…]
   constraint "$FREEZE_WHY" "$@" "${FREEZE_FIX[@]}"
 }
 
+# .what = the same, for a cause met ahead of the first act on the crew: it says the crew is as it was
+freeze_refuse_whole() { # <rc>
+  local tier
+  tier="$(freeze_fact .tier 2>/dev/null)"
+  freeze_refuse "$1" "it is as it was${tier:+, $tier}"
+}
+
 # .what = a line of a step as it goes; a sweep puts the crew's name ahead of it
 FREEZE_SAY_LEAD=""
 freeze_say() { echo "   ├─ $FREEZE_SAY_LEAD$1"; }

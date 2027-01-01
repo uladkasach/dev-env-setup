@@ -207,10 +207,10 @@ freeze_deep_again() {
 freeze_tombstone_short_say() { freeze_say "🌙 no tombstone could be written at $CREW_PATH. where it is: $GIT_TREE_AT rhx git.tree.freeze get --name $CREW_NAME"; }
 
 # .what = let go of each package in pnpm's shared cache that no tree uses, once a node_modules went
-# .why never beside an install: it reads that cache as it links from it
+# .why never beside an install: it reads that cache as it links from it. asked now, for the facts are as old as the walk
 freeze_cache_prune() {
   [[ "$FREEZE_MODULES_OUT" -eq 1 ]] && command -v pnpm >/dev/null || return 0
-  grep -qE 'pnpm(\.cjs)? (.* )?(install|add|i)( |$)' "$GROVE_BACKUP_RUN_TMP/facts/args" && return 0
+  ps -ww -eo args= 2>/dev/null | grep -E 'pnpm(\.cjs)? (.* )?(install|add|i)( |$)' >/dev/null && return 0
   timeout -k 30 900 pnpm store prune >/dev/null 2>&1
 }
 
@@ -335,7 +335,7 @@ freeze_let_go_said() { printf '%s\n' "${FREEZE_LET_GO[@]}" | freeze_joined; }
 
 # .what = `set --name`: one crew, down to one tier
 freeze_set_name() {
-  local into="$ARG_INTO" rc by disk
+  local into="$ARG_INTO" rc by disk ram
   by="set --name $ARG_NAME --into $into"
   FREEZE_INDEX="" FREEZE_LET_GO=() FREEZE_MODULES_OUT=0
 
@@ -356,14 +356,14 @@ freeze_set_name() {
   fi
   freeze_crew_take git.tree.freeze
 
-  freeze_facts_set && freeze_ready "$into" "$by" || freeze_refuse $?
+  freeze_facts_set && freeze_ready "$into" "$by" || freeze_refuse_whole $?
   [[ "$ARG_MODE" == plan ]] && { freeze_render_plan "$into"; return 0; }
 
-  disk="$(freeze_disk_used)"
+  disk="$(freeze_disk_used)" ram="$(grove_ram_used)"
   freeze_go "$into" "$by"
   rc=$?
   [[ "$rc" -eq 0 || -z "$FREEZE_REST" ]] || freeze_refuse "$rc" "$FREEZE_REST"
-  [[ "$rc" -eq 0 ]] || freeze_refuse "$rc"
+  [[ "$rc" -eq 0 ]] || freeze_refuse_whole "$rc"
   if [[ -n "$FREEZE_STEPS" ]]; then
     freeze_cache_prune || echo "   ├─ 🌙 pnpm's shared cache could not be pruned; naught of the crew is in it"
     [[ -z "$(freeze_let_go_said)" ]] || echo "   ├─ let go: $(freeze_let_go_said)"
@@ -373,6 +373,7 @@ freeze_set_name() {
   [[ -n "$FREEZE_STEPS" ]] || { echo "   └─ it is at $into already: naught to do"; return 0; }
   [[ "$into" != deep ]] || echo "   ├─ left on this grove: $(freeze_left_said)"
   echo "   ├─ disk: $(grove_backup_bytes_human $(( disk * 1024 ))) used → $(grove_backup_bytes_human $(( $(freeze_disk_used) * 1024 )))"
+  echo "   ├─ ram: $(grove_backup_bytes_human "${ram%%$'\t'*}") used → $(grove_backup_bytes_human "$(grove_ram_used | cut -f1)")"
   echo "   └─ way back: $GIT_TREE_AT rhx git.tree.rethaw --name $ARG_NAME --mode apply"
 }
 

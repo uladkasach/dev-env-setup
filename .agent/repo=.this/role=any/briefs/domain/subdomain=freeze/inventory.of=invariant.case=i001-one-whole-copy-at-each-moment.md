@@ -29,6 +29,7 @@ last whole copy goes, and no human watches for it.
 
 - `[freeze.a003]` for a copy in the bucket
 - `[freeze.a006]` for a copy in the bucket
+- `[freeze.a007]` for the commits of origin a pack leans on
 
 ## .backs
 

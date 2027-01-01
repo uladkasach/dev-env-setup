@@ -3,11 +3,10 @@
 # .what = the tree-backup grain: the one-subject step the pass and `git.tree.backup` share
 #
 # .why one home for the step, since the timer pass and a by-hand backup of one tree must
-#   run the same code. it loads after `ops`, so an edit here repacks no tree (the pack-rules
-#   digest covers `ops` alone)
+#   run the same code. apart from `pack`, whose digest decides what is packed anew, so an edit
+#   here repacks no tree
 #
-# .layer 4 of 4: it calls `ops` and `snapshots`, and no file of the agent. `grove.backup.sh`
-#   loads it
+# .layer it calls the files `grove.backup.sh` loads ahead of it, and no file of the agent
 ######################################################################
 
 # .what = the packed size past which a pass puts a subject once a day at most

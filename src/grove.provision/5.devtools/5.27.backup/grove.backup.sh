@@ -3,7 +3,8 @@
 # .what = the one loader of the backup library
 #
 # .why the load order has one definition, and it is the list below: each file calls only the
-#   files above it. every consumer (the agent, the bundle's verify, each skill, each play) names
+#   files above it, but for one: the walk of a pass (`operations`) also walks the crews at cold, which
+#   `frozen` knows, and runs once all of them are loaded. every consumer (the agent, the bundle's verify, each skill, each play) names
 #   this file and never one of the list, so no consumer can load a file without the ones it needs
 #
 # usage: source grove.backup.sh

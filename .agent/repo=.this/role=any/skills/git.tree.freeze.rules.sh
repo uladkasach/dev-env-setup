@@ -415,7 +415,7 @@ freeze_refusals_of_facts() {
       ($f.unread[]
         | cause("a clone of it has no session record, so its conversation cannot be told: pid \(.pid)"; ["look at it, and close it by hand"])),
       ($f.strays[]
-        | cause("a stray works in it: pid \(.pid), `\(.args | brief)`, \(.why)"; ["end it, then run this again"])),
+        | cause("a stray works in it: pid \(.pid), `\(.args | brief)`, \(.why)"; ["end it, or move it out of \($f.path), then run this again"])),
       ($f.windows[] | . as $w | select(.key > 0 and $f.now - .key < $wait)
         | select(all($f.clones[] | select(.entrypoint == "cli" and .role == $w.role); $w.key * 1000 > (.status_at // 0)))
         | cause("someone typed to its \(.role) \($f.now - .key | [., 0] | max | ago) ago\(if ($manned | index($w.role)) then ", and naught was sent" else "" end)";

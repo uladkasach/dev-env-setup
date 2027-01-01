@@ -9,7 +9,7 @@
    ├─ 1 clone would go to warm: a repo's clone stays on its grove
    ├─ would refuse: 3
    │  ├─ gadget.stray  ✋ a stray works in it: pid <pid>, `sleep 3000`, of another crew, gadget.young
-   │  │  ├─ end it, then run this again
+   │  │  ├─ end it, or move it out of <fixture>/dead/<seat>/git/acme/_worktrees/gadget.stray, then run this again
    │  │  └─ or leave it out: --skip gadget.stray
    │  ├─ gadget.turn  ✋ its mechanic is at work, mid-turn, for 3d
    │  │  ├─ once it ends, run this again

@@ -554,22 +554,27 @@ grove_backup_lay_tree_base() {
 
 # .what = the subject's commits into the repo at <dir>, then a check that each kept ref is whole
 grove_backup_lay_tree_objects() {
-  local u="$1" dir="$2" sha ref
+  local u="$1" dir="$2" sha ref want lacks
   if ! grove_backup_lay_git "$dir" index-pack --stdin <"$u/.grove-backup/objects.pack" >/dev/null 2>"$LAY_WORK/pack.err"; then
     grove_backup_lay_say "💥 MalfunctionError: the subject's commits did not index: $(head -n 1 "$LAY_WORK/pack.err")"
     return 1
   fi
   # the walk stops at each ref this repo already holds, so it reads only the subject's own commits.
   #   a unit leans on origin's default branch and tags; where that moved (a force-push), origin
-  #   may still hold the sha under no ref this clone fetched, so it is asked once by name
+  #   may still hold the sha under no ref this clone fetched, so it is asked by name: first the tip,
+  #   then the commit beneath it that git could not read, which a human may have pushed since
   while read -r sha ref; do
     grove_backup_lay_git "$dir" rev-list --objects --quiet "$sha" --not --all >/dev/null 2>"$LAY_WORK/whole.err" && continue
-    if [[ -n "$(grove_backup_lay_meta "$u" origin)" ]] \
-       && timeout -k 10 300 env GIT_TERMINAL_PROMPT=0 git -c safe.directory='*' -c core.hooksPath=/dev/null -C "$dir" fetch -q --no-write-fetch-head --end-of-options origin "$sha" </dev/null >/dev/null 2>&1 \
-       && grove_backup_lay_git "$dir" rev-list --objects --quiet "$sha" >/dev/null 2>&1; then
-      continue
-    fi
-    grove_backup_lay_say "💥 MalfunctionError: $ref (${sha:0:8}) is not whole here, and origin does not have the rest: git says $(head -n 1 "$LAY_WORK/whole.err")"
+    lacks="$(grep -oE '[0-9a-f]{40,64}' "$LAY_WORK/whole.err" | head -n 1)"
+    for want in "$sha" ${lacks:+"$lacks"}; do
+      [[ -n "$(grove_backup_lay_meta "$u" origin)" ]] \
+        && timeout -k 10 300 env GIT_TERMINAL_PROMPT=0 git -c safe.directory='*' -c core.hooksPath=/dev/null -C "$dir" fetch -q --no-write-fetch-head --end-of-options origin "$want" </dev/null >/dev/null 2>&1 \
+        && grove_backup_lay_git "$dir" rev-list --objects --quiet "$sha" >/dev/null 2>&1 && continue 2
+    done
+    # a human knows a branch by its name, and HEAD is most often one
+    [[ "$ref" != HEAD ]] || ref="$(awk -v sha="$sha" '$1 == sha && $2 ~ /^refs\/heads\// { print substr($2, 12); exit }' "$u/.grove-backup/refs.txt")"
+    grove_backup_lay_say "💥 MalfunctionError: ${ref:-HEAD}, at ${sha:0:12}, is not whole here, and origin does not have the rest: git says $(head -n 1 "$LAY_WORK/whole.err")"
+    [[ -z "$lacks" ]] || grove_backup_lay_say "   └─ from any clone that has it: git push origin $lacks:refs/heads/kept-${lacks:0:12}, then run this again"
     return 1
   done <"$u/.grove-backup/refs.txt"
 }

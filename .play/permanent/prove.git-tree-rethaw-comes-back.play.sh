@@ -215,6 +215,7 @@ back "$t" --into warm; claim "with none of them, it comes back, the same crew" "
 
 echo "   its branch, at the same commit, checked out in another tree"
 freeze "$t" cold
+packed="$(frozen_of "$t")/packed/contribution.tar.gz"; cp -p "$packed" "$fixture/whole.gz"; printf 'x' >>"$packed"; refuses "at cold, its packed file is not the one its record names" 1; cp -p "$fixture/whole.gz" "$packed"
 gx -C "$gadget" worktree add -q "$seat/elsewhere" r; refuses "from cold" 2
 gx -C "$gadget" worktree remove --force "$seat/elsewhere"
 freeze "$t" deep
@@ -226,12 +227,16 @@ echo "   a commit that no one has any more"
 t=gadget.lost
 # origin's main had a commit as the crew was packed, so its pack leans on it; then main is made anew without it
 gx -C "$gadget" commit -q --allow-empty -m 'a base' && gx -C "$gadget" push -q origin main 2>/dev/null
-crew_make "$t"
+gx clone -q "$gadget_origin" "$fixture/another" 2>/dev/null
+crew_make "$t"; was="$(crew_digest "$t")"
 freeze "$t" deep
 gx -C "$gadget_origin" update-ref refs/heads/main refs/heads/main~1; gx -C "$gadget_origin" reflog expire --expire=now --all; gx -C "$gadget_origin" gc -q --prune=now
 gx -C "$gadget" fetch -q --prune; gx -C "$gadget" reset -q --hard origin/main; rm -f "$gadget/.git/ORIG_HEAD" "$gadget/.git/FETCH_HEAD"; gx -C "$gadget" reflog expire --expire=now --all; gx -C "$gadget" gc -q --prune=now
 # its commits were unpacked into the clone to be checked. no ref names them, so git's own gc lets them go
 BUT='\.git/objects/pack/pack-' refuses "neither the clone beside it nor origin has a commit of it" 1
+read -ra line < <(grep -oE 'git push origin [0-9a-f]{40}:[^ ,]+' "$fixture/out")
+gx -C "$fixture/another" "${line[@]:1}" 2>/dev/null; back "$t" --into warm
+claim "the line it gives, typed in a clone that has it, and then the same line again: the same crew" "$? · $(unlike "$was" "$t")" "0 · "
 
 echo "   the words it is called with"
 t=gadget.r
@@ -294,6 +299,12 @@ printf '[[ "$*" == *--no-frozen-lockfile* ]] && printf "torn" >pnpm-lock.yaml; m
 back "$t"; claim "both tries fail: 💥 with the install's own error, its files laid, no one up" "$? · $(unlike "$was" "$t") · $(crew_up_count "$t")" "1 ·  · 0 0"; note "both tries fail"
 rm "$fixture/pnpm.act"
 back "$t"; claim "run again: on from the install, though a half node_modules was there" "$? · $(who "$t") · $(has "$(tree_of "$t")/node_modules/dep/index.js")" "0 · $all_up · yes"
+
+t=gadget.login; crew_up "$t"; was="$(crew_digest "$t")"; freeze "$t" cool
+printf 'mkdir -p node_modules/half; echo "ERR_PNPM_FETCH_401  GET https://registry.example.com/x: Unauthorized - 401"; exit 1\n' >"$fixture/pnpm.act"
+back "$t"; claim "its login lapsed: ✋, for the human to renew it, its files laid, no one up" "$? · $(unlike "$was" "$t") · $(crew_up_count "$t")" "2 ·  · 0 0"; note "the registry refuses its login"
+rm "$fixture/pnpm.act"
+back "$t"; claim "once it is renewed, the same line goes on" "$? · $(who "$t")" "0 · $all_up"
 
 t=gadget.cut; crew_up "$t"; printf '# mine\n' >>"$(tree_of "$t")/pnpm-lock.yaml"; mine="$(lock_of "$t")"; freeze "$t" warm
 gd="$gadget/.git/worktrees/$t"

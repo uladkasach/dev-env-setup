@@ -183,9 +183,9 @@ crew_keys() { crew_tmux send-keys -t "=${1//[.:]/_}/$2:" "$3" Enter; sleep 0.3; 
 
 # .what = a verb's own text, less what differs by run and by box: for a snapshot
 crew_masked() {
-  # a line that says an act is still at work comes by the clock
+  # a line that says an act is still at work comes by the clock, and the pad after a size by how wide the size was
   sed -E -e '/ ⋯ /d' -e "s#$fixture#<fixture>#g" -e "s#claude-$(id -u)/#claude-<uid>/#g; s#${fixture//[^A-Za-z0-9]/-}-dead-$ME-#<home>-#g" -e "s#/$ME/#/<seat>/#g;s#as $ME\$#as <seat>#; s#user=$ME#user=<seat>#g" -e 's#pid [0-9]+#pid <pid>#g' \
-    -e 's#[0-9.]+ (TB|GB|MB|KB|B)\b#<size>#g' -e 's#\b[0-9a-f]{40}\b#<sha>#g; s#\b[0-9a-f]{12}\b#<sha>#g; s#\([0-9a-f]{8}\)#(<sha>)#g' -e 's#since [^ ]*Z#since <when>#g' -e 's#\b[0-9]+s\b#<secs>#g' \
+    -e 's#[0-9.]+ (TB|GB|MB|KB|B)\b#<size>#g; s#<size> {3,}#<size>   #g' -e 's#\b[0-9a-f]{40}\b#<sha>#g; s#\b[0-9a-f]{12}\b#<sha>#g; s#\([0-9a-f]{8}\)#(<sha>)#g' -e 's#since [^ ]*Z#since <when>#g' -e 's#\b[0-9]+s\b#<secs>#g' \
     -e 's#(just now|(<secs>|[0-9]+m|[0-9]+ (second|minute)s?) ago)#<a while> ago#g; s# {3,}([0-9]+ uncommitted)#   \1#'
 }
 

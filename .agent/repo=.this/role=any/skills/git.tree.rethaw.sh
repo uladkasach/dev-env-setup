@@ -151,9 +151,15 @@ rethaw_step_finish() {
 
 # .what = cool → warm: its packages
 rethaw_step_install() {
+  local rc
   freeze_facts_set || return
   [[ "$(freeze_fact '.lockfile and (.install_begun or (.modules | not))')" == true ]] || return 0
-  crew_modules_set "$CREW_PATH" "$(freeze_fact .git_dir)" "$GROVE_BACKUP_RUN_TMP" \
+  crew_modules_set "$CREW_PATH" "$(freeze_fact .git_dir)" "$GROVE_BACKUP_RUN_TMP"
+  rc=$?
+  # a login that lapsed since is the caller's to renew, and no second try mends it
+  [[ "$rc" -eq 0 || ! "$CREW_INSTALL_WHY" =~ (ERR_PNPM_FETCH_40[13]|UNAUTHORIZED|ENEEDAUTH) ]] \
+    || { freeze_stop 2 "the install was refused by the registry: $CREW_INSTALL_WHY" "log in there, then run this again: rhx keyrack unlock --owner ehmpath --env test" "its files are whole, and its pnpm-lock.yaml is its own"; return; }
+  [[ "$rc" -eq 0 ]] \
     || { freeze_stop 1 "its install failed: $CREW_INSTALL_WHY" "its files are whole, and its pnpm-lock.yaml is its own. mend the cause, or open it by hand: rhx duct.open --on duct:///$(freeze_fact .tree)/mechanic"; return; }
   [[ -z "$CREW_INSTALL_ASIDE" ]] || echo "   ├─ its own pnpm-lock.yaml is back, from a cut install; the one that was there: $CREW_INSTALL_ASIDE"
   [[ -z "$CREW_INSTALL_WHY" ]] && echo "   ├─ installed: its packages"
@@ -299,7 +305,7 @@ rethaw_name() {
 
   rethaw_road_set && rethaw_refusal_ask
   rc=$?
-  [[ "$rc" -eq 0 ]] || freeze_refuse "$rc"
+  [[ "$rc" -eq 0 ]] || freeze_refuse_whole "$rc"
   steps="$(rethaw_steps_of "$into" <"$tmp/road.json")"
   [[ "$(freeze_fact .beside)" == none ]] || echo "   ├─ 🌙 another crew of this name is at $(freeze_fact .beside), on $(freeze_fact '.beside_branch // "no branch" | ltrimstr("refs/heads/")'). this is the one nearest to live"
 

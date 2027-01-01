@@ -114,12 +114,17 @@ grove_backup_frozen_fetch_undo() { # <unit>
 # .why the clone beside it is left as it is: its stash, its hooks, and its other branches are its neighbors' now
 ######################################################################
 grove_backup_frozen_laid() {
-  local unit="$1" dir path gd rc why
+  local unit="$1" dir path gd rc why half
+  local -a fix=()
   local LAY_WORK="$GROVE_BACKUP_RUN_TMP/lay" LAY_FROM LAY_INTO="" LAY_ALL=0 LAY_GIT_MORE=yes LAY_LEAVE=yes LAY_KEEP_MARK=yes UNIT_DIR=""
   dir="$(grove_backup_frozen_dir_of "$unit")"
   path="$(grove_backup_lay_tree_target "$unit")"
   LAY_FROM="$(jq -r '.grove // ""' "$dir/packed/crew.json")"
   LAY_LINES=()
+  # a fetch compared both as they came down. a pack that sat on this disk since is compared here
+  for half in $([[ "${2:-}" == fetched ]] || jq -r '.files | to_entries[] | select(.value != null) | .key' "$dir/packed/crew.json"); do
+    grove_backup_frozen_half_fits "$dir/packed" "$half" "$dir/packed/crew.json" || { grove_backup_frozen_half_stop "$dir/packed" "$half" "$unit" "$GROVE_BACKUP_GROVE"; return; }
+  done
   grove_backup_scratch_clear "$LAY_WORK" && mkdir -p "$LAY_WORK" || { grove_backup_frozen_stop 1 "no scratch dir could be made at $LAY_WORK"; return; }
   grove_backup_lay_worktree "$unit" "$dir/packed/contribution.tar.gz" here
   rc=$?
@@ -132,10 +137,12 @@ grove_backup_frozen_laid() {
   fi
   if [[ "$rc" -ne 0 ]]; then
     why="$(printf '%s\n' "${LAY_LINES[@]}" | grep -m 1 -e '^💥' -e '^✋' || printf '%s' "${LAY_LINES[-1]:-no cause was given}")"
+    # what the lay says to do about it sits beneath its cause
+    mapfile -t fix < <(printf '%s\n' "${LAY_LINES[@]}" | sed -nE '/^(💥|✋)/,$ s/^   └─ //p')
     [[ "$rc" -eq "$UNIT_REFUSED" ]] || rc=1
     # one that came down in this run, with no part of it laid, is in the bucket as it was
-    [[ "${2:-}" == fetched ]] && ! grove_backup_frozen_path_is_taken "$path" && { grove_backup_frozen_fetch_undo "$unit"; grove_backup_frozen_stop "$rc" "it could not be laid: ${why#*Error: }"; return; }
-    grove_backup_frozen_stop "$rc" "it could not be laid: ${why#*Error: }" "its packed copy is whole, at $dir/packed"
+    [[ "${2:-}" == fetched ]] && ! grove_backup_frozen_path_is_taken "$path" && { grove_backup_frozen_fetch_undo "$unit"; grove_backup_frozen_stop "$rc" "it could not be laid: ${why#*Error: }" "${fix[@]}"; return; }
+    grove_backup_frozen_stop "$rc" "it could not be laid: ${why#*Error: }" "${fix[@]}" "its packed copy is whole, at $dir/packed"
     return
   fi
   # what a clone was at the moment it was frozen is the record's to say: a note of claude's own from then would

@@ -17,7 +17,7 @@
    ├─ cool   3 · 1 put down
    │  ├─ gadget        idle 30d   0 uncommitted, 0 unpushed   files <size>
    │  ├─ gadget.cool   idle 6d    put down <a while> ago by `set --name gadget.cool --into cool`   2 uncommitted, 1 unpushed   files <size>
-   │  └─ gadget.lost   idle 26h   0 uncommitted, 0 unpushed   files <size>    another crew of this name is at deep
+   │  └─ gadget.lost   idle 26h   0 uncommitted, 0 unpushed   files <size>   another crew of this name is at deep
    ├─ cold   1 · <size> packed, on this grove
    │  ├─ gadget.cold   idle 6d   put down <a while> ago by `set --name gadget.cold --into cold`   2 uncommitted, 1 unpushed   files <size>
    │  └─ to call one back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name <tree> --mode apply

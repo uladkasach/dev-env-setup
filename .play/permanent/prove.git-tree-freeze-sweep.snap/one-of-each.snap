@@ -9,7 +9,7 @@
    │     ├─ once it ends, run this again
    │     └─ or leave it out: --skip gadget.young
    ├─ stopped partway: 1
-   │  └─ gadget.typed  at cool  💥 a part of it is left on this grove
+   │  └─ gadget.typed  at deep  💥 a part of it is left on this grove
    │     ├─ a trace: <fixture>/dead/<seat>/git/acme/_worktrees/gadget.typed/.trace
    │     └─ it is whole in the backup. to clear these, run this again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.typed --into deep --mode apply
    ├─ left alone: 5 not idle yet · 10 there already
@@ -17,4 +17,4 @@
    ├─ let go: 2 .env, 2 .log, over 2 crews
    ├─ disk: <size> used → <size>
    ├─ ram: <size> used → <size>
-   └─ 💥 2 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply
+   └─ 💥 2 not done. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply

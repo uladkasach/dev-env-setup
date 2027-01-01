@@ -2,54 +2,63 @@
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: its mechanic is at work, mid-turn, for <secs>
+      ├─ it is as it was, live
       └─ once it ends, run this again
 
 ## a clone whose shell runs a command
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: its mechanic is at work, with a command that runs in its shell, for <secs>
+      ├─ it is as it was, live
       └─ once it ends, run this again
 
 ## a clone that says a word we do not know
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: a clone of it cannot be read: pid <pid> says "dreamy"
+      ├─ it is as it was, live
       └─ look at it, and close it by hand
 
 ## a headless clone
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: its mechanic is at work, with a headless clone, pid <pid>, for <secs>
+      ├─ it is as it was, live
       └─ once it ends, run this again
 
 ## a clone with no record of its own
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: a clone of it has no session record, so its conversation cannot be told: pid <pid>
+      ├─ it is as it was, live
       └─ look at it, and close it by hand
 
 ## a window that runs a command
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: its foreman runs a command: `sleep`
+      ├─ it is as it was, warm
       └─ once it ends, run this again
 
 ## a process of another crew's window
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: a stray works in it: pid <pid>, `sleep 300`, of another window, gadget_feat-r/foreman
-      └─ end it, then run this again
+      ├─ it is as it was, warm
+      └─ end it, or move it out of <fixture>/dead/<seat>/git/acme/_worktrees/gadget.feat-l, then run this again
 
 ## the verb itself, run from within
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: this very command runs from within gadget.feat-l
+      ├─ it is as it was, warm
       └─ run it from a window of its own: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-l --into warm --mode apply
 
 ## someone typed, and naught was sent
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: someone typed to its mechanic <a while> ago, and naught was sent
+      ├─ it is as it was, live
       └─ send it, clear it, or wait 10m from the last key
 
 

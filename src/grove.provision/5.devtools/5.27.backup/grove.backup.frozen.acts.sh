@@ -33,6 +33,26 @@ grove_backup_frozen_stop() { # <rc> <what> [<fix>…]
   return "$rc"
 }
 
+# .what = what kind of token a file has in it, never the token: each prefix is its issuer's, or a key's own header
+grove_backup_frozen_token_kind() { # <file>
+  local kind
+  kind="$(LC_ALL=C grep -aoE -m 1 -e "$GROVE_BACKUP_SECRET_CONTENT" -- "$1" 2>/dev/null \
+    | sed -nE -e '1s/^-----BEGIN.*/a private key/p' -e '1s/^(gh[a-z]_|github_pat_).*/a github token/p' -e '1s/^AKIA.*/an aws key/p' -e '1s/^sk-ant-.*/an anthropic key/p' -e '1s/^xox.*/a slack token/p')"
+  printf '%s' "${kind:-a token}"
+}
+
+# .what = is a packed file of a crew the one its record names? rc 1 = it is not, or cannot be read
+grove_backup_frozen_half_fits() { # <dir of both files> <half> <record>
+  [[ "$(sha256sum <"$1/$2.tar.gz" | cut -c1-64)" == "$(jq -r --arg h "$2" '.files[$h].sha256' "$3")" ]]
+}
+
+# .what = a packed file that is not the one its record names: no freeze puts it, and no rethaw lays it
+grove_backup_frozen_half_stop() { # <dir of both files> <half> <unit> <grove>
+  local org repo tree
+  org="$(grove_backup_unit_field "$3" org)" repo="$(grove_backup_unit_field "$3" repo)" tree="$(grove_backup_unit_field "$3" tree)"
+  grove_backup_frozen_stop 1 "its packed $2 is not the file its record names: $1/$2.tar.gz" "naught was laid or deleted. each pass puts a copy of it in the backup: rhx git.tree.backup.restore --from $4 --of $org/$repo --tree $tree --into ~/aside/$tree"
+}
+
 # .what = a path as a line prints it: each odd byte as `?`, cut at 200
 grove_backup_frozen_plain() { printf '%s' "${1:0:200}" | LC_ALL=C tr -c '\040-\176' '?'; }
 
@@ -118,7 +138,7 @@ grove_backup_frozen_carries_git() { # <path> <git dir>
     for known in "${GROVE_BACKUP_UNIT_GIT_STATE[@]}" "${GROVE_BACKUP_FROZEN_GIT_LEFT[@]}"; do [[ "$name" == "$known" ]] && continue 2; done
     if [[ "$rides" == *$'\n'"$name"$'\n'* ]]; then
       known="$(LC_ALL=C grep -rlIE -m 1 -e "$GROVE_BACKUP_SECRET_CONTENT" -- "$entry" 2>/dev/null | head -n 1)"
-      [[ -z "$known" ]] || grove_backup_frozen_refuse_line "no pack carries $known: a token is in it" "take the token out, or move the file out of there"
+      [[ -z "$known" ]] || grove_backup_frozen_refuse_line "no pack carries $known: $(grove_backup_frozen_token_kind "$known") is in it" "take the token out, or move the file out of there"
       continue
     fi
     [[ -d "$entry" && ! -L "$entry" && -z "$(find "$entry" ! -type d -print -quit 2>/dev/null)" ]] && continue
@@ -178,7 +198,7 @@ grove_backup_frozen_carries_files() { # <path> <scratch> <let go>
     grove_backup_frozen_refuse_line "no pack carries $rel, and it has an edit no commit has" "commit the edit, or drop it"
   done
   LC_ALL=C comm -z -23 "$tmp/cuts.sorted" "$tmp/tracked" | while IFS= read -r -d '' rel; do
-    grove_backup_name_is_secret_shaped "$rel" || { grove_backup_frozen_refuse_line "no pack carries $rel: a token is in it" "take the token out, or move the file out of the tree"; continue; }
+    grove_backup_name_is_secret_shaped "$rel" || { grove_backup_frozen_refuse_line "no pack carries $rel: $(grove_backup_frozen_token_kind "$path/$rel") is in it" "take the token out, or move the file out of the tree"; continue; }
     grove_backup_frozen_is_fetched_again "$rel" || { grove_backup_frozen_refuse_line "no pack carries $rel, and it cannot be fetched again" "move it out of the tree"; continue; }
     printf '%s\n' "$(grove_backup_frozen_plain "$rel")" >>"$let_go"
   done
@@ -421,7 +441,7 @@ grove_backup_frozen_room_ask() { # <path>
     grove_backup_disk_fits "$dir" "$need" && continue
     avail="$(df -Pk "$dir" 2>/dev/null | awk 'NR == 2 { print $4 }')"
     short=$(( need + GROVE_BACKUP_DISK_FLOOR_KB - ${avail:-0} ))
-    grove_backup_frozen_stop 2 "too little room for its pack, by $(grove_backup_bytes_human $(( short * 1024 )))" "free some on the disk of $dir, or freeze a smaller crew first; then run this again"
+    grove_backup_frozen_stop 2 "too little room for its pack, by $(grove_backup_bytes_human $(( short * 1024 )))" "free some on the disk of $dir, or eject a smaller crew first, then run this again. each one with its size: rhx git.tree.freeze get --all"
     return
   done
   return 0
@@ -534,7 +554,7 @@ grove_backup_frozen_pack() { # <path> <unit> <scratch> <out dir>
     # a crew that moved as it was packed is unlike its pack too, and that is no fault of the pack
     said="$(grove_backup_frozen_by_rules "$path" grove_backup_frozen_moved_since "$path" "$tmp/stamp" "$tmp/says" "$tmp/entries" "$tmp")"
     [[ -z "$said" ]] || { GROVE_BACKUP_FROZEN_RC=2; grove_backup_frozen_stop 2 "$said" "it is whole, as it was before the pack. run this again"; return; }
-    grove_backup_frozen_stop 1 "its pack does not read back equal: $rel" "naught of it was deleted, and it is whole"
+    grove_backup_frozen_stop 1 "its pack does not read back equal: $rel" "naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk"
     return
   fi
   grove_backup_scratch_clear "$laid" "$tmp/lay"
@@ -564,7 +584,7 @@ grove_backup_frozen_lay_aside() { # <path> <unit> <packed files> <scratch> <into
     [[ "$rc" -eq "$UNIT_KEPT" ]] && rc=0
   fi
   [[ "$rc" -eq 0 ]] && return 0
-  grove_backup_frozen_stop 1 "its pack does not read back: $(printf '%s\n' "${LAY_LINES[@]}" | grep -m 1 -e '^💥' -e '^✋' || printf '%s' "${LAY_LINES[-1]:-no cause was given}")" "naught of it was deleted, and it is whole"
+  grove_backup_frozen_stop 1 "its pack does not read back: $(printf '%s\n' "${LAY_LINES[@]}" | grep -m 1 -e '^💥' -e '^✋' || printf '%s' "${LAY_LINES[-1]:-no cause was given}")" "naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk"
 }
 
 ######################################################################
@@ -642,8 +662,7 @@ grove_backup_frozen_deep() {
   fi
   for half in contribution conversation; do
     [[ "$(jq -r --arg h "$half" '.files[$h] != null' "$tmp/crew")" == true ]] || continue
-    [[ "$(sha256sum <"$dir/packed/$half.tar.gz" | cut -c1-64)" == "$(jq -r --arg h "$half" '.files[$h].sha256' "$tmp/crew")" ]] \
-      || { grove_backup_frozen_stop 1 "its packed $half is not the file its record names: $dir/packed/$half.tar.gz"; return; }
+    grove_backup_frozen_half_fits "$dir/packed" "$half" "$tmp/crew" || { grove_backup_frozen_half_stop "$dir/packed" "$half" "$unit" "$GROVE_BACKUP_GROVE"; return; }
     printf '%s\n' "$half.tar.gz" >>"$tmp/files"
   done
 

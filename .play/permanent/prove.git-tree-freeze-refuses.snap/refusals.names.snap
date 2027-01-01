@@ -2,24 +2,28 @@
 🧊 git.tree.freeze set --name gadget --into cool --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: gadget is the clone its trees lean on, and each provision lays it again, so it goes to warm and no lower
+      ├─ it is as it was, cool
       └─ cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget --into warm --mode apply
 
 ## a dir git dropped
 🧊 git.tree.freeze set --name widget.dropped --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: widget.dropped has no git of its own, so no record of a freeze could sit with it
+      ├─ it is as it was, warm
       └─ each pass backs its files up, as they are
 
 ## a node_modules, and no lockfile to make it from
 🧊 git.tree.freeze set --name gadget.feat-l --into cool --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: it has a node_modules, and no pnpm-lock.yaml to make it again from
+      ├─ it is as it was, warm
       └─ delete that node_modules by hand, or: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-l --into warm --mode apply
 
 ## a record that cannot be read
 🧊 git.tree.freeze set --name gadget.feat-l --into warm --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: the record of its last freeze cannot be read: it is not one json object
+      ├─ it is as it was, warm
       └─ it sits at <fixture>/dead/<seat>/git/acme/gadget/.git/worktrees/gadget.feat-l/grove-freeze.json. move it aside, then run this again
 
 ## no room for its pack
@@ -28,7 +32,7 @@
    ├─ cool: node_modules out, <size>
    └─ ✋ ConstraintError: too little room for its pack, by <size>
       ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
-      └─ free some on the disk of <fixture>/state, or freeze a smaller crew first; then run this again
+      └─ free some on the disk of <fixture>/state, or eject a smaller crew first, then run this again. each one with its size: rhx git.tree.freeze get --all
 
 ## a put denied
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply
@@ -56,7 +60,8 @@
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ 💥 MalfunctionError: its packed contribution is not the file its record names: <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.feat-l/packed/contribution.tar.gz
-      └─ it is at cold. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
+      ├─ it is at cold. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
+      └─ naught was laid or deleted. each pass puts a copy of it in the backup: rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-l --into ~/aside/gadget.feat-l
 
 ## its branch moved since it was packed
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply
@@ -69,6 +74,7 @@
 🧊 git.tree.freeze set --name gadget.feat-l --into cool --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: another crew of this name is frozen on this grove
+      ├─ it is as it was, cool
       ├─ here now: on no branch
       ├─ frozen: feat-l, at cold
       └─ see both: cd ~/git/more/dev-env-setup && rhx git.tree.freeze get --name gadget.feat-l

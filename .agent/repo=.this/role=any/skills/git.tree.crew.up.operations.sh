@@ -260,7 +260,8 @@ crew_clone_tell() {
   IFS=$'\t' read -r _ _ session file <<<"$clone"
   until=$(( SECONDS + CREW_TELL_WAIT_SECS ))
   until [[ "$(jq -r '.status // ""' "$file" 2>/dev/null)" =~ ^(idle|waiting)$ ]]; do [[ "$SECONDS" -lt "$until" ]] || return 1; sleep 0.2; done
-  crew_tmux load-buffer -b grove-rethaw - <"$text" 2>/dev/null && crew_tmux paste-buffer -p -d -b grove-rethaw -t "=$name:" 2>/dev/null || return 1
+  # a buffer of its own: two call-backs at once share one tmux server
+  crew_tmux load-buffer -b "grove-rethaw $name" - <"$text" 2>/dev/null && crew_tmux paste-buffer -p -d -b "grove-rethaw $name" -t "=$name:" 2>/dev/null || return 1
   until=$(( SECONDS + CREW_TELL_WAIT_SECS ))
   while [[ "$SECONDS" -lt "$until" ]]; do
     sleep 0.5

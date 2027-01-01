@@ -27,7 +27,7 @@
    │  │  ├─ once it ends, run this again
    │  │  └─ or leave it out: --skip gadget.hung
    │  └─ gadget.stray  ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, elsewhere/shell
-   │     ├─ end it, then run this again
+   │     ├─ end it, or move it out of <fixture>/dead/<seat>/git/acme/_worktrees/gadget.stray, then run this again
    │     └─ or leave it out: --skip gadget.stray
    ├─ left alone: 1 not idle yet · 1 there already
    ├─ would let go: 2 .env, 2 .log, over 2 crews
@@ -49,13 +49,13 @@
    │  │  ├─ once it ends, run this again
    │  │  └─ or leave it out: --skip gadget.hung
    │  └─ gadget.stray  ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, elsewhere/shell
-   │     ├─ end it, then run this again
+   │     ├─ end it, or move it out of <fixture>/dead/<seat>/git/acme/_worktrees/gadget.stray, then run this again
    │     └─ or leave it out: --skip gadget.stray
    ├─ left alone: 1 not idle yet · 1 there already
    ├─ let go: 2 .env, 2 .log, over 2 crews
    ├─ disk: <size> used → <size>
    ├─ ram: <size> used → <size>
-   └─ ✋ 2 not at the tier it is due. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply
+   └─ ✋ 2 not done. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply
 
 ## t5 · exit 2
 🧊 git.tree.freeze set --mode apply
@@ -72,12 +72,13 @@
    ├─ let go: 1 .env, 1 .log, over 1 crew
    ├─ disk: <size> used → <size>
    ├─ ram: <size> used → <size>
-   └─ ✋ 1 not at the tier it is due. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply
+   └─ ✋ 1 not done. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply
 
 ## t6 · exit 2
 🌅 git.tree.rethaw --name gadget.quotes --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: another tree sits at gadget.quotes's path
+      ├─ it is as it was, cool
       ├─ there now: quotes-2, no clone up
       ├─ frozen: quotes, at deep
       ├─ move the one that is there, then call both back
@@ -119,6 +120,7 @@ you were frozen <when>, and called back <when>. your files, commits, and .temp a
    ├─ deep: 2 files in the camp backup, each checked by s3
    ├─ left on this grove: its tombstone alone, <fixture>/dead/<seat>/git/acme/_worktrees/gadget.quotes
    ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
    └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes --mode apply
 
 ## t11 · exit 0

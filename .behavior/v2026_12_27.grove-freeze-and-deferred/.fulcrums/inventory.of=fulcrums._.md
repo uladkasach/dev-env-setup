@@ -76,6 +76,21 @@ one per choice. a case with a file of its own disputes a reviewer. withdrawn = t
 | F70 | a turn that ran for 2 days or more is asked about by name; a shorter one is left alone as work | clean | open | 85% |
 | F71 | where tmux does not answer, `freeze get` says so and ends, and lists no crew | clean | open | 88% |
 | F72 | a tombstone is a read-only file at the very path of the crew's dir, at cold as at deep | clean | open | 90% |
+| F73 | the verbs read a frozen crew's files by their path, and the engine judges the seats of its record, until the verbs move to their role | clean | open | 85% |
+| F74 | pnpm's shared cache is pruned by the freeze itself, once it read afresh that no install runs | clean | open | 85% |
+
+## F74 — who prunes pnpm's shared cache
+
+- the fork: a timer of its own; or the freeze, which just took packages out
+- taken: the freeze. a cool crew gives its disk back only once the cache lets go, and a human who asks for room asks for it now. a timer is one more part to install, verify, and explain
+- why not higher: an install that starts within the second between the read and the prune is not seen. pnpm fetches a package it does not find again, so that install is slower, and no work is lost
+
+## F73 — where the line between the engine and its verbs sits
+
+- the fork: functions of the engine for "its packed record" and "is a word owed", with seats as plain data the verbs judge; or the verbs read `packed/crew.json`, `put-begun`, and `gone/` by their path, and the engine judges each field of the record
+- taken: as it is, until the verbs move to the supervisor role. that move redraws this very line, and each function added now raises the engine's number, so a grove would refuse its verbs until a deploy, twice
+- the record is judged whole in one place, since it also comes from the bucket, where another seat could have put it: a seat's role and session end up in a command line
+- why not higher: a layout change must be made in two places until then. the two sit in one repo, and the plays read both
 
 ## F72 — where a tombstone sits, and what it is
 

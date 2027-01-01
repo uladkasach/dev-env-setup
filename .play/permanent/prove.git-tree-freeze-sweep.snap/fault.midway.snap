@@ -11,4 +11,4 @@
    ├─ let go: 1 .env, 1 .log, over 1 crew
    ├─ disk: <size> used → <size>
    ├─ ram: <size> used → <size>
-   └─ ✋ 2 not at deep. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply
+   └─ ✋ 2 not done. do what each line says, then this same line again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --mode apply

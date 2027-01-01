@@ -26,6 +26,15 @@
       ├─ its files are whole, and its pnpm-lock.yaml is its own. mend the cause, or open it by hand: rhx duct.open --on duct:///gadget.both/mechanic
       └─ it is at warm. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.both --mode apply
 
+## the registry refuses its login
+🌅 git.tree.rethaw --name gadget.login --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool, frozen <a while> ago
+   └─ ✋ ConstraintError: the install was refused by the registry: ERR_PNPM_FETCH_401  GET https://registry.example.com/x: Unauthorized - 401
+      ├─ log in there, then run this again: rhx keyrack unlock --owner ehmpath --env test
+      ├─ its files are whole, and its pnpm-lock.yaml is its own
+      └─ it is at warm. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.login --mode apply
+
 ## a second try was cut
 🌅 git.tree.rethaw --name gadget.cut --mode apply
    ├─ on: grove-1 (cloud), as <seat>
