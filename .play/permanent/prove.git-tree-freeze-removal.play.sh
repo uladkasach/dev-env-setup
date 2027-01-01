@@ -144,6 +144,19 @@ told_tried() { printf '%s\n' "$tried" >>"$1.shas"; }
 AFTER_ORIGIN=told_tried freeze set --name "$l" --into cold --mode apply
 claim "its pack lacks it: 💥, by what it is, and the crew is whole" "$? · $(grep -c 'its pack does not read back equal: a commit it has' "$fixture/out") · $([[ "$(crew_digest "$l")" == "$lwhole" ]] && echo whole)" "1 · 1 · whole"
 freeze set --name "$l" --into cold --mode apply; claim "told right, it goes as well" "$? · $(sits "$ldir")" "0 · tombstone"
+
+# git let the older line go, as it does with age: the next line's old side is all that names the commit
+o=gadget.feat-old-side
+crew_with_talk "$o"
+odir="$(tree_of "$o")"
+at="$(gx -C "$odir" rev-parse HEAD)"
+tried="$(gx -C "$odir" commit-tree -p origin/main -m 'tried once, and aged out' 'origin/main^{tree}')"
+gx -C "$odir" update-ref -m 'tried once' HEAD "$tried" && gx -C "$odir" update-ref -m 'went back' HEAD "$at"
+for log in "logs/HEAD" "logs/$(gx -C "$odir" symbolic-ref HEAD)"; do
+  sed -i '/\ttried once$/d' "$(gx -C "$odir" rev-parse --path-format=absolute --git-path "$log")"
+done
+claim "no reflog line has it as its new side" "$(gx -C "$odir" reflog --format=%H HEAD | grep -c "$tried") · $(gx -C "$odir" cat-file -t "$tried")" "0 · commit"
+freeze set --name "$o" --into cold --mode apply; claim "a commit that only the old side of a line names rides, so it goes" "$? · $(sits "$odir")" "0 · tombstone"
 fi
 
 if part moved; then

@@ -805,18 +805,23 @@ grove_backup_tree_refs() {
   grove_backup_git "$path" for-each-ref --format='%(objectname) %(refname)' refs/stash
 }
 
-# .what = every sha a reflog of this tree holds — an undo the restore keeps
+# .what = every sha a reflog of this tree names, each once — an undo the restore keeps
+# 🛑 .why each line's OLD side too: after git lets an old entry go, the next one is all that names the
+#   commit before a rebase, and `git reflog show` prints the new side alone. the pack then lacked it:
+#   four of 164 crews could not be frozen, 2027-01-01 (clamp: prove.git-tree-freeze-ladder)
+# .why the old sides come last: a tree that has none such packs to the same bytes as before
 grove_backup_tree_reflog_shas() {
-  local path="$1" kind="$2" branch
-  grove_backup_git "$path" reflog show --format=%H HEAD 2>/dev/null
-  grove_backup_git "$path" reflog show --format=%H refs/stash 2>/dev/null
-  if [[ "$kind" == clone ]]; then
-    grove_backup_git "$path" for-each-ref --format='%(refname)' refs/heads \
-      | while read -r branch; do grove_backup_git "$path" reflog show --format=%H "$branch" 2>/dev/null; done
-    return 0
-  fi
-  branch="$(grove_backup_git "$path" symbolic-ref -q HEAD 2>/dev/null)"
-  [[ -n "$branch" ]] && grove_backup_git "$path" reflog show --format=%H "$branch" 2>/dev/null
+  local path="$1" kind="$2" ref log
+  local -a refs=(HEAD refs/stash)
+  [[ "$kind" == clone ]] && mapfile -t -O 2 refs < <(grove_backup_git "$path" for-each-ref --format='%(refname)' refs/heads)
+  [[ "$kind" == clone ]] || { ref="$(grove_backup_git "$path" symbolic-ref -q HEAD 2>/dev/null)" && refs+=("$ref"); }
+  {
+    for ref in "${refs[@]}"; do grove_backup_git "$path" reflog show --format=%H "$ref" 2>/dev/null; done
+    for ref in "${refs[@]}"; do
+      log="$(grove_backup_git "$path" rev-parse --path-format=absolute --git-path "logs/$ref" 2>/dev/null)"
+      [[ -f "$log" ]] && cut -d' ' -f1 -- "$log"
+    done | grep -vE '^0*$' | grove_backup_git "$path" cat-file --batch-check='%(objectname) %(objecttype)' | awk '$2 == "commit" { print $1 }'
+  } | awk '!seen[$1]++'
   return 0
 }
 
