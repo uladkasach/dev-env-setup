@@ -29,6 +29,12 @@
    └─ ✋ ConstraintError: too little room for its files and its install, by <size>
       └─ make room, then run this again. a crew to put down: cd ~/git/more/dev-env-setup && rhx git.tree.freeze get
 
+## one of its two files is not in the backup
+🌅 git.tree.rethaw --name gadget.r --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its conversation.tar.gz is not in the backup, though its record names it
+      └─ no copy of it is here: read what is there: rhx git.tree.backup.get --from grove-1 --list
+
 ## what came down is not what its record names
 🌅 git.tree.rethaw --name gadget.r --mode apply
    ├─ on: grove-1 (cloud), as <seat>

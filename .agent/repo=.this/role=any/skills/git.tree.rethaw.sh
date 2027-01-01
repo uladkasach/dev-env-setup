@@ -20,6 +20,7 @@
 ######################################################################
 set -uo pipefail
 
+# .what = what `--help` prints
 help() {
   echo "git.tree.rethaw — call a frozen crew back whole: its files, and each clone where it was"
   echo ""
@@ -85,6 +86,8 @@ rethaw_road_set() {
   jq -c --slurpfile seats "$tmp/seats.json" --argjson owed "$(rethaw_owed_of "$(<"$tmp/seats.json")" <"$tmp/road.new")" '. + { seats: $seats[0], owed: $owed }' "$tmp/road.new" >"$tmp/road.json" \
     || { freeze_stop 1 "its seats could not be read"; return; }
 }
+
+# .what = one fact of the way back, by a jq path
 rethaw_fact() { jq -r "$1" "$GROVE_BACKUP_RUN_TMP/road.json"; }
 rethaw_clone_path() { printf '%s/git/%s/%s' "$(grove_backup_seat_home)" "$(freeze_fact .org)" "$(freeze_fact .repo)"; }
 
@@ -158,6 +161,8 @@ rethaw_step_install() {
   [[ "${#CREW_INSTALL_CHANGED[@]}" -eq 0 ]] || echo "   ├─ the install changed: $(rethaw_changed_said)"
   return 0
 }
+
+# .what = the files the install changed, on one line
 rethaw_changed_said() { printf '%s\0' "${CREW_INSTALL_CHANGED[@]}" | LC_ALL=C tr -c '\0\040-\176' '?' | tr '\0' '\n' | freeze_joined; }
 
 ######################################################################
@@ -209,6 +214,7 @@ rethaw_tell_write() {
 # the words
 ######################################################################
 
+# .what = since when it is frozen, where its record says so
 rethaw_since_said() {
   local at
   at="$(rethaw_fact '.of.put_down.at // ""')"
@@ -228,6 +234,7 @@ rethaw_others_say() {
 # .what = what each seat comes back as, on one line
 rethaw_owed_said() { jq -r '.owed[] | "\(.role), \(if .ran | not then "a fresh shell" elif .session == null then "with no conversation yet" else "in the conversation it left" end)"' "$GROVE_BACKUP_RUN_TMP/road.json" | freeze_joined; }
 
+# .what = what the freeze let go and no rethaw makes again
 rethaw_let_go_say() {
   local said
   said="$(rethaw_fact '(.of.let_go // [])[]' | freeze_joined)"
@@ -342,6 +349,7 @@ rethaw_record_del() {
   gd="$(grove_backup_git "$CREW_PATH" rev-parse --absolute-git-dir 2>/dev/null)" && rm -f -- "$gd/$GROVE_BACKUP_FROZEN_RECORD_NAME"
 }
 
+# .what = the words of the call, judged, then the walk back up
 rethaw_main() {
   if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi
   verb_args_set git.tree.rethaw "name into mode" "$@"

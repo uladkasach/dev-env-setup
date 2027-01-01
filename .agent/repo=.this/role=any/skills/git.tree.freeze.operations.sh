@@ -59,6 +59,7 @@ freeze_facts_set() {
     || { freeze_stop 1 "$(<"$GROVE_BACKUP_RUN_TMP/facts/why")"; return; }
   freeze_beside_set
 }
+# .what = one fact of the crew at hand, by a jq path
 freeze_fact() { jq -r "$1" "$GROVE_BACKUP_RUN_TMP/facts.json"; }
 
 # .what = the branch of another crew of this name that is at deep: it is in its record alone, and a human tells the
@@ -101,6 +102,7 @@ freeze_tombstone_set() {
   chmod 444 -- "$new" && mkdir -p -- "${CREW_PATH%/*}" && mv -fT -- "$new" "$CREW_PATH" 2>/dev/null
 }
 
+# .what = what a tombstone says: that it is frozen and not lost, since when, where it is, and the line that calls it back
 freeze_tombstone_text() { # <cold|deep> <its freeze> [<the grove whose backup has it>]
   local tree="${CREW_PATH##*/}" where
   where="packed on this grove, at $(grove_backup_frozen_dir_of "$CREW_UNIT")/packed"
@@ -150,6 +152,7 @@ freeze_cause_stop() {
   grove_backup_cause_is_transient && { freeze_stop 1 "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"; return; }
   freeze_stop 2 "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"
 }
+# .what = the same, and the verb ends there
 freeze_cause_refuse() { freeze_cause_stop; freeze_refuse $?; }
 
 # .what = the crew that was found, made the verb's own: its name, its path, and, where it acts, its lock

@@ -306,7 +306,6 @@ try (
   | want((.path | text) and ((.path | endswith("/git/\($org)/_worktrees/\($tree)")) or ($repo == $tree and (.path | endswith("/git/\($org)/\($repo)")))); "path is not where a crew of that name sits")
   | want(.branch | opt("refs/heads/.+") and ((. // "") | text); "branch is no branch")
   | want(.head_sha | opt("[0-9a-f]{40}(?:[0-9a-f]{24})?"); "head_sha is no commit")
-  | want(.upstream | opt("[A-Za-z0-9._/@+#-]+"); "upstream is no branch")
   | want(.git_entry == null or (.git_entry | text); "git_entry is no text")
   | want(.freeze | opt("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z"); "freeze is no time of a freeze")
   | want(($freeze == "") or .freeze == $freeze; "freeze is not the one it sits under")
@@ -317,7 +316,7 @@ try (
   | want(all((.bytes // {}, .counts // {}) | to_entries[]; .value | count); "a count is no number")
   | want((.let_go // []) | type == "array"; "let_go is no list")
   | { record: {
-        v, grove, org, repo, tree, path, branch, head_sha, upstream, git_entry, freeze,
+        v, grove, org, repo, tree, path, branch, head_sha, git_entry, freeze,
         put_down: (if .put_down == null then null else { at: .put_down.at, by: (.put_down.by | said | .[0:200]), idle_since: .put_down.idle_since } end),
         seats: [.seats[] | seat],
         files: { contribution: (.files.contribution // null), conversation: (.files.conversation // null) } | map_values(if . == null then null else { sha256, bytes } end),

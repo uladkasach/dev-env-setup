@@ -24,6 +24,7 @@ GROVE_BACKUP_FROZEN_FETCHED_AGAIN=(.env '.env.*' .envrc '*.pem' '*.key' '*.p12' 
 # .what = a shape above that is a hand's own work all the same: a template
 GROVE_BACKUP_FROZEN_TEMPLATES=('*.example' '*.sample' '*.template')
 
+# .what = stop an act: its exit, its cause, and each line of the way out, for the verb to say
 grove_backup_frozen_stop() { # <rc> <what> [<fix>…]
   local rc="$1"
   GROVE_BACKUP_FROZEN_WHY="$2"
@@ -297,7 +298,8 @@ grove_backup_frozen_says() { # <tree> <dir> [<what the crew said of its git dir'
   # a laid copy is a repo of its own, so it is asked for the files the crew has there, and for no other
   if [[ -n "$like" ]]; then
     (cd "$gd" && sed -z 's/^[0-9a-f]*  //' "$like" | xargs -0 -r sha256sum -z --) >"$dir/more" 2>/dev/null
-  else
+  fi
+  if [[ -z "$like" ]]; then
     grove_backup_frozen_git_rides "$gd" | (cd "$gd" && while IFS= read -r entry; do find "$entry" -type f -print0; done | LC_ALL=C sort -z | xargs -0 -r sha256sum -z --) >"$dir/more" || return 1
   fi
   [[ -f "$gd/logs/HEAD" ]] && { cat -- "$gd/logs/HEAD" >"$dir/log.HEAD" || return 1; }
@@ -389,6 +391,8 @@ grove_backup_frozen_moved_since() {
   found="$(grove_backup_frozen_says_differ "$said" "$tmp/says.now")"
   [[ -z "$found" ]] || printf 'git moved as it was packed: %s' "$found"
 }
+
+# .what = the names at the top of a dir, sorted, each ended by a NUL
 grove_backup_frozen_entries() { find "$1" -mindepth 1 -maxdepth 1 -printf '%f\0' | LC_ALL=C sort -z; }
 
 ######################################################################
@@ -540,6 +544,8 @@ grove_backup_frozen_pack() { # <path> <unit> <scratch> <out dir>
     '.files = { contribution: $contribution, conversation: $conversation }' "$tmp/record" >"$out/crew.json" \
     && sync -- "$out"/* "$out" || { grove_backup_frozen_stop 1 "the record of its pack could not be written"; return; }
 }
+
+# .what = the sha256 and the bytes of one packed file, as its record keeps them
 grove_backup_frozen_file_facts() { jq -nc --arg sha "$(sha256sum <"$1" | cut -c1-64)" --argjson bytes "$(stat -c %s -- "$1")" '{ sha256: $sha, bytes: $bytes }'; }
 
 # .what = both files, laid at a scratch dir as a rethaw would lay them, from origin's part alone

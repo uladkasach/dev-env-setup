@@ -16,6 +16,7 @@
 ######################################################################
 set -uo pipefail
 
+# .what = what `--help` prints
 help() {
   echo "git.tree.backup — back up one crew now, ahead of the timer's next pass"
   echo ""
@@ -82,6 +83,7 @@ backup_failed() { # <failures file>
   malfunction "it could not be backed up: ${whys[0]:-no cause named}" "${whys[@]:1}" "run it again; the timer's next pass tries it too"
 }
 
+# .what = the words of the call, judged, then the backup of one crew
 backup_main() {
   local tmp index rc again
   if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi

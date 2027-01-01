@@ -31,7 +31,7 @@ trap 'rm -rf "$fixture"' EXIT
 echo "   the record"
 session=0b7ef5f1-1c1b-4c5e-9f51-0123456789ab
 jq -n --arg s "$session" '{ v: 1, grove: "grove-1", org: "acme", repo: "widget", tree: "widget.feat-x", path: "/home/u/git/acme/_worktrees/widget.feat-x",
-  branch: "refs/heads/beav/feat-x", head_sha: ("a" * 40), upstream: "origin/beav/feat-x", git_entry: "widget.feat-x",
+  branch: "refs/heads/beav/feat-x", head_sha: ("a" * 40), git_entry: "widget.feat-x",
   put_down: { at: "2026-12-27T09:12:33Z", by: "set --idle 2d --into deep", idle_since: "2026-12-24T09:12:33Z" }, freeze: "2026-12-27T091240Z",
   seats: [{ role: "mechanic", ran: true, session: $s, config_dir: ".agent/.actors/actor.via.repo=ambient/brain/.claude", mode: "acceptEdits",
             enroll: ["--roles", "-driver"], tmux: { socket: "/tmp/tmux-1000/default", session: "widget_feat-x/mechanic" } },
@@ -72,7 +72,6 @@ refuses "a branch outside refs/heads"        "branch is no branch"              
 refuses "a branch that climbs"               "branch is no ref git would make"             '.branch = "refs/heads/../../config"'
 refuses "a branch that reads as a flag"      "branch is no branch"                         '.branch = "--exec=x"'
 refuses "a head that is no commit"           "head_sha is no commit"                       '.head_sha = "HEAD; rm -rf ~"'
-refuses "an upstream with a command in it"   "upstream is no branch"                       '.upstream = "origin/$(x)"'
 refuses "a git entry that climbs"            "git_entry is not a plain name"               '.git_entry = "../../hooks"'
 refuses "a role that climbs"                 "a seat's role is not a plain name"           '.seats[0].role = "../x"'
 refuses "a role with a command in it"        "a seat's role is not a plain name"           '.seats[0].role = "m;x"'

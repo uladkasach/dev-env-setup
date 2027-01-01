@@ -179,10 +179,10 @@ crew_seats_up() {
 # .what = a window with a shell at rest in it: a new one, or the one that is there, its line cleared
 # .why it waits for the prompt: a shell that is yet to start may drop what is typed ahead of it
 crew_seat_open() { # <crew path> <role> <its name to tmux> <out dir>
-  local path="$1" role="$2" name="$3" out="$4" n
-  if crew_tmux has-session -t "=$name" 2>/dev/null; then
-    crew_tmux send-keys -t "=$name:" C-c 2>/dev/null
-  else
+  local path="$1" role="$2" name="$3" out="$4" n there=false
+  crew_tmux has-session -t "=$name" 2>/dev/null && there=true
+  [[ "$there" == true ]] && crew_tmux send-keys -t "=$name:" C-c 2>/dev/null
+  if [[ "$there" == false ]]; then
     crew_duct_open "$path" "$role" >"$out/open.said" 2>&1 && crew_tmux has-session -t "=$name" 2>/dev/null \
       || { printf 'its window would not open: %s\n' "$(grep -m 1 . "$out/open.said")" >"$out/$role.why"; return 1; }
   fi

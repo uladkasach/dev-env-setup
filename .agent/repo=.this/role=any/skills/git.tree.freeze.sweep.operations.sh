@@ -152,6 +152,8 @@ freeze_sweep_plan() {
   } | verb_sink
   return "$rc"
 }
+
+# .what = does origin answer for this crew's repo: yes or no
 freeze_sweep_origin() { grove_backup_frozen_base_ask "$CREW_PATH" plan && echo yes || echo no; }
 
 # .what = ask each crew of the queue, in order → ended.jsonl; with --until-free, a part at a time, and no further than
@@ -188,6 +190,7 @@ freeze_sweep_ask() {
 # the apply
 ######################################################################
 
+# .what = freeze each crew of the queue, one after the other, then say what came of them
 freeze_sweep_apply() {
   local tmp="$GROVE_BACKUP_RUN_TMP" n=0 total line rc disk ram
   local -a queue=()
@@ -312,6 +315,7 @@ freeze_sweep_rc() {
 # the words
 ######################################################################
 
+# .what = the crews a plan would freeze, by tier, with what each has
 freeze_sweep_would_say() {
   jq -rs --argjson intos "$FREEZE_SWEEP_INTOS" --argjson all "$ARG_ALL" --argjson need "$FREEZE_SWEEP_NEED" "$FREEZE_WORDS_DEF"'
     def counts: if . == null then "" else "\(.uncommitted) uncommitted, \(.unpushed) unpushed" end;
@@ -325,6 +329,7 @@ freeze_sweep_would_say() {
   freeze_sweep_clones_say "would go to warm"
 }
 
+# .what = the crews an apply froze, counted by tier
 freeze_sweep_gone_say() {
   jq -rs --argjson intos "$FREEZE_SWEEP_INTOS" "$FREEZE_WORDS_DEF"'
     $intos[] as $into
@@ -345,6 +350,8 @@ freeze_sweep_refused_say() { # <what came of them>
     [.[] | select(.how == "refused")] | select(length > 0)
     | "   ├─ \($said): \(length)", ([.[] | { head: "\(.name)  \(if .rc == 1 then "💥" else "✋" end) \(.why)", under: (.fix + ["or leave it out: --skip \(.name)"]) }] | twigs("   │  "))' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
 }
+
+# .what = each crew that stopped partway: where it sits now, its cause, and its way on
 freeze_sweep_partway_say() {
   jq -rs "$FREEZE_WORDS_DEF"'
     [.[] | select(.how == "partway")] | select(length > 0)
@@ -370,6 +377,7 @@ freeze_sweep_let_go_say() { # <what came of them>
     | "   ├─ \($said): \([.[0:12][] | "\(.n) \(.name)"] | join(", "))\(if length > 12 then ", and \(length - 12) kinds more" else "" end), over \($crews | of("crew"; "crews"))"' "$GROVE_BACKUP_RUN_TMP/ended.jsonl"
 }
 
+# .what = the disk and the ram the sweep gives back
 freeze_sweep_iron_say() {
   local disk ram
   [[ "$(jq -s '[.[] | select(.how == "gone")] | length' "$GROVE_BACKUP_RUN_TMP/ended.jsonl")" -gt 0 ]] || return 0

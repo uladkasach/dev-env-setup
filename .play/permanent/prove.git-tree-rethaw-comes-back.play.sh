@@ -202,6 +202,7 @@ jq '.seats[0].session = "--print"' "$fixture/crew.json" >"$key/crew.json"; refus
 STUB_CLASS=DEEP_ARCHIVE; refuses "in the slow archive" 2
 STUB_RESTORE='ongoing-request="true"'; refuses "in the slow archive, its thaw under way" 2; STUB_CLASS=STANDARD STUB_RESTORE=None
 GROVE_BACKUP_DISK_FLOOR_KB=99999999999999; refuses "too little room" 2; GROVE_BACKUP_DISK_FLOOR_KB=0
+mv "$key/conversation.tar.gz" "$fixture/talk.gz"; refuses "one of its two files is not in the backup" 1; mv "$fixture/talk.gz" "$key/conversation.tar.gz"
 cp "$key/contribution.tar.gz" "$fixture/whole.gz"; printf 'x' >>"$key/contribution.tar.gz"; refuses "what came down is not what its record names" 1; cp "$fixture/whole.gz" "$key/contribution.tar.gz"
 STUB_GET=3; refuses "the backup lets no one read it" 2; STUB_GET=0
 gx -C "$gadget" branch r origin/main; refuses "its branch is there, with other commits" 2; gx -C "$gadget" branch -q -D r

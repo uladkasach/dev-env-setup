@@ -179,6 +179,9 @@ w=gadget.feat-w
 crew_make "$w"
 clone_up "$w" mechanic "$session_a"
 mkdir -p "$fixture/tmp/claude-$(id -u)/$(crew_slug_of "$(tree_of "$w")")"
+# its work has landed, and origin let its branch go: the branch tracks one that is not there
+gx -C "$gadget" config branch.feat-w.remote origin; gx -C "$gadget" config branch.feat-w.merge refs/heads/feat-w
+claim "its branch tracks one origin no longer has" "$(gx -C "$gadget" for-each-ref --format='%(upstream:track)' refs/heads/feat-w)" "[gone]"
 freeze set --name "$w" --into deep --mode apply; claim "live → deep" "$?" 0; snap apply.live-to-deep
 claim "the clone's trace in /tmp went too" "$(find "$fixture/tmp" -mindepth 2 | wc -l)" 0
 claim "pnpm's cache was pruned once a node_modules went" "$(sort -u "$fixture/pnpm.calls")" "store prune"

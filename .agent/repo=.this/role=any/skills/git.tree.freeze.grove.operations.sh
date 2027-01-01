@@ -73,6 +73,7 @@ grove_crews_facts_set() {
   grove_crews_each grove_crew_facts "$tmp/crews.walk" "$tmp/crews.jsonl"
 }
 
+# .what = the facts of one crew of the walk; where they cannot be read, a line that says why
 grove_crew_facts() {
   local d="$GROVE_BACKUP_RUN_TMP/facts"
   mkdir -p "$d" && { [[ -e "$d/lines" ]] || ln -s "$GROVE_CREWS_LINES" "$d/lines"; } || return 1
@@ -146,12 +147,14 @@ freeze_tick_begin() {
   done 2>/dev/null &
   FREEZE_TICK_PID="$!"
 }
+# .what = say what the verb does from here on, for the tick to tell
 freeze_at() {
   local now
   [[ -n "$FREEZE_TICK_PID" ]] || return 0
   printf -v now '%(%s)T' -1
   printf '%s\t%s\n' "$now" "${FREEZE_AT_LEAD:-}$1" >"$GROVE_BACKUP_RUN_TMP/at"
 }
+# .what = end the tick, where one runs
 freeze_tick_end() {
   [[ -n "$FREEZE_TICK_PID" ]] || return 0
   kill "$FREEZE_TICK_PID" 2>/dev/null

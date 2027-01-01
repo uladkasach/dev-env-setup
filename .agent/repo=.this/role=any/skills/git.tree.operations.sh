@@ -18,6 +18,7 @@ GIT_TREE_AT="cd ~/git/more/dev-env-setup &&"
 ######################################################################
 VERB_HEADER_OPEN=0
 
+# .what = a refusal and its lines; `constraint` is for the caller to fix (exit 2), `malfunction` is the box's (exit 1)
 verb_refuse() { # <what> [<line>…]
   local lead="" pad="   " line glyph left
   [[ "$VERB_HEADER_OPEN" -eq 1 ]] && { lead="   └─ "; pad="      "; }
@@ -76,6 +77,7 @@ verb_args_set() {
 ######################################################################
 engine_dir() { printf '/usr/local/lib/grove-backup'; }
 
+# .what = load the backup engine this verb runs on, once
 engine_load() {
   local root="${1:-}" file number
   # a caller that sourced it already, as a play does, keeps what it has
@@ -97,6 +99,7 @@ engine_load() {
   engine_source "$file"
 }
 
+# .what = source one engine file, or fail loud
 engine_source() {
   # shellcheck source=../../../../src/grove.provision/5.devtools/5.27.backup/grove.backup.sh
   source "$1" || malfunction "could not load the backup engine: $1"
@@ -199,4 +202,6 @@ crew_lock_or_refuse() { # <unit> <verb>
 verb_on_line() {
   printf 'on: %s (%s), as %s' "${GROVE_BACKUP_GROVE:-$(cat "$(grove_backup_name_file)" 2>/dev/null)}" "$(verb_tier_said)" "$(id -un)"
 }
+
+# .what = the kind of grove this is: cloud, house, or local
 verb_tier_said() { local tier="${GROVE_ENV_SERVER:-cloud@}"; printf '%s' "${tier%%@*}"; }

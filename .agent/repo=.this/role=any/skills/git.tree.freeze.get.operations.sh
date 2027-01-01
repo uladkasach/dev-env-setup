@@ -37,6 +37,7 @@ freeze_get_begin() {
 # the whole grove
 ######################################################################
 
+# .what = `get` with no name: each crew by its tier, and what a freeze would free
 freeze_get_all() {
   local tmp rc
   echo "🧊 git.tree.freeze get$([[ "$ARG_ALL" -eq 1 ]] && echo ' --all')"
@@ -71,21 +72,25 @@ freeze_get_grouped() {
     | .deep = (if .tier == "deep" then $s["grove=\(.bucket.grove)/\($bound)/\(.unit)/freeze=\(.bucket.freeze)"] else null end)'
 }
 
+# .what = what a crew's own record says: from the bucket, its dir, or its packed copy, by where it is
+freeze_get_told() { # <out>     rc 1 = the bucket's record could not be read, FREEZE_WHY says why
+  [[ "$(freeze_fact .tier)" == deep ]] && { freeze_deep_record_get "$1"; return; }
+  if [[ -d "$CREW_PATH" && "$(freeze_fact .git_dir)" != null ]]; then
+    crew_counts_get "$CREW_PATH" | jq -c --slurpfile facts "$GROVE_BACKUP_RUN_TMP/facts.json" '{ counts: ., put_down: $facts[0].put_down }' >"$1"
+    return 0
+  fi
+  freeze_fact '.packed // null' | jq -c . >"$1"
+  return 0
+}
+
 # .what = one crew that is named: what it has that no one else has seen, and who put it down
 freeze_get_dress() {
-  local tmp="$GROVE_BACKUP_RUN_TMP" tier why=""
-  tier="$(freeze_fact .tier)"
-  printf 'null' >"$tmp/told"
-  if [[ "$tier" == deep ]]; then
-    freeze_deep_record_get "$tmp/told" || { why="$FREEZE_WHY"; printf 'null' >"$tmp/told"; }
-  elif [[ -d "$CREW_PATH" && "$(freeze_fact .git_dir)" != null ]]; then
-    crew_counts_get "$CREW_PATH" | jq -c --slurpfile facts "$tmp/facts.json" '{ counts: ., put_down: $facts[0].put_down }' >"$tmp/told"
-  else
-    freeze_fact '.packed // null' | jq -c . >"$tmp/told"
-  fi
+  local tmp="$GROVE_BACKUP_RUN_TMP" why=""
+  freeze_get_told "$tmp/told" || { why="$FREEZE_WHY"; printf 'null' >"$tmp/told"; }
   jq -c --slurpfile told "$tmp/told" --arg why "$why" '.told = $told[0] | .told_why = (if $why == "" then null else $why end)' "$tmp/facts.json"
 }
 
+# .what = the crews of a grove, a branch of lines per tier
 freeze_get_groups_say() {
   local tmp="$GROVE_BACKUP_RUN_TMP"
   jq -rn --slurpfile classed "$tmp/classed.jsonl" --slurpfile named "$tmp/dressed.jsonl" --arg idle "$FREEZE_GET_IDLE" --arg deep_why "$FREEZE_DEEP_WHY" --arg at "$GIT_TREE_AT" "$FREEZE_WORDS_DEF$FREEZE_SIGN_DEF"'
@@ -119,6 +124,7 @@ freeze_get_groups_say() {
            | branches("   │  ")) end'
 }
 
+# .what = the grove's disk and ram, used of all, and what an eject of its idle crews would free
 freeze_get_iron_say() {
   local tmp="$GROVE_BACKUP_RUN_TMP" ram kb_used kb_all disk
   ram="$(grove_ram_used)"
@@ -135,6 +141,7 @@ freeze_get_iron_say() {
 # one crew, by name
 ######################################################################
 
+# .what = `get --name`: one crew, its tier, what it has, and the way back
 freeze_get_name() {
   local tmp rc tier
   CREW_NAME="$ARG_NAME"
@@ -169,6 +176,7 @@ freeze_get_told_here() {
     '{ put_down, branch, head_sha, counts: $counts, seats: $seats, let_go: (.record.let_go // []) }' "$GROVE_BACKUP_RUN_TMP/facts.json"
 }
 
+# .what = the lines of one crew
 freeze_get_name_say() { # <tier>
   local tier="$1" tmp="$GROVE_BACKUP_RUN_TMP" way seat
   local -a lines=()

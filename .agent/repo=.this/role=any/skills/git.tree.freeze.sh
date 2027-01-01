@@ -29,6 +29,7 @@
 ######################################################################
 set -uo pipefail
 
+# .what = what `--help` prints
 help() {
   echo "git.tree.freeze — put a crew down whole, to call back later: off the grove, or as far as you say"
   echo ""
@@ -379,6 +380,7 @@ freeze_set_name() {
 # the words it takes
 ######################################################################
 
+# .what = the words of the call, judged, then the read, the freeze of one, or the sweep they name
 freeze_main() {
   local see="see: rhx git.tree.freeze --help"
   if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi

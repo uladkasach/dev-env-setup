@@ -86,7 +86,7 @@ crew_tmux_read() { # <file> <tmux args…>
 ######################################################################
 crew_facts_get() {
   local d="$1" kind="$2" path="$3" unit="$4" index="${5:-}" org repo tree gd="" frozen tier beside_branch="" record_why=""
-  local unfinished="" lockfile=false modules=false out=false begun=false there=false gone=null packed=null bucket=null branch="" head="" upstream=""
+  local unfinished="" lockfile=false modules=false out=false begun=false there=false gone=null packed=null bucket=null branch="" head=""
   local talked="" moved="" in_way=false
   : >"$d/why"
   printf 'null' >"$d/packed"
@@ -105,7 +105,6 @@ crew_facts_get() {
     if [[ -n "$gd" ]]; then
       branch="$(grove_backup_git "$path" symbolic-ref -q HEAD 2>/dev/null)"
       head="$(grove_backup_git "$path" rev-parse -q --verify HEAD 2>/dev/null)"
-      upstream="$(grove_backup_git "$path" rev-parse --abbrev-ref '@{upstream}' 2>/dev/null)"
     fi
     if [[ -n "$gd" && -e "$gd/$GROVE_BACKUP_FROZEN_RECORD_NAME" ]]; then
       grove_backup_frozen_record_get "$gd/$GROVE_BACKUP_FROZEN_RECORD_NAME" "$org" "$repo" "$tree" >"$d/record" || { record_why="$GROVE_BACKUP_FROZEN_WHY"; printf 'null' >"$d/record"; }
@@ -153,11 +152,11 @@ crew_facts_get() {
     --arg tier "${tier%%$'\t'*}" --arg beside "${tier##*$'\t'}" --arg beside_branch "$beside_branch" --arg why "$record_why" --arg gd "$gd" --arg file "$GROVE_BACKUP_FROZEN_RECORD_NAME" \
     --argjson now "${CREW_FACTS_NOW:-$(grove_backup_now)}" --argjson modules "$modules" --argjson lockfile "$lockfile" --argjson bucket "$bucket" --slurpfile packed "$d/packed" --arg talked "$talked" --arg moved "$moved" \
     --argjson begun "$begun" --argjson finish "$([[ "$there" == true && -z "$unfinished" && "${tier##*$'\t'}" != cold && -e "$frozen" ]] && echo true || echo false)" \
-    --arg branch "$branch" --arg head "$head" --arg upstream "$upstream" --argjson in_way "$in_way" '
+    --arg branch "$branch" --arg head "$head" --argjson in_way "$in_way" '
       def text: if . == "" then null else . end;
       ($record[0]) as $r | (($r.put_down.at // null) | if . == null then null else fromdateiso8601 * 1000 end) as $down
       | $who[0] + { name: $name, org: $org, repo: $repo, tree: $tree, kind: $kind, path: $path, unit: $unit, now: $now,
-          tier: $tier, beside: $beside, beside_branch: ($beside_branch | text), branch: ($branch | text), head_sha: ($head | text), upstream: ($upstream | text),
+          tier: $tier, beside: $beside, beside_branch: ($beside_branch | text), branch: ($branch | text), head_sha: ($head | text),
           git_dir: ($gd | text), modules: $modules, lockfile: $lockfile, bucket: $bucket, packed: $packed[0], history: $history[0],
           signs: { conversation: ($talked | tonumber? // null), git: ($moved | tonumber? // null) },
           # an install of it is unfinished · its dir is whole again, and what a rethaw or a cut freeze left is still there
@@ -292,7 +291,7 @@ crew_record_build() {
   jq -c --slurpfile seats "$out.seats" --argjson counts "$(crew_counts_get "$path")" --arg by "$by" --arg grove "$GROVE_BACKUP_GROVE" \
     --arg at "$(date -u -d "@$(grove_backup_now)" +%Y-%m-%dT%H:%M:%SZ)" --argjson v "$GROVE_BACKUP_FROZEN_RECORD_VERSION" --argjson laid "${laid:-0}" --argjson modules "${modules:-0}" "$FREEZE_SIGN_DEF"'
       .record as $r
-      | { v: $v, grove: $grove, org, repo, tree, path, branch, head_sha, upstream, git_entry: (if .kind == "worktree" then (.git_dir | split("/") | last) else null end),
+      | { v: $v, grove: $grove, org, repo, tree, path, branch, head_sha, git_entry: (if .kind == "worktree" then (.git_dir | split("/") | last) else null end),
           # the last freeze of it stays named until the next one begins: a pack a cut run left is told by that name
           put_down: (.put_down // { at: $at, by: $by, idle_since: (sign | if . == null then null else floor | todate end) }), freeze: ($r.freeze // null), seats: $seats[0], files: { contribution: null, conversation: null },
           # what a rethaw needs room for. once a tier has let a part go, the record of the tier above is what says it
@@ -489,6 +488,8 @@ crew_name_is_alike() { # <crew path>
   done
   return 1
 }
+
+# .what = a path as claude names its project dir
 crew_slug_of() { sed 's/[^A-Za-z0-9]/-/g' <<<"$1"; }
 crew_tmp_dir() { printf '/tmp'; }
 
@@ -506,11 +507,9 @@ crew_left_get() {
   org="$(grove_backup_unit_field "$unit" org)" repo="$(grove_backup_unit_field "$unit" repo)" tree="${path##*/}"
   frozen="$(grove_backup_frozen_dir "$org" "$repo" "$tree")"
   clone="$(grove_backup_seat_home)/git/$org/$repo"
-  if grove_facts_get "$d" "$path"; then
-    awk -F'\t' '$1 == "P" { print "a process: pid " $3 ", " substr($7, 1, 80) } $1 == "S" { print "a window: " $6 }' "$d/lines"
-  else
-    echo "could not read: $CREW_FACTS_WHY"
-  fi
+  grove_facts_get "$d" "$path"; rc=$?
+  [[ "$rc" -ne 0 ]] && echo "could not read: $CREW_FACTS_WHY"
+  [[ "$rc" -eq 0 ]] && awk -F'\t' '$1 == "P" { print "a process: pid " $3 ", " substr($7, 1, 80) } $1 == "S" { print "a window: " $6 }' "$d/lines"
   grove_backup_frozen_path_is_taken "$path" && echo "its dir: $path"
   [[ -e "$frozen" || -L "$frozen" ]] && echo "its packed copy: $frozen"
   gd="$clone/.git/worktrees/$entry"
