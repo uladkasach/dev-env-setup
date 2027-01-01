@@ -5,6 +5,7 @@ mv <frozen>/packed.new <frozen>/packed
 git ~/git/acme/gadget index-pack
 git ~/git/acme/gadget config
 git ~/git/acme/gadget config
+rm <crew>
 mkdir ~/git/acme/_worktrees
 git ~/git/acme/gadget update-ref
 git ~/git/acme/gadget worktree <crew>

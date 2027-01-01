@@ -17,12 +17,12 @@ rc=0
 🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · access denied: s3:PutObject · <age> · last ok <age> ago
-   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 0 skipped · 0 failed · 8 not reached
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · <n> skipped · 0 failed · <n> not reached
    │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       ├─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
-      └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
+      └─ the run's full text, as ground (<seat> cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, never enrolled, the ground seat
 rc=0
@@ -33,7 +33,7 @@ rc=0
    └─ backup: ✗ NOT ENROLLED
       └─ fix: rhx grove.provision --what 5.27.backup --mode apply
 
-## · status, never enrolled, the camper seat
+## · status, never enrolled, the <seat> seat
 rc=0
 🐢 lets read the backup...
 
@@ -78,7 +78,7 @@ rc=0
    │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
-      └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
+      └─ the run's full text, as ground (<seat> cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, failed: the grove name undeclared
 rc=0
@@ -92,7 +92,7 @@ rc=0
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
       ├─ owed by ahbode/infrastructure: the grove name, declared at <fixture>/etc/name (owed item 2)
-      └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
+      └─ the run's full text, as ground (<seat> cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, failed: zero units
 rc=0
@@ -105,7 +105,7 @@ rc=0
    │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
-      └─ a run of zero subjects is never a ✓; read the walk as ground, since camper cannot read the journal: sudo journalctl -u grove-backup -n 50
+      └─ a run of zero subjects is never a ✓; read the walk as ground, since <seat> cannot read the journal: sudo journalctl -u grove-backup -n 50
 
 ## · status, failed: a rebuilt box that kept a dead grove's name
 rc=0
@@ -114,12 +114,12 @@ rc=0
 🗄️ git.tree.backup.get
    ├─ grove: grove-1
    ├─ backup: ✗ FAILED · grove=grove-1 holds a backup this box never wrote · <age> · never ok
-   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · 0 skipped · 0 failed · 8 not reached
+   │  ├─ last run: <date>T<hh:mm>Z · 8 subjects · 0 put · <n> skipped · 0 failed · <n> not reached
    │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: never
    └─ why
-      ├─ if this box replaced grove-1, as camper: restore first, cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --all; then adopt the prefix, /usr/local/lib/grove-backup/grove-backup --adopt
-      └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
+      ├─ if this box replaced grove-1, as <seat>: restore first, cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --all; then adopt the prefix, /usr/local/lib/grove-backup/grove-backup --adopt
+      └─ the run's full text, as ground (<seat> cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, failed: one unit with no room on the disk
 rc=0
@@ -134,7 +134,7 @@ rc=0
    └─ why
       ├─ free space on the disk that holds <fixture>/state, then: sudo systemctl start grove-backup.service
       ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x: disk · <n> MiB free; this needs <n> MiB and keeps <n> MiB free
-      └─ the run's full text, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50
+      └─ the run's full text, as ground (<seat> cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, failed: a tree whose commits ride in no unit
 rc=0

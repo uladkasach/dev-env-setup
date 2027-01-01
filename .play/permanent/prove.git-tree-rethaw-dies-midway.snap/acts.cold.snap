@@ -1,5 +1,6 @@
 mkdir <engine>/locks
 git ~/git/acme/gadget index-pack
+rm <crew>
 mkdir ~/git/acme/_worktrees
 git ~/git/acme/gadget worktree <crew>
 cp <crew>.grove-restore.unfinished <git dir>/grove-restore.unfinished

@@ -40,6 +40,8 @@ mv <frozen>/gone <frozen>/trash
 mkdir <frozen>/trash
 mv <git dir> <frozen>/trash/grove-freeze.entry
 rm <frozen>/trash
+mkdir ~/git/acme/_worktrees
+mv <scratch>/tombstone <crew>
 put <frozen>/packed/contribution.tar.gz <bucket>/contribution.tar.gz
 put <frozen>/packed/conversation.tar.gz <bucket>/conversation.tar.gz
 put <frozen>/packed/crew.json <bucket>/crew.json
@@ -49,6 +51,8 @@ git ~/git/acme/gadget update-ref
 git ~/git/acme/gadget config
 rm <mark>.json <mark>.stamp
 rm <mark>.json <mark>.stamp
+mkdir ~/git/acme/_worktrees
+mv <scratch>/tombstone <crew>
 rm <mark>.json <mark>.stamp
 rm <mark>.json <mark>.stamp
 mv <frozen>/packed <frozen>/trash

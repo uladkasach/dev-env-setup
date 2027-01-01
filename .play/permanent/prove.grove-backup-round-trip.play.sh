@@ -1475,14 +1475,16 @@ BUCKET="$fixture/bucket"; STATE="$fixture/state"; HOME_ROOT="$fixture/dead"
 
 ######################################################################
 # the texts a human reads after a restore — every byte snapped
-#   masked: the fixture dir, the seat name, each sha, each date
+#   masked: the fixture dir, the seat name (this box's and the fixture's, one mask, so a box whose
+#   own seat is camper reads the same), each sha, each date, and how many subjects a refusal cut
+#   off (the walk's order is the disk's own)
 ######################################################################
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"
 snapdir="$HERE/.play/permanent/prove.grove-backup-round-trip.snap"
 mask() {
-  sed -e "s#$fixture#<fixture>#g" -e "s#user=$ME\b#user=<seat>#g" -e "s#/$ME/#/<seat>/#g" -e "s#\b$ME\b#<seat>#g" \
-      -e 's#[0-9]\+ MiB#<n> MiB#g' -e 's#[0-9a-f]\{8\}\b#<sha>#g' -e 's#[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}#<date>#g' \
+  sed -e "s#$fixture#<fixture>#g" -e "s#user=$ME\b#user=<seat>#g" -e "s#/$ME/#/<seat>/#g" -e "s#\b$ME\b#<seat>#g" -e 's#\bcamper\b#<seat>#g' \
+      -e 's#[0-9]\+ skipped · 0 failed · [0-9]\+ not reached#<n> skipped · 0 failed · <n> not reached#' -e 's#[0-9]\+ MiB#<n> MiB#g' -e 's#[0-9a-f]\{8\}\b#<sha>#g' -e 's#[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}#<date>#g' \
       -e 's#T[0-9]\{2\}:[0-9]\{2\}:[0-9]\{2\}Z#T<hh:mm:ss>Z#g' -e 's#T[0-9]\{2\}:[0-9]\{2\}Z#T<hh:mm>Z#g' -e 's#\b[0-9]\+[smhd] ago#<age> ago#g' -e 's#· [0-9]\+[smhd]$#· <age>#' -e 's#· [0-9]\+[smhd] · #· <age> · #g' \
       -e 's#T[0-9]\{4\}Z#T<hhmm>Z#g' -e 's#^\(   ├─ <date>T<hh:mm>Z\) #\1   #' -e 's#\b[0-9.]\+ \(B\|KB\|MB\|GB\)\b#<bytes>#g' -e 's#"bytes": [0-9]\+#"bytes": <n>#g'
 }
