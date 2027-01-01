@@ -1,9 +1,9 @@
 🗄️ git.grove.backup.backfill --what chains --mode apply
    ├─ grove: g
    ├─ chains: 3 over 2 subjects · 2 KB
-   ├─ ✋ user=u/home=.claude · chain 2026-12-01T0900Z → 2026-12-01 · 373 B · seg 0001 is absent; lost from 2026-12-01T09:00Z on
-   ├─ ✓ user=u/org=acme/repo=widget/tree=widget/actors · chain 2026-12-03T0900Z → 2026-12-03 · 294 B
-   ├─ ✓ user=u/home=.claude · chain 2026-12-04T0900Z → 2026-12-04 · 377 B
+   ├─ ✋ user=u/home=.claude · chain 2026-12-01T0900Z → 2026-12-01 · <size> · seg 0001 is absent; lost from 2026-12-01T09:00Z on
+   ├─ ✓ user=u/org=acme/repo=widget/tree=widget/actors · chain 2026-12-03T0900Z → 2026-12-03 · <size>
+   ├─ ✓ user=u/home=.claude · chain 2026-12-04T0900Z → 2026-12-04 · <size>
    └─ ✋ ConstraintError: 1 chain lost a part; each other one has its whole file
       ├─ user=u/home=.claude · chain 2026-12-01T0900Z · seg 0001 is absent; lost from 2026-12-01T09:00Z on
       └─ each old chain stays until you say so: rhx git.grove.backup.backfill --what chains --let-go

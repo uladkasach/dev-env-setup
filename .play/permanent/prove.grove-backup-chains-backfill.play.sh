@@ -95,7 +95,8 @@ lays() { # <key> <as-of dir>
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"
 snapdir="$HERE/.play/permanent/prove.grove-backup-chains-backfill.snap"
-snap() { play_snap_verify dir="$snapdir" name="$1" actual="$(sed -e "s|$ROOT|<root>|g" -e "s|$HERE|<checkout>|g" "$ROOT/out")" || failed=1; }
+# a gzip of another version makes a file a few bytes more or less
+snap() { play_snap_verify dir="$snapdir" name="$1" actual="$(sed -E -e 's/ · [0-9]+ B\b/ · <size>/g' -e "s|$ROOT|<root>|g" -e "s|$HERE|<checkout>|g" "$ROOT/out")" || failed=1; }
 
 echo "   plan"
 fresh; run; rc=$?

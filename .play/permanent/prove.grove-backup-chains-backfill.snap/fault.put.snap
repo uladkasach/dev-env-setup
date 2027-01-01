@@ -1,7 +1,7 @@
 🗄️ git.grove.backup.backfill --what chains --mode apply
    ├─ grove: g
    ├─ chains: 3 over 2 subjects · 2 KB
-   ├─ ✓ user=u/home=.claude · chain 2026-12-01T0900Z → 2026-12-02 · 376 B
+   ├─ ✓ user=u/home=.claude · chain 2026-12-01T0900Z → 2026-12-02 · <size>
    └─ 💥 MalfunctionError: the put of grove=g/bound=inside/user=u/org=acme/repo=widget/tree=widget/actors/date=2026-12-03.tar.gz failed: AccessDenied: this put is refused
       ├─ its chain stays as it was, and passes go on
       └─ rerun: it begins at this chain

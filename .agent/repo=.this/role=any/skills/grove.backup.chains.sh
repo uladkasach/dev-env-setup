@@ -16,9 +16,6 @@
 
 GROVE_BACKUP_CHAIN_VERSION=1
 
-# .what = is <key> a segment of a chain? rc 0 = yes
-grove_backup_key_is_chain() { [[ "$1" == */chain=*/seg=*.tar.gz ]]; }
-
 # .what = the chain unit id of each segment key in <keys file> (its first field): drop `grove=<slug>/`,
 #   its lane, and `/chain=…/seg=NNNN.tar.gz`; a key that is no segment, or sits in another bound, prints naught
 grove_backup_chain_units_of_keys() {

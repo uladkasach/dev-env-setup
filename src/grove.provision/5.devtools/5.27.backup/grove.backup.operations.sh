@@ -827,7 +827,7 @@ grove_backup_unit_rank() {
   esac
 }
 
-# (the newest rules, `units_latest` · `units_listed` · `units_latest_field`, live in grove.backup.snapshots.sh)
+# (the newest rules, `units_latest` · `units_less_beside` · `units_latest_field`, live in grove.backup.snapshots.sh)
 
 # .what = one seat's units from a units_latest file, in the order `--all` lays them
 #   (grove_backup_unit_rank): a worktree finds its clone laid first

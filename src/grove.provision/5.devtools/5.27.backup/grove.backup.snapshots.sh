@@ -35,14 +35,9 @@ grove_backup_units_latest() {
     | sort -t$'\t' -k1,1
 }
 
-# .what = every unit a human may restore, from list lines on stdin: each unit's latest object
-#   (grove_backup_units_latest), less each conversation whose tree is listed
-#   out: as grove_backup_units_latest, sorted by unit
+# .what = units_latest lines on stdin, less each conversation whose tree is among them
 # .why one list for `get` and the restore alike: a tree's conversation lists beside it and lays right
 #   after it, never apart; one whose tree never landed still lists, and lays alone
-grove_backup_units_listed() { grove_backup_units_latest | grove_backup_units_less_beside; }
-
-# .what = units_latest lines on stdin, less each conversation whose tree is among them
 grove_backup_units_less_beside() {
   awk -F'\t' '
     { line[NR] = $0; unit[NR] = $1; seen[$1] = 1 }
