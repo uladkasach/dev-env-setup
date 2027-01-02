@@ -147,7 +147,7 @@ freeze_sweep_plan() {
     freeze_sweep_let_go_say "would let go"
     freeze_sweep_iron_say
     freeze_sweep_room_say
-    [[ "$ARG_INTO" != warm && "$ARG_INTO" != cool ]] && echo "   ├─ no plan can foresee: too little room for a pack, a put denied, a pack that reads back unlike, a file that moves as it is packed"
+    [[ "$ARG_INTO" != warm && "$ARG_INTO" != cool && "$(jq -s 'any(.[]; .how == "gone")' "$tmp/ended.jsonl")" == true ]] && echo "   ├─ no plan can foresee: too little room for a pack, a put denied, a pack that reads back unlike, a file that moves as it is packed"
     freeze_sweep_next_say "$rc" 0
   } | verb_sink
   return "$rc"

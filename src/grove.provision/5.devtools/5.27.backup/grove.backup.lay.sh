@@ -1042,6 +1042,7 @@ grove_backup_lay_clone() {
 
   if [[ -n "$LAY_INTO" && -e "$target" ]]; then
     grove_backup_lay_say "✋ ConstraintError: $target is present; --into lays a subject only where naught is"
+    grove_backup_lay_say "   └─ name a dir that is not there yet: --into $target.2"
     return "$UNIT_REFUSED"
   fi
   if [[ -e "$target" && ! -d "$target/.git" ]]; then

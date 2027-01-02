@@ -78,6 +78,7 @@ one per choice. a case with a file of its own disputes a reviewer. withdrawn = t
 | F72 | a tombstone is a read-only file at the very path of the crew's dir, at cold as at deep | clean | open | 90% |
 | F73 | the verbs read a frozen crew's files by their path, and the engine judges the seats of its record, until the verbs move to their role | clean | open | 85% |
 | F74 | pnpm's shared cache is pruned by the freeze itself, once it read afresh that no install runs | clean | open | 85% |
+| F75 | a bare grove slug may be in this public repo; one that is an `exid` value, or sits beside an address, may not | dirty, in part | open | 90% |
 
 ## F74 — who prunes pnpm's shared cache
 

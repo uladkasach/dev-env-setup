@@ -71,6 +71,17 @@ claim "sha · empty is never equal" bash -c "source '$HERE/.agent/repo=.this/rol
 claim "days left · a marker 1 day old leaves 2" test "$(grove_backup_recover_days_left_get "$(at 1)" "$(date -u +%s)")" == 2
 claim "days left · a marker 4 days old leaves 0, never below" test "$(grove_backup_recover_days_left_get "$(at 4)" "$(date -u +%s)")" == 0
 
+# each kind of subject is named to a restore by words of its own
+while IFS='|' read -r unit words; do
+  claim "restore words · $unit" test "$(recover_restore_words "user=u/$unit")" == "$words"
+done <<'EOF'
+home=.claude|--home .claude
+org=acme/orphan=widget.lost|--orphan acme/widget.lost
+org=acme/repo=widget/setaside=widget.old|--of acme/widget --setaside widget.old
+org=acme/repo=widget/tree=widget|--of acme/widget --tree widget
+org=acme/repo=widget/tree=widget.x/actors|--of acme/widget --tree widget.x
+EOF
+
 # plan acts on naught
 reset; expired 2026-11-20 STANDARD
 recover --from grove-1 --subject "$S" --day 2026-11-20 --mode plan; rc=$?

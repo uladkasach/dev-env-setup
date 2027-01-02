@@ -157,7 +157,7 @@ refusal() { # <name> <facts, over a crew at deep> <what it must say, or naught>
     beside_branch: null, branch: null, git_dir: null, put_down: null, record_why: null, record_file: "/s/git/r.json", clones: [], windows: [], owed: $owed, tip: null, out_at: null,
     of: { branch: "refs/heads/beav/x", head_sha: ("a" * 40) } } | '"$2" | rethaw_refusals_of_facts "cd <here> &&" /s/git/acme/widget)"
   claim "$1" "$([[ -n "$got" ]] && jq -r .what <<<"$got")" "$3"
-  [[ -z "$got" ]] || refused+="## $1"$'\n'"$(jq -r '"✋ \(.what)", (.fix[] | "   ├─ \(.)")' <<<"$got")"$'\n\n'
+  [[ -z "$got" ]] || refused+="## $1"$'\n'"$(jq -r '"✋ \(.what)", (.fix[] | if startswith("\t") then "   │  ├─ \(ltrimstr("\t"))" else "   ├─ \(.)" end)' <<<"$got")"$'\n\n'
 }
 refused=""
 a_head="$(printf 'a%.0s' {1..40})" b_head="$(printf 'b%.0s' {1..40})"

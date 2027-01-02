@@ -247,7 +247,8 @@ prove_main() {
   grove_backup_migration_receipt_get "$stamp" "$legacy_n" "$versions_n" "$lane_n" "$head_n" "$objects" "$aside_bad" >"$receipt" || verify_malfunction "could not make the receipt" "check jq"
   sha="$(sha256sum "$receipt" | cut -d' ' -f1)"
   grove_backup_s3_put "$receipt" "grove=$GROVE_BACKUP_GROVE/$GROVE_BACKUP_BOUND_INSIDE/.proof/migration.json" "$sha"; rc=$?
-  [[ "$rc" -ne 0 ]] && verify_malfunction "could not put the receipt: ${GROVE_BACKUP_AWS_ERR:-aws gave no words}" "the grove's own put grant covers its bound's dot prefix"
+  [[ "$rc" -eq 3 ]] && verify_malfunction "could not put the receipt: ${GROVE_BACKUP_AWS_ERR:-aws gave no words}" "the grove's own put grant covers its bound's dot prefix"
+  [[ "$rc" -ne 0 ]] && verify_malfunction "could not put the receipt: ${GROVE_BACKUP_AWS_ERR:-aws gave no words}" "once it answers, run the proof again"
   echo "   ├─ receipt: $GROVE_BACKUP_BOUND_INSIDE/.proof/migration.json ($objects objects in the bound)"
 
   if [[ $((legacy_n + versions_n + lane_n + head_n + aside_bad)) -gt 0 ]]; then
@@ -264,9 +265,14 @@ prove_main() {
       fi
       verify_constraint "this grove is not migrated" "a lay was refused: read the cause above, fix it, rerun the proof"
     fi
-    verify_constraint "this grove is not migrated" \
-      "legacy or old versions without migrate: rerun rhx git.grove.backup.migrate --mode apply" \
-      "keepers in the old lane: a pass moves them in$([[ -n "$admin_grove" ]] && echo " (a grove with no box has no pass: infra keeps its old-lane prefix expiry off)"); a bad head or a refused lay: read the key named above"
+    # a line for each count above zero, and none for the rest. a grove with no box is let go from the admin's seat
+    local again="rhx git.grove.backup.migrate --mode apply" moved="a pass moves them in"
+    [[ -n "$admin_grove" ]] && { again="rhx git.forest.backup.migrate --grove $admin_grove --mode apply"; moved="no pass moves them, since this grove has no box. infra keeps the expiry of its old-lane prefix off"; }
+    local -a fix=()
+    [[ $((legacy_n + versions_n)) -gt 0 ]] && fix+=("legacy or old versions without migrate: $again")
+    [[ "$lane_n" -gt 0 ]] && fix+=("keepers in the old lane: $moved")
+    [[ $((head_n + aside_bad)) -gt 0 ]] && fix+=("a bad head, or a refused lay: read the key named above")
+    verify_constraint "this grove is not migrated" "${fix[@]}"
   fi
   echo "   └─ ✓ every count at zero: $(grove_backup_plural "$objects" object) in the bound"
 }

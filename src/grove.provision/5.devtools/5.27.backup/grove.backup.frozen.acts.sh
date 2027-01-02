@@ -24,7 +24,8 @@ GROVE_BACKUP_FROZEN_FETCHED_AGAIN=(.env '.env.*' .envrc '*.pem' '*.key' '*.p12' 
 # .what = a shape above that is a hand's own work all the same: a template
 GROVE_BACKUP_FROZEN_TEMPLATES=('*.example' '*.sample' '*.template')
 
-# .what = stop an act: its exit, its cause, and each line of the way out, for the verb to say
+# .what = stop an act: its exit, its cause, and each line of the way out, for the verb to say. a line that starts with
+#   a tab is one of the line above it
 grove_backup_frozen_stop() { # <rc> <what> [<fix>…]
   local rc="$1"
   GROVE_BACKUP_FROZEN_WHY="$2"
@@ -54,9 +55,9 @@ grove_backup_frozen_half_stop() { # <dir of both files> <half> <unit> <grove>
   tree="$(grove_backup_unit_field "$3" tree)"
   GROVE_BACKUP_FROZEN_TORN=1
   grove_backup_frozen_stop 1 "its packed $2 is not the file its record names: $1/$2.tar.gz" "naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:" \
-    "mkdir -p ~/aside && mv -T $(grove_backup_frozen_dir_of "$3") ~/aside/$tree.torn" \
-    "$(grove_backup_frozen_daily_line "$3" "$4")" \
-    "$GROVE_BACKUP_FROZEN_AT rhx git.tree.rethaw --name $tree --mode apply"
+    $'\t'"mkdir -p ~/aside && mv -T $(grove_backup_frozen_dir_of "$3") ~/aside/$tree.torn" \
+    $'\t'"$(grove_backup_frozen_daily_line "$3" "$4")" \
+    $'\t'"$GROVE_BACKUP_FROZEN_AT rhx git.tree.rethaw --name $tree --mode apply"
 }
 
 # .what = what goes ahead of a verb in a line to copy, so it runs from any dir

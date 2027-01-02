@@ -53,8 +53,8 @@ freeze_get_all() {
   # what git, or a record in the bucket, says of a crew is asked of those that are named alone
   freeze_at "reads what each has"
   # who reads this looks for room: those at rest first, and of them the one that gives the most back
-  jq -sc --argjson all "$ARG_ALL" --argjson lines "$FREEZE_GET_LINES" --argjson wait "$wait" '
-    group_by(.group)[] | sort_by((.still // 0) < $wait, -(.deep // .own // 0), .name) | (if $all == 1 then . else .[0:$lines] end)[]' "$tmp/classed.jsonl" >"$tmp/named.jsonl"
+  jq -sc --argjson all "$ARG_ALL" --argjson lines "$FREEZE_GET_LINES" --argjson wait "$wait" "$FREEZE_SIGN_DEF"'
+    group_by(.group)[] | sort_by(((.still // 0) < $wait or any(.clones[]?; at_work)),-(.deep // .own // 0), .name) | (if $all == 1 then . else .[0:$lines] end)[]' "$tmp/classed.jsonl" >"$tmp/named.jsonl"
   grove_crews_each freeze_get_dress "$tmp/named.jsonl" "$tmp/dressed.jsonl" || freeze_refuse_none $?
   freeze_tick_end
   echo "   ├─ at each tier: those idle $FREEZE_GET_IDLE or more first, the largest ahead"

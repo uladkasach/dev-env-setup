@@ -473,14 +473,14 @@ rc=0
 🐢 lets wait on the switch...
 
 🐚 git.commit.switch.await --within 5 --every 1
-   └─ ✔ open after 0s
+   └─ ✔ open after <secs>
 
 ## switch.await · a closed switch refuses at the bound
 rc=2
 🐢 lets wait on the switch...
 
 🐚 git.commit.switch.await --within 1 --every 1
-   └─ ✋ ConstraintError: still closed after 1s
+   └─ ✋ ConstraintError: still closed after <secs>
       └─ the human opens it: git.commit.uses allow --global
 
 ## switch.await · an unknown answer is a malfunction
@@ -488,8 +488,8 @@ rc=1
 🐢 lets wait on the switch...
 
 🐚 git.commit.switch.await --within 1 --every 1
-💥 MalfunctionError: the global switch answered in an unknown shape
-   └─ it said: gibberish
+   └─ 💥 MalfunctionError: the global switch answered in an unknown shape
+      └─ it said: gibberish
 
 ## pnpm.patch · --help
 rc=0
@@ -846,8 +846,8 @@ rc=0
 #   host      this box's hostname as a bare word, a distro default aside
 #   machine   an ec2 instance id
 #   exid      a grove slug (`grove-<org>-…-v<date>`) given as the value of an `exid`
-#             tag (`--exid <slug>`, `exid: <slug>`, `tag:exid,Values=<slug>`): a lookup reads that tag, so the
-#             slug alone finds a real instance
+#             tag (`--exid <slug>`, `exid: <slug>`, `tag:exid,Values=<slug>`), on one line or on two (`"Key": "exid"`,
+#             then `"Value": "<slug>"`): a lookup reads that tag, so the slug alone finds a real instance
 #
 #   the grove-slug carve-out (`rule.forbid.dox-in-public-repo`, the section on grove
 #   slugs): a bare slug is NOT address detail, since it names a box and reaches none,
@@ -908,18 +908,22 @@ exit:
 ## fault.verify · no --play refuses
 rc=2
 ✋ ConstraintError: --play is required
+   └─ rhx play.fault.verify --play <slug> --fault <file> <old text> <new text>
 
 ## fault.verify · a bare --play refuses
 rc=2
 ✋ ConstraintError: --play needs a value
+   └─ rhx play.fault.verify --play <slug> --fault <file> <old text> <new text>
 
 ## fault.verify · a play that is not there refuses
 rc=2
 ✋ ConstraintError: no play .play/permanent/prove.absent.play.sh
+   └─ see the plays there are: tree .play/permanent -L 1 -P '*.play.sh'
 
 ## fault.verify · no --fault refuses
 rc=2
 ✋ ConstraintError: at least one --fault is required
+   └─ rhx play.fault.verify --play <slug> --fault <file> <old text> <new text>
 
 ## fault.verify · a --fault of two words refuses
 rc=2
@@ -934,6 +938,7 @@ rc=2
 ## fault.verify · a file that is not there refuses
 rc=2
 ✋ ConstraintError: no file src/absent.sh
+   └─ name it from the top of this checkout: <repo>
 
 ## fault.verify · a text that is not in it refuses
 rc=2
@@ -953,20 +958,21 @@ rc=2
 ## fault.verify · a play that is red with no fault refuses
 rc=2
 🐚 play.fault.verify --play prove.red
-   │  💥 MalfunctionError: red from the start
-✋ ConstraintError: the play is not green on the copy with no fault in it: exit 1
-   └─ the copy has src .play/permanent .agent/repo=.this, and is no git checkout. make it green first
+   ├─ no fault · red
+   │  └─ 💥 MalfunctionError: red from the start
+   └─ ✋ ConstraintError: the play is not green on the copy with no fault in it: exit 1
+      └─ the copy has src .play/permanent .agent/repo=.this, and is no git checkout. make it green first
 
 ## fault.verify · one caught, one not
 rc=1
 🐚 play.fault.verify --play prove.limit
    ├─ no fault · green
    ├─ limit.sh · LIMIT=3 → LIMIT=9
-   │  ├─ caught ✔ · 1 claim(s)
-   │  │  💥 MalfunctionError: the limit is 9, want 3
+   │  └─ caught ✔ · 1 claim failed
+   │     └─ 💥 MalfunctionError: the limit is 9, want 3
    ├─ limit.sh · LIMIT=3 → LIMIT=3 # the same
-   │  ├─ 💥 NOT caught · the play's exit was 0
-   │  │  • the limit ✔
+   │  └─ 💥 NOT caught · the play's exit was 0
+   │     └─ • the limit ✔
    └─ 2 planted · 1 not caught
 
 ## fault.verify · each one caught
@@ -974,7 +980,7 @@ rc=0
 🐚 play.fault.verify --play prove.limit
    ├─ no fault · green
    ├─ limit.sh · LIMIT=3 → LIMIT=9
-   │  ├─ caught ✔ · 1 claim(s)
-   │  │  💥 MalfunctionError: the limit is 9, want 3
+   │  └─ caught ✔ · 1 claim failed
+   │     └─ 💥 MalfunctionError: the limit is 9, want 3
    └─ 1 planted · 0 not caught
 

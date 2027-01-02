@@ -12,7 +12,7 @@
 #   2. a multi-segment grove slug — passes
 #   3. an instance id             — flagged as machine
 #   4. the bite                   — a scanner copy with the instance pattern cut misses case 3
-#   5. a slug as an exid value    — flagged as exid (the carve-out's trigger)
+#   5. a slug as an exid value    — flagged as exid (the carve-out's trigger), on one line or on two
 #   6. a slug beside an ip        — the ip is flagged (the carve-out's cover)
 #
 # .what it does to the box
@@ -106,6 +106,20 @@ claim "5e. it is named as an exid hit" has "$out" "exid  $ONE"
 repo_with "{ \"Name\": \"tag:exid\", \"Values\": [\"$TWO\"] }"
 out="$(scan_with "$SKILL")"; rc=$?
 claim "5f. and so does the same filter as json" has "$out" "exid  $TWO"
+# the same tag and its value on lines of their own, as the aws cli prints them
+repo_with "$(printf '{\n    "Key": "exid",\n    "Value": "%s"\n},' "$ONE")"
+out="$(scan_with "$SKILL")"; rc=$?
+claim "5g. a tag on one line and its slug on the next fails the scan (exit 1)" [ "$rc" -eq 1 ]
+claim "5h. it is named as an exid hit, at the slug's own line" has "$out" "exid  $ONE  (note.md:3)"
+repo_with "$(printf '{\n    "Value": "%s",\n    "Key": "exid"\n},' "$TWO")"
+claim "5i. and so does the slug ahead of its tag" has "$(scan_with "$SKILL")" "exid  $TWO"
+repo_with "$(printf -- '- Key: exid\n  Value: %s' "$ONE")"
+claim "5j. and so does the pair as yaml" has "$(scan_with "$SKILL")" "exid  $ONE"
+repo_with "$(printf '"Name": "tag:exid",\n"Values": [\n  "%s"\n]' "$TWO")"
+claim "5k. and so does a filter whose value sits two lines down" has "$(scan_with "$SKILL")" "exid  $TWO"
+repo_with "$(printf 'the exid tag is how a wake finds a box.\n%s is one of ours\n' "$ONE")"
+out="$(scan_with "$SKILL")"; rc=$?
+claim "5l. a sentence on the tag beside one that names a grove passes (exit 0)" [ "$rc" -eq 0 ]
 
 # case 6 — the carve-out's cover: a slug beside an address still hits as the address
 # (the address is built at run time, so no tracked line carries an ip for the scanner to hit)

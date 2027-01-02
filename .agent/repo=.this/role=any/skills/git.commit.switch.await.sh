@@ -68,13 +68,14 @@ read_switch() {
   (( cap < 5 )) && cap=5
   (( cap > 60 )) && cap=60
   out="$(timeout -k 5 "$cap" rhx git.commit.uses.global get </dev/null)" || {
-    echo "💥 MalfunctionError: the global switch read failed" >&2
+    echo "   └─ 💥 MalfunctionError: the global switch read failed" >&2
+    echo "      └─ see why: rhx git.commit.uses.global get" >&2
     return 1
   }
   [[ "$out" == *"global: not blocked"* ]] && { echo open; return 0; }
   [[ "$out" == *"global: blocked"* ]] && { echo closed; return 0; }
-  echo "💥 MalfunctionError: the global switch answered in an unknown shape" >&2
-  echo "   └─ it said: $out" >&2
+  echo "   └─ 💥 MalfunctionError: the global switch answered in an unknown shape" >&2
+  echo "      └─ it said: $out" >&2
   return 1
 }
 

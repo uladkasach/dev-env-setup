@@ -5,7 +5,7 @@
    ├─ live   5 · 3 idle 3d or more
    │  ├─ gadget.quotes   idle 20d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  ├─ gadget.tidy     idle 16d   2 uncommitted, 1 unpushed   ram <size>   files <size>
-   │  ├─ gadget.hung     at work 3d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.stray    idle 15d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  └─ … 2 more, --all prints each
    ├─ warm   0
    ├─ cool   1
@@ -82,10 +82,10 @@
       ├─ each is as it was: the one here, cool, and the frozen one, deep
       ├─ there now: quotes-2, no clone up
       ├─ frozen: quotes, at deep
-      ├─ move the one that is there, then call both back
-      ├─ git -C <fixture>/dead/<seat>/git/acme/gadget worktree move <fixture>/dead/<seat>/git/acme/_worktrees/gadget.quotes <fixture>/dead/<seat>/git/acme/_worktrees/gadget.quotes-2
-      ├─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes-2 --mode apply
-      └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes --mode apply
+      └─ move the one that is there, then call both back
+         ├─ git -C <fixture>/dead/<seat>/git/acme/gadget worktree move <fixture>/dead/<seat>/git/acme/_worktrees/gadget.quotes <fixture>/dead/<seat>/git/acme/_worktrees/gadget.quotes-2
+         ├─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes-2 --mode apply
+         └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.quotes --mode apply
 
 ## t7 · exit 1
 🌅 git.tree.rethaw --name gadget.quotes --mode apply
@@ -130,8 +130,8 @@ you were frozen <when>, and called back <when>. your files, commits, and .temp a
    ├─ on: grove-1 (cloud), as <seat>
    ├─ at each tier: those idle 3d or more first, the largest ahead
    ├─ live   2
-   │  ├─ gadget.hung   at work 6d   2 uncommitted, 1 unpushed   ram <size>   files <size>
-   │  └─ gadget.asks   idle <mins>   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.asks   idle <mins>   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  └─ gadget.hung   at work 6d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    ├─ warm   0
    ├─ cool   2
    │  ├─ gadget            idle 3d   0 uncommitted, 0 unpushed   files <size>

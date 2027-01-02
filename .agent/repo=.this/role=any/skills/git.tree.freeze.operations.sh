@@ -201,7 +201,11 @@ FREEZE_WORDS_DEF='
     . as $l | ([$l[] | length] | max // 0) as $n
     | [range(0; $n) as $i | [$l[] | .[$i] // "" | length] | max] as $w
     | [$l[] | . as $one | [range(0; $n) as $i | select($w[$i] > 0) | ($one[$i] // "") | . + (" " * ($w[$i] - length))] | join("   ") | sub(" +$"; "")];
-  def branches($lead): . as $l | range(0; $l | length) as $i | "\($lead)\(if $i == ($l | length) - 1 then "└─ " else "├─ " end)\($l[$i])";
+  # a line that starts with a tab is one of the line above it
+  def branches($lead):
+    . as $l | range(0; $l | length) as $i | ($l[$i] | startswith("\t")) as $in | [$l[$i + 1:][] | startswith("\t")] as $next
+    | (if $in then ($next[0] // false | not) else ($next | all) end) as $last
+    | "\($lead)\(if $in then (if ($next | all) then "   " else "│  " end) else "" end)\(if $last then "└─ " else "├─ " end)\($l[$i] | ltrimstr("\t"))";
   def twigs($lead):
     . as $l | range(0; $l | length) as $i | ($i == ($l | length) - 1) as $last
     | "\($lead)\(if $last then "└─ " else "├─ " end)\($l[$i].head)", ($l[$i].under | branches("\($lead)\(if $last then "   " else "│  " end)"));'

@@ -12,10 +12,10 @@
    ├─ there now: beav/x-2, 1 of its clones up
    ├─ frozen: beav/x, at deep
    ├─ move the one that is there, then call both back
-   ├─ rhx duct.stop --on duct:///widget.feat-x/mechanic
-   ├─ git -C /s/git/acme/widget worktree move /s/git/acme/_worktrees/widget.feat-x /s/git/acme/_worktrees/widget.feat-x-2
-   ├─ cd <here> && rhx git.tree.rethaw --name widget.feat-x-2 --mode apply
-   ├─ cd <here> && rhx git.tree.rethaw --name widget.feat-x --mode apply
+   │  ├─ rhx duct.stop --on duct:///widget.feat-x/mechanic
+   │  ├─ git -C /s/git/acme/widget worktree move /s/git/acme/_worktrees/widget.feat-x /s/git/acme/_worktrees/widget.feat-x-2
+   │  ├─ cd <here> && rhx git.tree.rethaw --name widget.feat-x-2 --mode apply
+   │  ├─ cd <here> && rhx git.tree.rethaw --name widget.feat-x --mode apply
 
 ## files with no git where it had its dir
 ✋ files that are no crew sit where widget.feat-x had its dir: /s/git/acme/_worktrees/widget.feat-x

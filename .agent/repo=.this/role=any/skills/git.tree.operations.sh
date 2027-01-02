@@ -19,13 +19,27 @@ GIT_TREE_AT="cd ~/git/more/dev-env-setup &&"
 VERB_HEADER_OPEN=0
 
 # .what = a refusal and its lines; `constraint` is for the caller to fix (exit 2), `malfunction` is the box's (exit 1)
+# .how  = a line that starts with a tab is one of the line above it, as a step is of the words that ask for it
 verb_refuse() { # <what> [<line>…]
-  local lead="" pad="   " line glyph left
+  local lead="" pad="   " line next glyph over
   [[ "$VERB_HEADER_OPEN" -eq 1 ]] && { lead="   └─ "; pad="      "; }
   echo "${lead}$1"
   shift
-  left="$#"
-  for line in "$@"; do left=$((left - 1)); glyph="├─"; [[ "$left" -eq 0 ]] && glyph="└─"; echo "$pad$glyph $line"; done
+  while [[ $# -gt 0 ]]; do
+    line="$1"
+    shift
+    # is there a line yet to come at the outer level?
+    over=0
+    for next in "$@"; do [[ "$next" == $'\t'* ]] || over=1; done
+    glyph="└─"
+    if [[ "$line" == $'\t'* ]]; then
+      [[ "${1:-}" == $'\t'* ]] && glyph="├─"
+      echo "$pad$([[ "$over" -eq 1 ]] && echo '│' || echo ' ')  $glyph ${line#$'\t'}"
+      continue
+    fi
+    [[ "$over" -eq 1 ]] && glyph="├─"
+    echo "$pad$glyph $line"
+  done
 }
 constraint()  { local what="$1"; shift; verb_refuse "✋ ConstraintError: $what" "$@" | verb_sink >&2; exit 2; }
 malfunction() { local what="$1"; shift; verb_refuse "💥 MalfunctionError: $what" "$@" | verb_sink >&2; exit 1; }

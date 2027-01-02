@@ -21,8 +21,8 @@
 #   host      this box's hostname as a bare word, a distro default aside
 #   machine   an ec2 instance id
 #   exid      a grove slug (`grove-<org>-…-v<date>`) given as the value of an `exid`
-#             tag (`--exid <slug>`, `exid: <slug>`, `tag:exid,Values=<slug>`): a lookup reads that tag, so the
-#             slug alone finds a real instance
+#             tag (`--exid <slug>`, `exid: <slug>`, `tag:exid,Values=<slug>`), on one line or on two (`"Key": "exid"`,
+#             then `"Value": "<slug>"`): a lookup reads that tag, so the slug alone finds a real instance
 #
 #   the grove-slug carve-out (`rule.forbid.dox-in-public-repo`, the section on grove
 #   slugs): a bare slug is NOT address detail, since it names a box and reaches none,
@@ -152,6 +152,24 @@ UNION='\.ts\.net|tskey-|([0-9]{1,3}\.){3}[0-9]{1,3}|@[A-Za-z0-9-]+\.|[0-9]{12}|a
 while read -r n; do
   scan_line "$(sed -n "${n}p" "$WORK/where")" "$(sed -n "${n}p" "$WORK/text")"
 done < "$WORK/candidates"
+
+# the same tag and its value, on lines of their own: the aws cli prints json so, and a yaml list does too. a line that is
+#   a slug alone, within two lines of one that is the word `exid` alone, is its value, whichever comes first
+# .why alone, each of them: a sentence that says `exid` beside one that names a grove gives no one a lookup
+while IFS= read -r hit; do HITS+=("$hit"); done < <(awk -v W="$WORK/where" '
+  BEGIN {
+    slug = "grove-[A-Za-z0-9-]+-v[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]"
+    key = "^[^A-Za-z0-9]*((Key|Name|key|name)[^A-Za-z0-9]+)?(tag:)?exid[^A-Za-z0-9]*$"
+    value = "^[^A-Za-z0-9]*((Values?|values?)[^A-Za-z0-9]+)?" slug "[^A-Za-z0-9]*$"
+  }
+  {
+    getline at < W
+    place = at; sub(/:[0-9]+$/, "", place); n = at; sub(/^.*:/, "", n)
+    if ($0 ~ key)   { k++; kp[k] = place; kn[k] = n + 0 }
+    if ($0 ~ value) { v++; vp[v] = place; vn[v] = n + 0; match($0, slug); vs[v] = substr($0, RSTART, RLENGTH) }
+  }
+  END { for (i = 1; i <= v; i++) for (j = 1; j <= k; j++) if (vp[i] == kp[j] && (vn[i] - kn[j]) ^ 2 <= 4) { print vp[i] ":" vn[i] "|exid|" vs[i]; break } }
+' "$WORK/text")
 
 echo "🌲 dox.diff.verify"
 # a count of one reads singular

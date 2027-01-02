@@ -10,6 +10,8 @@
 #   - no aws: the grove prefixes, each receipt, and each list are local files
 ######################################################################
 set -u
+# one answer names the bucket's file, which an admin's own box has elsewhere: pinned, so each box reads the same
+export GROVE_BACKUP_BUCKET_FILE=/etc/grove/backup.bucket
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=/dev/null

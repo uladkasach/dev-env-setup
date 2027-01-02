@@ -73,10 +73,10 @@
       ├─ each is as it was: the one here, warm, and the frozen one, deep
       ├─ there now: r-2, no clone up
       ├─ frozen: r, at deep
-      ├─ move the one that is there, then call both back
-      ├─ git -C <fixture>/dead/<seat>/git/acme/gadget worktree move <fixture>/dead/<seat>/git/acme/_worktrees/gadget.r <fixture>/dead/<seat>/git/acme/_worktrees/gadget.r-2
-      ├─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r-2 --mode apply
-      └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+      └─ move the one that is there, then call both back
+         ├─ git -C <fixture>/dead/<seat>/git/acme/gadget worktree move <fixture>/dead/<seat>/git/acme/_worktrees/gadget.r <fixture>/dead/<seat>/git/acme/_worktrees/gadget.r-2
+         ├─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r-2 --mode apply
+         └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
 
 ## another tree at its path, that a freeze put down
 🌅 git.tree.rethaw --name gadget.r --mode apply
@@ -92,10 +92,10 @@
    ├─ from: cold, frozen <a while> ago
    └─ 💥 MalfunctionError: its packed contribution is not the file its record names: <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.r/packed/contribution.tar.gz
       ├─ it is at cold
-      ├─ naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:
-      ├─ mkdir -p ~/aside && mv -T <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.r ~/aside/gadget.r.torn
-      ├─ cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.r
-      └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+      └─ naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:
+         ├─ mkdir -p ~/aside && mv -T <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.r ~/aside/gadget.r.torn
+         ├─ cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.r
+         └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
 
 ## from cold
 🌅 git.tree.rethaw --name gadget.r --mode apply

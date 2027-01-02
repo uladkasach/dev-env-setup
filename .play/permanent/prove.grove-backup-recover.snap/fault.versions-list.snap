@@ -1,2 +1,3 @@
 💥 MalfunctionError: could not read the versions of org=acme/repo=widget/tree=widget
-   └─ the endpoint timed out
+   ├─ the endpoint timed out
+   └─ once it answers, run this again

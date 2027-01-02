@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ######################################################################
 # .what = a freeze cut ahead of each of its acts, and midway through each delete: the crew is whole at every
-#   one, and after a pass that comes by next. then the same line again takes it down with naught left, or a
-#   rethaw has it live again
+#   one, and after a pass that comes by next. from each one, the same line again takes it down with naught left, and
+#   a rethaw has it live again
 #
 # .why the acts are counted and never listed here: an act added to the freeze is cut too, with no hand on
 #   this play. the list of them is a snapshot, so a new one shows
@@ -117,10 +117,10 @@ echo "   [freeze.i001] cut ahead of each, and midway through each delete"
 run || { echo "   💥 MalfunctionError: a pass of the whole fixture failed" >&2; cat "$fixture/run.out" >&2; exit 1; }
 
 # .what = one cut: the crew is whole at it, and after a pass. then the same line again ends the freeze, and naught
-#   is left; or a rethaw has it live again
-cut_case() { # <act number> <half: 0|1>
-  local tree="gadget.cut-$1-$2" was said rc where
-  said="$(tail -n "+$1" "$fixture/acts.all" | head -n 1 | sed "s#cut-0#cut-$1-$2#g" | crew_masked)"
+#   is left; or a rethaw has it live again. each cut is made twice, once for each end
+cut_case() { # <act number> <half: 0|1> <its end: deep|live>
+  local tree="gadget.cut-$1-$2-$3" was said rc where
+  said="$(tail -n "+$1" "$fixture/acts.all" | head -n 1 | sed "s#cut-0#cut-$1-$2-$3#g" | crew_masked)"
   crew_up "$tree"
   was="$(crew_digest "$tree")"
   CUT_AT="$1" CUT_HALF="$2" freeze_cut "$tree" deep
@@ -134,8 +134,8 @@ cut_case() { # <act number> <half: 0|1>
   [[ "$rc · $(status .verdict) · $(in_backup "$tree")" == "0 · ok · yes" && "$where" != *'· ' ]] \
     || { claim "act $1, then a pass" "$rc · $(status .verdict) · in the backup: $(in_backup "$tree") · whole at $where" "0 · ok · in the backup: yes · whole at one"; cat "$fixture/run.out" >&2; }
 
-  # half the cases are called back, rather than put down again
-  if [[ $(( ($1 + $2) % 2 )) -eq 1 ]]; then
+  # one end: it is called back, rather than put down again
+  if [[ "$3" == live ]]; then
     ( rethaw_main --name "$tree" --mode apply ) >"$fixture/out" 2>&1
     rc=$?
     claim "act $1$([[ "$2" -eq 1 ]] && echo ', midway'), then a pass, then a rethaw: whole at $where· then live, the same crew, both its clones up" \
@@ -169,18 +169,22 @@ left_of() {
 # each case takes a whole crew down, so they are dealt out to a few runs of this play, each on a grove of its own
 if [[ -n "${PLAY_SHARE:-}" ]]; then
   for ((n = PLAY_SHARE; n <= acts; n += PLAY_SHARES)); do
-    cut_case "$n" 0
-    act_has_half "$(tail -n "+$n" "$fixture/acts.all" | head -n 1)" && cut_case "$n" 1
+    for end in deep live; do
+      cut_case "$n" 0 "$end"
+      act_has_half "$(tail -n "+$n" "$fixture/acts.all" | head -n 1)" && cut_case "$n" 1 "$end"
+    done
   done
   exit "$failed"
 fi
 # bash drops a whole `if` on a bad sum within it, and goes on from here: a share that came by would start six more
 [[ -z "${PLAY_SHARE:-}" ]] || { echo "   💥 MalfunctionError: share $PLAY_SHARE fell out of its cases" >&2; exit 1; }
-shares=6
+shares=8
 for ((n = 1; n <= shares; n++)); do PLAY_SHARE="$n" PLAY_SHARES="$shares" bash "${BASH_SOURCE[0]}" >"$fixture/share.$n" 2>&1 & done
 for ((n = 1; n <= shares; n++)); do wait -n || failed=1; done
 cat "$fixture"/share.* | grep -v -e '^🌲' -e '^   [^ •💥]' -e 'with no cut, it goes ✔' -e 'snapshot matches' -e 'snapshot rewritten' | sort -s -t' ' -k6,6n
-claim "each act was cut" "$(cat "$fixture"/share.* | grep -o 'act [0-9]*' | sort -u | wc -l)" "$acts"
+# each end is counted by its own, so a case that ends early, or is dealt to no one, is a count short
+claim "each act was cut, and then run again to deep" "$(cat "$fixture"/share.* | grep -E 'then deep, .* ✔$' | grep -oE 'act [0-9]+' | sort -u | wc -l)" "$acts"
+claim "each act was cut, and then called back to live" "$(cat "$fixture"/share.* | grep -E 'then live, .* ✔$' | grep -oE 'act [0-9]+' | sort -u | wc -l)" "$acts"
 
 ######################################################################
 echo "   what a human reads, who calls one back whose freeze was cut"

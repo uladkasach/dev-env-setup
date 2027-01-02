@@ -50,6 +50,8 @@ source "$REPO_ROOT/src/grove.provision/5.devtools/5.27.backup/grove.backup.sh" |
 # a refusal after the header closes its tree as the last `└─`, and its own lines hang one level in.
 #   before the header, it stands alone at column 0
 RECOVER_HEADER_OPEN=0
+# a call that gave no answer changed naught, or what a rerun does again
+RECOVER_AGAIN="once it answers, run this again"
 
 constraint() {
   local lead="" pad="   "
@@ -126,7 +128,7 @@ recover_days_list() {
   local subject="$1" prefix keys key st vid cls mod left found=0 now
   prefix="$(grove_backup_key "$GROVE_BACKUP_GROVE" "$subject" "")"
   prefix="${prefix%.tar.gz}"
-  grove_backup_s3_versions_get "$prefix" "$RC_TMP/all" || malfunction "could not read the versions of ${subject#user=*/}" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}"
+  grove_backup_s3_versions_get "$prefix" "$RC_TMP/all" || malfunction "could not read the versions of ${subject#user=*/}" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}" "$RECOVER_AGAIN"
   now="$(date -u +%s)"
   keys="$(awk -F'\t' '{ print $1 }' "$RC_TMP/all" | LC_ALL=C sort -u)"
   echo "🗄️ git.tree.backup.recover --from $GROVE_BACKUP_GROVE --subject ${subject#user=*/}"
@@ -170,7 +172,7 @@ recover_restore_words() { # <subject>
 recover_one() {
   local subject="$1" day="$2" mode="$3" key st vid cls sha_old sha_new restore rc mod left size
   key="$(grove_backup_key "$GROVE_BACKUP_GROVE" "$subject" "$day")"
-  grove_backup_s3_versions_get "$key" "$RC_TMP/all" || malfunction "could not read the versions of $key" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}"
+  grove_backup_s3_versions_get "$key" "$RC_TMP/all" || malfunction "could not read the versions of $key" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}" "$RECOVER_AGAIN"
   awk -F'\t' -v k="$key" '$1 == k' "$RC_TMP/all" >"$RC_TMP/one"
   st="$(grove_backup_recover_version_get <"$RC_TMP/one")"
   read -r st vid cls <<<"$st"
@@ -205,7 +207,7 @@ recover_one() {
     "the admin tier copies it by multipart; no act was made"
 
   grove_backup_s3_version_head_get "$key" "$vid" "$RC_TMP/head" \
-    || malfunction "could not read the version's head" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}"
+    || malfunction "could not read the version's head" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}" "$RECOVER_AGAIN"
   IFS=$'\t' read -r sha_old _ restore <"$RC_TMP/head"
 
   if [[ "$st" == archived && "$restore" != *'ongoing-request="false"'* ]]; then
@@ -216,17 +218,18 @@ recover_one() {
     grove_backup_s3_version_thaw "$key" "$vid"; rc=$?
     [[ "$rc" -eq 3 ]] && constraint "this grant may not thaw an archived version" "the admin tier thaws it: rhx git.grove.backup.thaw --grove $GROVE_BACKUP_GROVE --key $key --version-id $vid"
     [[ "$rc" -eq 0 || "${GROVE_BACKUP_AWS_ERR:-}" == *RestoreAlreadyInProgress* ]] \
-      || malfunction "the thaw request failed" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}"
+      || malfunction "the thaw request failed" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}" "$RECOVER_AGAIN"
     echo "   └─ 🌙 thaw requested, eta 12–48h; rerun this recover then"
     return 0
   fi
 
   grove_backup_s3_version_current_set "$key" "$vid"; rc=$?
   [[ "$rc" -eq 3 ]] && constraint "this grant may not copy the version back" "ask ahbode/infrastructure to grant s3:GetObjectVersion on this grove's bound"
-  [[ "$rc" -eq 0 ]] || malfunction "the copy failed" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}"
+  [[ "$rc" -eq 0 ]] || malfunction "the copy failed" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}" "$RECOVER_AGAIN"
 
   grove_backup_s3_head "$key" "$RC_TMP/head2" \
-    || malfunction "could not read the recovered key back" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}"
+    || malfunction "could not read the recovered key back" "${GROVE_BACKUP_AWS_ERR:-aws gave no words}" \
+      "the copy was made, and no one has checked it. once it answers, lay it: rhx git.tree.backup.restore --from $GROVE_BACKUP_GROVE --day $day $(recover_restore_words "$subject")"
   IFS=$'\t' read -r sha_new _ <"$RC_TMP/head2"
   grove_backup_recover_sha_is_equal "$sha_old" "$sha_new" \
     || malfunction "the recovered key's sha256 differs from its version's: '$sha_new' vs '$sha_old'" \

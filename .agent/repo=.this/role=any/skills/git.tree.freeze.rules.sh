@@ -107,8 +107,8 @@ rethaw_refusals_of_facts() {
             ["there now: \($f.branch | on), \(if ($f.clones | length) == 0 then "no clone up" else "\($f.clones | length) of its clones up" end)",
              "frozen: \($f.beside_branch | on), at \($f.beside)",
              "move the one that is there, then call both back"]
-            + [$f.windows[] | "rhx duct.stop --on duct:///\($f.tree)/\(.role)"]
-            + ["git -C \($clone) worktree move \($f.path) \($f.path)-2", "\($at) rhx git.tree.rethaw --name \($n)-2 --mode apply", $again])),
+            + [([$f.windows[] | "rhx duct.stop --on duct:///\($f.tree)/\(.role)"]
+                + ["git -C \($clone) worktree move \($f.path) \($f.path)-2", "\($at) rhx git.tree.rethaw --name \($n)-2 --mode apply", $again])[] | "\t\(.)"])),
       (select((["deep", "cold", "rethaw unfinished"] | index($f.tier)) != null and $branch != null and $f.tip != null and $f.tip != $f.of.head_sha)
         | cause("its branch moved since it was frozen: \($branch | on) was at \($f.of.head_sha[0:12]), and is at \($f.tip[0:12])";
             ["give what is there now a name of its own: git -C \($clone) branch -m \($branch | on) \($branch | on)-2", "then: \($again)"])),

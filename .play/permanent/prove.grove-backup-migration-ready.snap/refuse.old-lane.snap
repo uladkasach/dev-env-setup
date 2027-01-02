@@ -15,5 +15,5 @@
    │  ├─ version · grove=g/bound=inside/user=u/clone=a/date=2026-11-01.tar.gz · v0
    │  └─ old lane · grove=g/user=u/clone=z/date=2026-11-02.tar.gz
    └─ ✋ ConstraintError: this grove is not migrated
-      ├─ legacy or old versions without migrate: rerun rhx git.grove.backup.migrate --mode apply
-      └─ keepers in the old lane: a pass moves them in; a bad head or a refused lay: read the key named above
+      ├─ legacy or old versions without migrate: rhx git.grove.backup.migrate --mode apply
+      └─ keepers in the old lane: a pass moves them in

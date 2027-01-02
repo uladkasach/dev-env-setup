@@ -1,3 +1,4 @@
 🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-20 --mode apply
    └─ 💥 MalfunctionError: could not read the recovered key back
-      └─ the endpoint timed out
+      ├─ the endpoint timed out
+      └─ the copy was made, and no one has checked it. once it answers, lay it: rhx git.tree.backup.restore --from grove-1 --day 2026-11-20 --of acme/widget --tree widget

@@ -1,3 +1,4 @@
 🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-24 --mode apply
    └─ 💥 MalfunctionError: the thaw request failed
-      └─ the endpoint timed out
+      ├─ the endpoint timed out
+      └─ once it answers, run this again

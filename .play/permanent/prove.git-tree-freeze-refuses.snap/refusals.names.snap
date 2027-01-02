@@ -62,10 +62,10 @@
    ├─ on: grove-1 (cloud), as <seat>
    └─ 💥 MalfunctionError: its packed contribution is not the file its record names: <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.feat-l/packed/contribution.tar.gz
       ├─ it is at cold
-      ├─ naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:
-      ├─ mkdir -p ~/aside && mv -T <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.feat-l ~/aside/gadget.feat-l.torn
-      ├─ cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-l
-      └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
+      └─ naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:
+         ├─ mkdir -p ~/aside && mv -T <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.feat-l ~/aside/gadget.feat-l.torn
+         ├─ cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-l
+         └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
 
 ## its branch moved since it was packed
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply
