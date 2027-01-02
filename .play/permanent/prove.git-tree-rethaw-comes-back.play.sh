@@ -330,7 +330,8 @@ t=gadget.behind; crew_up "$t"
 printf '{ "name": "gadget", "dependencies": { "x": "1" } }\n' >"$(tree_of "$t")/package.json"; printf '# mine\n' >>"$(tree_of "$t")/pnpm-lock.yaml"
 was="$(crew_digest "$t")"; freeze "$t" deep
 cat >"$fixture/pnpm.act" <<'ACT'
-[[ "$*" == *--no-frozen-lockfile* ]] || { echo " ERR_PNPM_OUTDATED_LOCKFILE  Cannot install with frozen-lockfile"; exit 1; }
+# pnpm's own shape: a thin space on each side of the error's name
+[[ "$*" == *--no-frozen-lockfile* ]] || { printf '\xe2\x80\x89ERR_PNPM_OUTDATED_LOCKFILE\xe2\x80\x89 Cannot install with frozen-lockfile\n'; exit 1; }
 printf 'lockfileVersion: 9\nwritten by an install\n' >pnpm-lock.yaml; mkdir -p node_modules/dep; exit 0
 ACT
 back "$t" --into warm; claim "its lockfile is behind its package.json: 🌙, and the crew's own lockfile stays" "$? · $(unlike "$was" "$t")" "0 · "; note "the first try fails, into warm"

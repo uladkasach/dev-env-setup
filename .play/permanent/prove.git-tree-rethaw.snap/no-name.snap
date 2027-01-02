@@ -1,0 +1,4 @@
+✋ ConstraintError: --name <tree> is required
+   ├─ to see each frozen crew: cd ~/git/more/dev-env-setup && rhx git.tree.freeze get
+   └─ see: rhx git.tree.rethaw --help
+exit 2

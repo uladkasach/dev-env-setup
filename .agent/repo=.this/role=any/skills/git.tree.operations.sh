@@ -86,7 +86,7 @@ engine_load() {
   if [[ ! -r "$file" ]]; then
     [[ -n "$root" ]] && { engine_source "$root/src/grove.provision/5.devtools/5.27.backup/grove.backup.sh"; return; }
     [[ "${GROVE_ENV_SERVER:-}" == cloud@* || -e /etc/grove/name ]] \
-      || constraint "this box is no camp grove, so it has no backup to put a crew into, or call one back from" "run it on the grove the crew is on"
+      || constraint "this box is no camp grove, so it has no backup to put a crew into, or call one back from" "run it on the grove the crew is on; to see each grove: rhx git.grove.list"
     constraint "this grove has no backup engine yet" "from ground: $GIT_TREE_AT rhx grove.provision --what 5.27.backup --mode apply"
   fi
   number="$(sed -n 's/^GROVE_BACKUP_ENGINE_NUMBER=\([0-9][0-9]*\)$/\1/p' "$file" | head -n 1)"

@@ -207,6 +207,7 @@ seats "no one ever typed there" "{}" ""
 source "$HERE/.play/permanent/play.snap.operations.sh"
 play_snap_verify dir="$HERE/.play/permanent/prove.git-tree-rethaw.snap" name=refusals actual="$refused" || failed=1
 play_snap_verify dir="$HERE/.play/permanent/prove.git-tree-rethaw.snap" name=help actual="$( ( rethaw_main --help ) )" || failed=1
+play_snap_verify dir="$HERE/.play/permanent/prove.git-tree-rethaw.snap" name=no-name actual="$( ( rethaw_main ) 2>&1; echo "exit $?" )" || failed=1
 
 [[ "$failed" -ne 0 ]] && { echo "💥 MalfunctionError: a claim failed" >&2; exit 1; }
 echo "🌲 all claims passed ✔"

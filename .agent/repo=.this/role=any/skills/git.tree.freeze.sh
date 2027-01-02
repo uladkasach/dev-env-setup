@@ -46,7 +46,7 @@ help() {
   echo "  --idle <time>        each crew that showed no sign of work for this long: 3d, 12h, 30m"
   echo "  --until-free <size>  longest idle first, and stop once this much disk is free here: 90gb, 500mb"
   echo "  --skip <tree>        leave this one out of a sweep; as many as you like"
-  echo "  --into <tier>        how far down (required by set)"
+  echo "  --into <tier>        how far down; --name and --idle each need it"
   echo "                         warm  its clones and terminals end; ram comes back"
   echo "                         cool  node_modules goes too"
   echo "                         cold  its dir becomes two packed files on this grove"

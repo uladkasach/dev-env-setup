@@ -83,7 +83,8 @@ crew_pnpm_run() { # <crew path> <scratch> <word>…
 # .why `error` as a word of its own, or the end of one: a package may have it in its name, as helpful-errors does
 crew_install_error() { # <what it said> <its rc>
   [[ "$2" -ne 124 && "$2" -ne 137 ]] || { printf 'it did not end in %sm' "$(( CREW_INSTALL_WAIT_SECS / 60 ))"; return 0; }
-  sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$1" | LC_ALL=C tr -d '\000-\010\013-\037\177' | awk -v rc="$2" '
+  # pnpm pads its error's name with a thin space (e2 80 89), which no trim below takes for one
+  LC_ALL=C sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\xe2\x80\x89/ /g' "$1" | LC_ALL=C tr -d '\000-\010\013-\037\177' | awk -v rc="$2" '
     /[^ \t]/ { last = $0 }
     !found && tolower($0) ~ /(^|[^a-z-])[a-z]*error([: ]|$)|err_|elifecycle/ { found = $0 }
     END { s = found != "" ? found : (last != "" ? last : "it ended with " rc); sub(/^[ \t]+/, "", s); print substr(s, 1, 200) }'

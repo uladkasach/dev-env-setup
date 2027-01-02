@@ -373,7 +373,7 @@ rethaw_main() {
   if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi
   verb_args_set git.tree.rethaw "name into mode" "$@"
   [[ "${#ARG_WORDS[@]}" -eq 0 ]] || constraint "unknown word '${ARG_WORDS[0]}'" "see: rhx git.tree.rethaw --help"
-  [[ -n "$ARG_NAME" ]] || constraint "--name <tree> is required" "see: rhx git.tree.rethaw --help"
+  [[ -n "$ARG_NAME" ]] || constraint "--name <tree> is required" "to see each frozen crew: $GIT_TREE_AT rhx git.tree.freeze get" "see: rhx git.tree.rethaw --help"
   ARG_INTO="${ARG_INTO:-live}"
   [[ "$ARG_INTO" == live || "$ARG_INTO" == warm ]] || constraint "--into takes live or warm, got '$ARG_INTO'" "to put a crew down: rhx git.tree.freeze --help"
   freeze_engine_load grove_backup_frozen_cold=grove.backup.frozen.acts.sh grove_backup_frozen_laid=grove.backup.frozen.back.sh
