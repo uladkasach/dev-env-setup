@@ -112,7 +112,7 @@ freeze_get_groups_say() {
     | if $g == "deep" and $deep_why != "" then "   ├─ deep   not read: \($deep_why)"
       elif ($all | length) == 0 and (["unfinished", "orphan", "unread"] | index($g)) != null then empty
       else
-        ([$all[] | select(.class == "go")] | length) as $still
+        ([$all[] | select(.class == "go" and (any(.clones[]; at_work) | not))] | length) as $still
         | ([$all[] | select(.put_down != null)] | length) as $down
         | "   ├─ " + ({ unfinished: "cut midway", orphan: "no git of its own", unread: "not read" }[$g] // "\($g)  ") + " \($all | length)"
           + (if $g == "live" and $still > 0 then " · \($still) idle \($idle) or more" else "" end)
@@ -133,7 +133,8 @@ freeze_get_iron_say() {
   ram="$(grove_ram_used)"
   read -r kb_all kb_used < <(df -Pk -- "$(grove_backup_seat_home)" 2>/dev/null | awk 'NR == 2 { print $2, $3 }')
   echo "   ├─ iron: disk $(grove_backup_bytes_human $(( ${kb_used:-0} * 1024 ))) of $(grove_backup_bytes_human $(( ${kb_all:-0} * 1024 ))) used · ram $(grove_backup_bytes_human "${ram%%$'\t'*}") of $(grove_backup_bytes_human "${ram##*$'\t'}") used"
-  jq -c 'select(.class == "go" and .target != "warm")' "$tmp/classed.jsonl" >"$tmp/still.jsonl"
+  # one in a turn of days is asked about by a sweep, and refuses it: naught of it comes back
+  jq -c "$FREEZE_SIGN_DEF"'select(.class == "go" and .target != "warm" and (any(.clones[]; at_work) | not))' "$tmp/classed.jsonl" >"$tmp/still.jsonl"
   [[ -s "$tmp/still.jsonl" ]] || { echo "   └─ no crew here has sat still for $FREEZE_GET_IDLE, and is above the tier it is due"; return 0; }
   disk="$(jq -r '"\(.path)\t\(if .target == "deep" then "yes" else "no" end)"' "$tmp/still.jsonl" | grove_crews_iron_of)"
   echo "   ├─ due by now: $(jq -s '[.[] | select(.target == "cold")] | length' "$tmp/still.jsonl") to cold, idle ${FREEZE_AGE_COLD_DAYS}d or more · $(jq -s '[.[] | select(.target == "deep")] | length' "$tmp/still.jsonl") to deep, idle ${FREEZE_AGE_DEEP_DAYS}d or more. that frees at least $(grove_backup_bytes_human "$disk") of disk, $(grove_backup_bytes_human "$(jq -s '[.[].processes[].rss] | add // 0 | . * 1024' "$tmp/still.jsonl")") of ram"

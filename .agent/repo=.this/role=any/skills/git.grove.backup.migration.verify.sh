@@ -22,7 +22,9 @@
 ######################################################################
 set -uo pipefail
 
-help() {
+# .what = this command's own help
+# .why a name of its own: the migrate skill sourced below declares `help` too, and the last one declared wins
+verify_help() {
   echo "git.grove.backup.migration.verify — prove this grove migrated, and write the receipt the forest reads"
   echo ""
   echo "usage:"
@@ -138,7 +140,7 @@ grove_backup_migration_aside_line_get() {
 ######################################################################
 prove_main() {
   local scratch list versions keepers marker key lastmod class vid kind latest size tag head legacy_n=0 versions_n=0 lane_n=0 head_n=0 objects stamp receipt sha bad=() aside rc
-  if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi
+  if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then verify_help; return 0; fi
   local admin_grove="" need_name
   while [[ $# -gt 0 ]]; do
     [[ "$1" == --grove && $# -lt 2 ]] && verify_constraint "--grove needs a value" "see: rhx git.grove.backup.migration.verify --help"

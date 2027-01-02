@@ -176,7 +176,9 @@ get_days() {
 get_days --from grove-1 --list --days --subject widget; rc=$?
 claim "get --days · exits 0" test "$rc" -eq 0
 snap get.days "$fixture/get.out"
-claim "get --days · the older day plans a class, with its storage class" grep -q "$older · STANDARD · plans" "$fixture/get.out"
+# which class it is turns with the calendar, so the snapshot masks the word, and this asks for the one of that day
+older_class="$(grove_backup_retention_class_get "$older" "$today" STANDARD)"
+claim "get --days · the older day plans the class of its date, with its storage class" grep -qE "$older · STANDARD · plans ${older_class:?no class for $older}( |\$)" "$fixture/get.out"
 claim "get --days · the newest day plans keep" grep -q "$today · STANDARD · plans keep" "$fixture/get.out"
 zeta="$BUCKET/grove=grove-1/bound=inside/user=$ME/org=acme/repo=zeta/tree=zeta"
 mkdir -p "$zeta" && printf 'x\n' >"$zeta/date=$today.tar.gz"

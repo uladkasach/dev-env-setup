@@ -408,7 +408,7 @@ freeze_main() {
   [[ -n "$ARG_NAME" || -n "$ARG_IDLE" ]] || constraint "say which: --name <tree>, or --idle <time> for each that sat still that long" "$see"
   [[ -z "$ARG_NAME" || -z "$ARG_IDLE" ]] || constraint "--name is one crew, and --idle is each that sat still: name one of the two" "$see"
   [[ -z "$ARG_NAME" || ( "${#ARG_SKIP[@]}" -eq 0 && "$ARG_ALL" -eq 0 && -z "$ARG_UNTIL_FREE" ) ]] || constraint "--until-free, --skip, and --all are for many crews, and --name is one" "$see"
-  freeze_tier_rank "$ARG_INTO" >/dev/null && [[ "$ARG_INTO" != live ]] || constraint "--into takes warm, cool, cold, or deep, got '${ARG_INTO:-naught}'" "$see"
+  freeze_tier_rank "$ARG_INTO" >/dev/null && [[ "$ARG_INTO" != live ]] || constraint "--into takes warm, cool, cold, or deep$([[ -n "$ARG_INTO" ]] && printf ", got '%s'" "$ARG_INTO" || printf ', and is absent')" "$see"
   freeze_engine_load grove_backup_frozen_cold=grove.backup.frozen.acts.sh
   [[ -n "$ARG_NAME" ]] && { freeze_set_name; return; }
   freeze_set_idle

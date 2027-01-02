@@ -44,14 +44,14 @@ echo "🔬 prove.grove-backup-live"
 disk_pct="$(df --output=pcent "$HOME" 2>/dev/null | tail -n 1 | tr -dc '0-9')"
 if [[ "${disk_pct:-100}" -ge 90 ]]; then
   echo "   └─ ✋ ConstraintError: the disk reads ${disk_pct:-an unknown} pct, at or past the 90 pct crew gate"
-  echo "      fix: run this proof on a grove with room, e.g. one under 80 pct"
+  echo "      └─ fix: run this proof on a grove with room, e.g. one under 80 pct"
   exit 2
 fi
 echo "   ├─ disk: ${disk_pct} pct"
 
 # rhx resolves skills from a linked checkout, so the play runs from the one boot pushed
 checkout="$HOME/git/more/dev-env-setup"
-cd "$checkout" 2>/dev/null || { echo "   └─ 💥 MalfunctionError: no checkout at $checkout — boot pushes it there"; echo "      fix: rhx git.grove.push <grove> --from . --into git/more/dev-env-setup --mode apply"; exit 1; }
+cd "$checkout" 2>/dev/null || { echo "   └─ 💥 MalfunctionError: no checkout at $checkout — boot pushes it there"; echo "      └─ fix: rhx git.grove.push <grove> --from . --into git/more/dev-env-setup --mode apply"; exit 1; }
 
 grove="$(cat /etc/grove/name 2>/dev/null)"
 [[ -n "$grove" ]] || { echo "   💥 MalfunctionError: /etc/grove/name is empty — 5.27.backup declares it"; exit 1; }

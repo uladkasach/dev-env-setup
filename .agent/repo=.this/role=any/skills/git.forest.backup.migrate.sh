@@ -21,7 +21,9 @@
 ######################################################################
 set -uo pipefail
 
-help() {
+# .what = this command's own help
+# .why a name of its own: the migrate skill sourced below declares `help` too, and the last one declared wins
+forest_migrate_help() {
   echo "git.forest.backup.migrate — let go a grove with no box, from the admin tier"
   echo ""
   echo "usage:"
@@ -67,7 +69,7 @@ forest_one() {
 
 forest_migrate_main() {
   local mode=plan slug="" scratch list versions work total keepers_n legacy_n versions_n kind key vid ttl rc declined=0 fault=0 stamp today line
-  if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then help; return 0; fi
+  if [[ " $* " == *" help "* || " $* " == *" --help "* || " $* " == *" -h "* ]]; then forest_migrate_help; return 0; fi
   while [[ $# -gt 0 ]]; do
     [[ "$1" =~ ^--(mode|grove|skill|repo|role)$ && $# -lt 2 ]] && constraint "$1 needs a value" "see: rhx git.forest.backup.migrate --help"
     case "$1" in

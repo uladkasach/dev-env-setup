@@ -416,9 +416,9 @@
    │  ├─ + laid at <fixture>/t17.widget.talklink/<seat>/git/acme/_worktrees/widget.talklink, linked into <fixture>/t17.widget.talklink/<seat>/git/acme/widget
    │  │  ├─ HEAD detached at <sha>
    │  │  └─ 0 files laid · 0 deletes applied
-   │  ├─ its conversation · <date>
-   │  └─ ✋ ConstraintError: .agent/.actors is a link in this tree, so its conversation would lay outside the tree; naught of it is laid
-   │     └─ move that link aside, then rerun
+   │  └─ its conversation · <date>
+   │     └─ ✋ ConstraintError: .agent/.actors is a link in this tree, so its conversation would lay outside the tree; naught of it is laid
+   │        └─ move that link aside, then rerun
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## the repo config and hook rows of a planted unit

@@ -130,9 +130,9 @@
       ├─ user=<seat>/home=.claude · date=<date>.tar.gz · the copy failed: the stub cut the move
       ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x/actors · date=<date>.tar.gz · the copy failed: the stub cut the move
       ├─ user=<seat>/org=acme/repo=widget/tree=widget.spike · date=<date>.tar.gz · the copy failed: the stub cut the move
-      └─ each is copied again on the next pass; until then each restores from its old address [i010, i012]
+      └─ each is copied again on the next pass; until then each restores from its old address
 ✗ grove backup · FAILED · 8 snapshots not moved · 0 put · 8 skipped · <bytes>
-   └─ the failures name each one; a refused copy is owed by ahbode/infrastructure [a003], an archived one needs an admin thaw [a005]
+   └─ the failures name each one; a refused copy is owed by ahbode/infrastructure, an archived one needs an admin thaw
 
 ## a copy into the bound the grant refused (verdict failed)
 🌲 grove backup · grove=grove-1 · 8 subjects
@@ -146,18 +146,18 @@
       ├─ user=<seat>/org=acme/repo=widget/tree=widget.feat-x · date=<date>.tar.gz · access denied: s3:CopyObject
       ├─ user=<seat>/home=.claude · date=<date>.tar.gz · access denied: s3:CopyObject
       ├─ … and 2 more, each in failures: rhx git.tree.backup.get
-      └─ the copy needs a read of the old address and a write into bound=inside/ under this grove's own seat [a003], owed by ahbode/infrastructure; until then each restores from its old address [i010]
+      └─ the copy needs a read of the old address and a write into bound=inside/ under this grove's own seat, owed by ahbode/infrastructure; until then each restores from its old address
 ✗ grove backup · FAILED · 10 snapshots not moved · 0 put · 8 skipped · <bytes>
-   └─ the failures name each one; a refused copy is owed by ahbode/infrastructure [a003], an archived one needs an admin thaw [a005]
+   └─ the failures name each one; a refused copy is owed by ahbode/infrastructure, an archived one needs an admin thaw
 
 ## the grove's own seat cannot list its old address (verdict failed)
 ✗ grove backup · FAILED · this grove's own seat could not list its old address (grove=grove-1/user=), so the move into bound=inside/ cannot run
-   └─ the grant to read the old address under this grove's own seat is owed by ahbode/infrastructure [a003]; ask for it, then the next pass moves
+   └─ the grant to read the old address under this grove's own seat is owed by ahbode/infrastructure; ask for it, then the next pass moves
 
 ## a pass whose put the bucket denied (verdict failed)
 🌲 grove backup · grove=grove-1 · 8 subjects
 ✗ grove backup · FAILED · access denied: s3:PutObject
-   └─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+   └─ ask ahbode/infrastructure for this grove's own grant. it lets a box write under grove=<its slug>/bound=inside/, and read its own grove and its declared predecessor; any other grove is the admin tier's alone
 
 ## a failed pass, one unit with no room on the disk (exit 1)
 🌲 grove backup · grove=grove-1 · 8 subjects

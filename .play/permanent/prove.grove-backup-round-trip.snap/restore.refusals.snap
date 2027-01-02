@@ -99,7 +99,7 @@ rc=2
 ## the bucket list denied
 rc=2
 ✋ ConstraintError: cannot reach the backup bucket · access denied: s3:ListBucket
-   └─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+   └─ ask ahbode/infrastructure for this grove's own grant. it lets a box write under grove=<its slug>/bound=inside/, and read its own grove and its declared predecessor; any other grove is the admin tier's alone
 
 ## the bucket list gives no answer
 rc=1
@@ -123,7 +123,7 @@ rc=2
 🗄️ git.tree.backup.restore --from grove-1 --orphan acme/widget.dropped --into <fixture>/aside/denied
    ├─ org=acme/orphan=widget.dropped · <date> · STANDARD
    │  └─ ✋ ConstraintError: access denied: s3:GetObject
-   │     └─ fix: the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+   │     └─ fix: ask ahbode/infrastructure for this grove's own grant. it lets a box write under grove=<its slug>/bound=inside/, and read its own grove and its declared predecessor; any other grove is the admin tier's alone
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed
 
 ## an archived unit past the 90-day reach
@@ -141,7 +141,7 @@ rc=2
 ## no bucket declared
 rc=2
 ✋ ConstraintError: cannot reach the backup bucket · bucket name undeclared
-   └─ owed by ahbode/infrastructure: the bucket name, declared on the box at <fixture>/etc/bucket (owed item 1)
+   └─ owed by ahbode/infrastructure: the bucket name, declared on the box at <fixture>/etc/bucket
 
 ## a tree the grove never backed up
 rc=2
@@ -184,7 +184,7 @@ rc=2
 ## no credential to read the bucket
 rc=2
 ✋ ConstraintError: cannot reach the backup bucket · no aws credential
-   └─ owed by ahbode/infrastructure: this grove's aws identity — the instance profile on ec2, roles anywhere on hetzner (infra#64, part 3)
+   └─ owed by ahbode/infrastructure: this grove's aws identity — the instance profile on ec2, roles anywhere on hetzner
 
 ## aws gave no answer · a retry may cure it
 rc=1

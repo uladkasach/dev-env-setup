@@ -647,19 +647,17 @@ examples:
 
 ## backup.migration.verify · --help
 rc=0
-git.grove.backup.migrate — let go this grove's legacy snapshots, and keep each subject's newest
+git.grove.backup.migration.verify — prove this grove migrated, and write the receipt the forest reads
 
 usage:
-  rhx git.grove.backup.migrate [--mode plan|apply]
-
-options:
-  --mode plan|apply   plan reads and writes naught (default); apply writes the tags
+  rhx git.grove.backup.migration.verify
+  rhx git.grove.backup.migration.verify --grove <slug>   the admin form, for a grove with no box
 
 example:
-  rhx git.grove.backup.migrate --mode plan
+  rhx git.grove.backup.migration.verify
 
-run it on the grove itself (its tag grant covers its own bound alone):
-  rhx git.grove.send --repo .this --role any <grove> --reply --what 'rhx git.grove.backup.migrate --mode plan'
+it runs for tens of minutes on a large grove; run it detached on the grove:
+  rhx git.grove.send --repo .this --role any <grove> --detach --log '$HOME/grove.backup.migration-ready.log' --what 'rhx git.grove.backup.migration.verify'
 
 ## forest.migration.get · --help
 rc=0
@@ -676,19 +674,17 @@ a grove with no box is let go from here: rhx git.forest.backup.migrate --grove <
 
 ## forest.migrate · --help
 rc=0
-git.grove.backup.migrate — let go this grove's legacy snapshots, and keep each subject's newest
+git.forest.backup.migrate — let go a grove with no box, from the admin tier
 
 usage:
-  rhx git.grove.backup.migrate [--mode plan|apply]
+  rhx git.forest.backup.migrate --grove <slug> [--mode plan|apply]
 
 options:
-  --mode plan|apply   plan reads and writes naught (default); apply writes the tags
+  --grove <slug>      the grove to let go (required)
+  --mode plan|apply   plan reads and writes naught (default); apply writes the tags, after a plan the same day
 
 example:
-  rhx git.grove.backup.migrate --mode plan
-
-run it on the grove itself (its tag grant covers its own bound alone):
-  rhx git.grove.send --repo .this --role any <grove> --reply --what 'rhx git.grove.backup.migrate --mode plan'
+  rhx git.forest.backup.migrate --grove grove-9 --mode plan
 
 ## backup.recover · no --from refuses
 rc=2
@@ -797,7 +793,7 @@ example:
 ## tailnet.peers · an unknown arg refuses
 rc=2
 ✋ ConstraintError: unknown arg: --bogus
-   fix: rhx network.tailnet.peers.get --help
+   └─ see: rhx network.tailnet.peers.get --help
 
 ## tailnet.peers · each peer's path and status
 rc=0
@@ -820,12 +816,12 @@ rc=0
 ## tailnet.peers · a silent daemon is a malfunction
 rc=1
 💥 MalfunctionError: tailscaled did not answer in 10s
-   read why: systemctl status tailscaled
+   └─ read why: systemctl status tailscaled
 
 ## tailnet.peers · a box with no tailscale refuses
 rc=2
 ✋ ConstraintError: tailscale is absent — this laptop sees no tailnet
-   fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply
+   └─ fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply
 
 ## dox.diff · --help
 rc=0
@@ -850,7 +846,7 @@ rc=0
 #   host      this box's hostname as a bare word, a distro default aside
 #   machine   an ec2 instance id
 #   exid      a grove slug (`grove-<org>-…-v<date>`) given as the value of an `exid`
-#             tag (`--exid <slug>`, `exid: <slug>`): a lookup reads that tag, so the
+#             tag (`--exid <slug>`, `exid: <slug>`, `tag:exid,Values=<slug>`): a lookup reads that tag, so the
 #             slug alone finds a real instance
 #
 #   the grove-slug carve-out (`rule.forbid.dox-in-public-repo`, the section on grove
@@ -880,4 +876,105 @@ rc=0
 #   0 = no hit, and at least one added line was read
 #   1 = at least one hit — each named with file, line, class, and value
 #   2 = no repo, or no added line and no message (proves no claim)
+
+## fault.verify · --help
+rc=0
+.what = prove a play catches a fault: plant it in a copy of the code, and run the play there (a claim must fail)
+
+.why  = `play.clamp.verify` reverts a whole file to HEAD, so it cannot ask about one line of a file that
+        is new, or about one guard among many
+.why a copy: this tree is never touched, so no cut run leaves a fault in it, and none rides in a commit or a deploy
+
+usage:
+  rhx play.fault.verify --play <slug> --fault <file> <old text> <new text> [--fault …]
+
+options:
+  --play SLUG                 a play under `.play/permanent/` (as `play.run`)
+  --fault FILE OLD NEW        OLD must be in FILE exactly once, as plain text; repeat per fault. FILE is under
+                              src, .play/permanent, or .agent/repo=.this: those are what the copy has
+  --within SECS               bound per run (default 900)
+  -h, --help                  show this header
+
+guarantee:
+  - this tree is read, never written; each fault has a fresh copy of its file, one fault at a time
+  - the play runs once with no fault, and is refused unless it is green there: so each claim that fails later,
+    fails by the fault
+  - a play that crashes, declines, or passes has not caught the fault, and says so
+  - it prints the claims that failed: read that they are about the guard that was broken
+
+exit:
+  0 = each fault was caught · 1 = one was not · 2 = a constraint
+
+## fault.verify · no --play refuses
+rc=2
+✋ ConstraintError: --play is required
+
+## fault.verify · a bare --play refuses
+rc=2
+✋ ConstraintError: --play needs a value
+
+## fault.verify · a play that is not there refuses
+rc=2
+✋ ConstraintError: no play .play/permanent/prove.absent.play.sh
+
+## fault.verify · no --fault refuses
+rc=2
+✋ ConstraintError: at least one --fault is required
+
+## fault.verify · a --fault of two words refuses
+rc=2
+✋ ConstraintError: --fault takes three words
+   └─ --fault <file> <old text> <new text>
+
+## fault.verify · a file the copy has not refuses
+rc=2
+✋ ConstraintError: no copy has a.txt
+   └─ a fault goes into a file under: src .play/permanent .agent/repo=.this
+
+## fault.verify · a file that is not there refuses
+rc=2
+✋ ConstraintError: no file src/absent.sh
+
+## fault.verify · a text that is not in it refuses
+rc=2
+✋ ConstraintError: fault 1: its old text is not in src/limit.sh
+   └─ LIMIT=4
+
+## fault.verify · a text that is in it twice refuses
+rc=2
+✋ ConstraintError: fault 1: its old text is in src/limit.sh more than once
+   └─ # a note
+
+## fault.verify · an unknown option refuses
+rc=2
+✋ ConstraintError: unknown option '--bogus'
+   └─ see: rhx play.fault.verify --help
+
+## fault.verify · a play that is red with no fault refuses
+rc=2
+🐚 play.fault.verify --play prove.red
+   │  💥 MalfunctionError: red from the start
+✋ ConstraintError: the play is not green on the copy with no fault in it: exit 1
+   └─ the copy has src .play/permanent .agent/repo=.this, and is no git checkout. make it green first
+
+## fault.verify · one caught, one not
+rc=1
+🐚 play.fault.verify --play prove.limit
+   ├─ no fault · green
+   ├─ limit.sh · LIMIT=3 → LIMIT=9
+   │  ├─ caught ✔ · 1 claim(s)
+   │  │  💥 MalfunctionError: the limit is 9, want 3
+   ├─ limit.sh · LIMIT=3 → LIMIT=3 # the same
+   │  ├─ 💥 NOT caught · the play's exit was 0
+   │  │  • the limit ✔
+   └─ 2 planted · 1 not caught
+
+## fault.verify · each one caught
+rc=0
+🐚 play.fault.verify --play prove.limit
+   ├─ no fault · green
+   ├─ limit.sh · LIMIT=3 → LIMIT=9
+   │  ├─ caught ✔ · 1 claim(s)
+   │  │  💥 MalfunctionError: the limit is 9, want 3
+   └─ 1 planted · 0 not caught
 

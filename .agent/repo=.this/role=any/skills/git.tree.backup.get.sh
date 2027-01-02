@@ -129,7 +129,10 @@ get_status() {
       local seat_note=""
       sudo -n true 2>/dev/null || seat_note=", from the seat with sudo (ground); this seat holds none"
       echo "      └─ fix: rhx grove.provision --what 5.27.backup --mode apply$seat_note"
+      return 0
     fi
+    # enrolled, none at work, and no pass has left a word: the timer has not fired, or a pass died before it wrote one
+    [[ "$line" == ✗* ]] && echo "      └─ why, as ground (camper cannot read the journal): sudo journalctl -u grove-backup -n 50"
     return 0
   fi
 
@@ -268,7 +271,7 @@ print_units() {
   # an empty bound, its old lane out of this box's reach: name the edge, never "no backups" [i013]
   if [[ ! -s "$GET_TMP/keys" && "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]]; then
     echo "✋ ConstraintError: grove=$from has no subject under $GROVE_BACKUP_BOUND_INSIDE/" >&2
-    echo "   ├─ this box reads $from's $GROVE_BACKUP_BOUND_INSIDE/ alone [a007]; $from has not run a pass since the release" >&2
+    echo "   ├─ this box reads $from's $GROVE_BACKUP_BOUND_INSIDE/ alone; $from has not run a pass since the release" >&2
     echo "   ├─ if $from is alive: wait for its next pass (every 3 hours), then rerun" >&2
     echo "   └─ if $from is gone: its snapshots sit at the old address, which only $from's own seat or the admin tier can read; ask ahbode/infrastructure to move them under $GROVE_BACKUP_BOUND_INSIDE/" >&2
     exit 2

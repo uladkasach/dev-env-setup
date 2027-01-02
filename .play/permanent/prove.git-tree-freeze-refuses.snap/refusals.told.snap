@@ -7,7 +7,7 @@
    └─ see: rhx git.tree.freeze --help
 
 ## no tier
-✋ ConstraintError: --into takes warm, cool, cold, or deep, got 'naught'
+✋ ConstraintError: --into takes warm, cool, cold, or deep, and is absent
    └─ see: rhx git.tree.freeze --help
 
 ## a tier that is none

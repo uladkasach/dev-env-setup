@@ -2,10 +2,10 @@
 🧊 git.tree.freeze get
    ├─ on: grove-1 (cloud), as <seat>
    ├─ at each tier: those idle 3d or more first, the largest ahead
-   ├─ live   5 · 4 idle 3d or more
+   ├─ live   5 · 3 idle 3d or more
    │  ├─ gadget.quotes   idle 20d   2 uncommitted, 1 unpushed   ram <size>   files <size>
+   │  ├─ gadget.tidy     idle 16d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  ├─ gadget.hung     at work 3d   2 uncommitted, 1 unpushed   ram <size>   files <size>
-   │  ├─ gadget.stray    idle 15d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  └─ … 2 more, --all prints each
    ├─ warm   0
    ├─ cool   1
@@ -13,7 +13,7 @@
    ├─ cold   0
    ├─ deep   0
    ├─ iron: disk <size> of <size> used · ram <size> of <size> used
-   ├─ due by now: 1 to cold, idle 3d or more · 3 to deep, idle 14d or more. that frees at least <size> of disk, <size> of ram
+   ├─ due by now: 0 to cold, idle 3d or more · 3 to deep, idle 14d or more. that frees at least <size> of disk, <size> of ram
    └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set
 
 ## t1 · exit 2
@@ -129,7 +129,7 @@ you were frozen <when>, and called back <when>. your files, commits, and .temp a
 🧊 git.tree.freeze get
    ├─ on: grove-1 (cloud), as <seat>
    ├─ at each tier: those idle 3d or more first, the largest ahead
-   ├─ live   2 · 1 idle 3d or more
+   ├─ live   2
    │  ├─ gadget.hung   at work 6d   2 uncommitted, 1 unpushed   ram <size>   files <size>
    │  └─ gadget.asks   idle <mins>   2 uncommitted, 1 unpushed   ram <size>   files <size>
    ├─ warm   0
@@ -143,7 +143,7 @@ you were frozen <when>, and called back <when>. your files, commits, and .temp a
    │  ├─ gadget.stray    put down <a while> ago by `set, by age`   2 uncommitted, 1 unpushed   files <size>
    │  └─ to call one back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name <tree> --mode apply
    ├─ iron: disk <size> of <size> used · ram <size> of <size> used
-   ├─ due by now: 2 to cold, idle 3d or more · 0 to deep, idle 14d or more. that frees at least <size> of disk, <size> of ram
+   ├─ due by now: 1 to cold, idle 3d or more · 0 to deep, idle 14d or more. that frees at least <size> of disk, <size> of ram
    └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set
 
 

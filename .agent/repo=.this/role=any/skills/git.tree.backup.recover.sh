@@ -154,6 +154,19 @@ recover_days_list() {
   echo "🥥 return one: rhx git.tree.backup.recover --from $GROVE_BACKUP_GROVE --subject ${subject#user=*/} --day <day> --mode apply"
 }
 
+# .what = the words a restore names this subject by
+recover_restore_words() { # <subject>
+  local unit="$1" org
+  org="$(grove_backup_unit_field "$unit" org)"
+  case "$(grove_backup_unit_kind "$unit")" in
+    home)     printf -- '--home %s' "$(grove_backup_unit_field "$unit" home)" ;;
+    orphan)   printf -- '--orphan %s/%s' "$org" "$(grove_backup_unit_field "$unit" orphan)" ;;
+    setaside) printf -- '--of %s/%s --setaside %s' "$org" "$(grove_backup_unit_field "$unit" repo)" "$(grove_backup_unit_field "$unit" setaside)" ;;
+    # a conversation lays with its tree
+    *)        printf -- '--of %s/%s --tree %s' "$org" "$(grove_backup_unit_field "$unit" repo)" "$(grove_backup_unit_field "$unit" tree)" ;;
+  esac
+}
+
 recover_one() {
   local subject="$1" day="$2" mode="$3" key st vid cls sha_old sha_new restore rc mod left size
   key="$(grove_backup_key "$GROVE_BACKUP_GROVE" "$subject" "$day")"
@@ -171,7 +184,7 @@ recover_one() {
     none|gone)
       constraint "no snapshot to recover at this key: never put, or past its 3-day window" \
         "list the days still recoverable: rhx git.tree.backup.recover --from $GROVE_BACKUP_GROVE --subject ${subject#user=*/}" \
-        "the newest snapshot still restores: rhx git.tree.backup.restore --from $GROVE_BACKUP_GROVE --of <org/repo> --tree <dir>" ;;
+        "the newest snapshot still restores: rhx git.tree.backup.restore --from $GROVE_BACKUP_GROVE $(recover_restore_words "$subject")" ;;
     unknown)
       malfunction "the version behind the marker sits in a storage class this recover does not know: $cls" \
         "a class is never guessed; read it: rhx git.tree.backup.get --from $GROVE_BACKUP_GROVE --list" ;;
@@ -221,7 +234,7 @@ recover_one() {
 
   echo "   ├─ recovered: $day, sha256 equal"
   echo "   ├─ it lands untagged; the next pass classes it by its day, so it can expire again"
-  echo "   └─ lay it now: rhx git.tree.backup.restore --from $GROVE_BACKUP_GROVE --day $day --of <org/repo> --tree <dir>"
+  echo "   └─ lay it now: rhx git.tree.backup.restore --from $GROVE_BACKUP_GROVE --day $day $(recover_restore_words "$subject")"
 }
 
 recover_main() {

@@ -134,7 +134,7 @@ cut_case() { # <tier> <act number> <half: 0|1>
   run; rc=$?
   [[ "$rc · $(status .verdict)" == "0 · ok" ]] || { claim "$name, then a pass" "$rc · $(status .verdict)" "0 · ok"; cat "$fixture/run.out" >&2; }
   freeze deep; rc=$?
-  [[ "$rc" -eq 0 ]] || { grep -m 1 -F '✋' "$fixture/out" | crew_masked | sed 's/^/refused: /'; }
+  [[ "$rc" -eq 0 ]] || { grep -m 1 -F '✋' "$fixture/out" | crew_masked | sed 's/^.*✋/refused: ✋/'; }
   where="$(whole_where)"
   back --into warm
   claim "$name, then a pass, a freeze ($([[ "$rc" -eq 0 ]] && echo 'it goes' || echo '✋')), and a rethaw: whole at each, the same crew" \

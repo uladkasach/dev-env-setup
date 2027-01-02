@@ -83,8 +83,10 @@ rm -rf "$clone" "$solo" "$dropped"
 
 crew_make gadget.quotes; clone_up gadget.quotes mechanic "$session_a"; clone_up gadget.quotes reviewer "$session_b"
 crew_tmux kill-session -t '=gadget_quotes/reviewer'; crew_sat gadget.quotes $((20 * day))
-head -c 400000 /dev/zero | tr '\0' 'x' >"$(tree_of gadget.quotes)/.temp/draft.txt"
+# the largest, then tidy, then the rest: on the disk and once packed, so a list by size has one order on each run
+seq 1 70000 >"$(tree_of gadget.quotes)/.temp/draft.txt"
 crew_make gadget.tidy;  clone_up gadget.tidy mechanic 30000000-1c1b-4c5e-9f51-0123456789ab;          crew_sat gadget.tidy $((16 * day))
+seq 1 9000 >"$(tree_of gadget.tidy)/.temp/draft.txt"
 crew_make gadget.asks;  clone_up gadget.asks mechanic 40000000-1c1b-4c5e-9f51-0123456789ab waiting; crew_sat gadget.asks 3600
 crew_make gadget.hung;  clone_up gadget.hung mechanic 50000000-1c1b-4c5e-9f51-0123456789ab busy;     crew_sat gadget.hung $((3 * day))
 crew_make gadget.stray; clone_up gadget.stray mechanic 60000000-1c1b-4c5e-9f51-0123456789ab;         crew_sat gadget.stray $((15 * day))

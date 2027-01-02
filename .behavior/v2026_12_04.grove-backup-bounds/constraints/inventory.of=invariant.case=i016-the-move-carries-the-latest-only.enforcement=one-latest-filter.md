@@ -9,12 +9,13 @@ structural, by abstraction (one filter every copy reads through); plus a devtime
 ## .asserts
 
 - the move's copy list is the output of `grove_backup_move_todo`, the one filter: no other path copies an old-lane snapshot
-- a tree ranks by the stamp the bucket put on it, never its key text; a chain by its stamp, and only a chain whose base landed counts
-- a bound chain with a later stamp owes naught; the same stamp is a chain cut short, and its absent segments are still copied
+- a snapshot ranks by the stamp the bucket put on it, never its key text
+- a subject with a snapshot in the bound owes naught
+- a segment of a chain is no snapshot: the filter passes over its key
 
 ## .covers
 
-- a subject with many daily snapshots, a chain with an older chain behind it, a key dated ahead, a newer chain with no base, a move cut mid-chain
+- a subject with many daily snapshots, a key dated ahead, a subject the bound has already, a move cut midway, a chain in the old lane
 
 ## .code
 
@@ -22,4 +23,4 @@ structural, by abstraction (one filter every copy reads through); plus a devtime
 
 ## .proof
 
-the round-trip play: `move · only the latest of each subject is copied, once` and `move · the bound has those and no other`, plus the `latest ·` claims over a handmade list: a key dated ahead is not latest, a newer chain with no base is not latest, a chain cut short owes its rest, a later bound chain owes naught.
+the round-trip play: `move · only the latest of each subject is copied, once`, `move · the bound has those and no other`, `move · a conversation left as a chain is not copied: the tree's own pass put it whole`, and `cut move · it copies the rest, and only the rest`; plus `latest · a tree ranks by the stamp the bucket put, not the date its key names`, over a handmade list.

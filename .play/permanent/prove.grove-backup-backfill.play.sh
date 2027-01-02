@@ -32,7 +32,7 @@ grove_backup_reach_check() {
   GROVE_BACKUP_GROVE=g; GROVE_BACKUP_BUCKET=bkt
   [[ "$REACH" == ok ]] && return 0
   GROVE_BACKUP_CAUSE="bucket name undeclared"
-  GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the bucket name, declared on the box at /etc/grove/backup.bucket (owed item 1)"
+  GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the bucket name, declared on the box at /etc/grove/backup.bucket"
   return 2
 }
 grove_backup_state_dir() { printf '%s/recs' "$ROOT"; }

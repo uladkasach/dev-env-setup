@@ -239,7 +239,10 @@ grove_backup_aws() {
   shift 2
   errf="$(mktemp)" || { GROVE_BACKUP_AWS_ERR="💥 MalfunctionError: mktemp failed, so aws's words could not be kept (check TMPDIR and the disk)"; return 1; }
   # -k: a bare timeout only asks; a TERM-deaf aws would hold the call past its bound
-  timeout -k 30 "$GROVE_BACKUP_AWS_TIMEOUT_SECS" aws "$@" >"$out" 2>"$errf" </dev/null
+  # .why the identity gets three tries of 5s: aws gives it one try of 1s, and a grove's signer asks a
+  #   remote service for it. one slow answer then reads as "no aws credential", and a whole pass is lost
+  AWS_METADATA_SERVICE_TIMEOUT=5 AWS_METADATA_SERVICE_NUM_ATTEMPTS=3 \
+    timeout -k 30 "$GROVE_BACKUP_AWS_TIMEOUT_SECS" aws "$@" >"$out" 2>"$errf" </dev/null
   rc=$?
   GROVE_BACKUP_AWS_ERR="$(head -c 400 "$errf" | tr '\n' ' ')"
   rm -f "$errf"
@@ -411,7 +414,7 @@ grove_backup_reach_check() {
     rc=$?
     if [[ "$rc" -eq 1 ]]; then
       GROVE_BACKUP_CAUSE="grove name undeclared"
-      GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the grove name, declared at $file (owed item 2)"
+      GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the grove name, declared at $file"
       return 2
     fi
     if [[ "$rc" -ne 0 ]]; then
@@ -427,7 +430,7 @@ grove_backup_reach_check() {
   rc=$?
   if [[ "$rc" -eq 1 ]]; then
     GROVE_BACKUP_CAUSE="bucket name undeclared"
-    GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the bucket name, declared on the box at $file (owed item 1)"
+    GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the bucket name, declared on the box at $file"
     # the admin tier's own copy (grove_backup_admin_seat_use): the human writes it, one line
     [[ -n "${GROVE_BACKUP_BUCKET_FILE:-}" ]] && GROVE_BACKUP_FIX="write the bucket's name, one line, at $file: the admin tier declares it here, on a seat with no box"
     return 2
@@ -443,7 +446,7 @@ grove_backup_reach_check() {
   rc=$?
   if [[ "$rc" -eq 4 ]]; then
     GROVE_BACKUP_CAUSE="no aws credential"
-    GROVE_BACKUP_FIX="owed by ahbode/infrastructure: this grove's aws identity — the instance profile on ec2, roles anywhere on hetzner (infra#64, part 3)"
+    GROVE_BACKUP_FIX="owed by ahbode/infrastructure: this grove's aws identity — the instance profile on ec2, roles anywhere on hetzner"
     return 2
   fi
   if [[ "$rc" -ne 0 ]]; then
@@ -459,7 +462,7 @@ grove_backup_reach_check() {
 #   is infra's to fix; a refusal anywhere else is the isolation line at work
 grove_backup_cause_denied() {
   GROVE_BACKUP_CAUSE="access denied: ${GROVE_BACKUP_AWS_VERB:-s3}"
-  GROVE_BACKUP_FIX="the grant refused it. a box writes only under grove=<its slug>/$GROVE_BACKUP_BOUND_INSIDE/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it"
+  GROVE_BACKUP_FIX="ask ahbode/infrastructure for this grove's own grant. it lets a box write under grove=<its slug>/$GROVE_BACKUP_BOUND_INSIDE/, and read its own grove and its declared predecessor; any other grove is the admin tier's alone"
 }
 
 ######################################################################

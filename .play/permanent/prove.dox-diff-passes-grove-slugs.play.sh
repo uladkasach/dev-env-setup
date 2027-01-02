@@ -98,6 +98,14 @@ claim "5b. it is named as an exid hit" has "$out" "exid  $ONE"
 repo_with "exid: $TWO"
 out="$(scan_with "$SKILL")"; rc=$?
 claim "5c. a slug as a yaml exid value fails the scan too" [ "$rc" -eq 1 ]
+# the line this repo's own wake and stop look a box up by, pasted whole
+repo_with "aws ec2 describe-instances --filters \"Name=tag:exid,Values=$ONE\""
+out="$(scan_with "$SKILL")"; rc=$?
+claim "5d. a slug in an aws filter on that tag fails the scan (exit 1)" [ "$rc" -eq 1 ]
+claim "5e. it is named as an exid hit" has "$out" "exid  $ONE"
+repo_with "{ \"Name\": \"tag:exid\", \"Values\": [\"$TWO\"] }"
+out="$(scan_with "$SKILL")"; rc=$?
+claim "5f. and so does the same filter as json" has "$out" "exid  $TWO"
 
 # case 6 — the carve-out's cover: a slug beside an address still hits as the address
 # (the address is built at run time, so no tracked line carries an ip for the scanner to hit)

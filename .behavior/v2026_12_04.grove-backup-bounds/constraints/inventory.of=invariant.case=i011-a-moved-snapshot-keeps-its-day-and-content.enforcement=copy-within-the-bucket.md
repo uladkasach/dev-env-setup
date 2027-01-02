@@ -8,21 +8,20 @@ structural, by abstraction; plus a devtime proof
 
 ## .asserts
 
-- the target address is the old address with `bound=inside/` set after `grove=<g>/`: the same subject path, the same `date=`, the same `chain=` and `seg=`
+- the target address is the old address with `bound=inside/` set after `grove=<g>/`: the same subject path, the same `date=`
 - the copy happens inside the bucket and carries the object's metadata, `sha256` included, so content and fingerprint cannot change
-- the local chain marks are pointed at the new chain addresses in the same step, so the next pass continues the chain
+- a local mark that named the old address still vouches for its subject, so the next pass puts naught
 
 ## .covers
 
 - a dated subject keeps its day
 - the pass after the move skips an unchanged subject
-- a chain continues where it stopped
 - a proposal accepted keeps the sender's day (D4 reuses the copy)
 
 ## .code
 
-planned: the copy operation and the chain mark rewrite in `grove.backup.operations.sh`
+`grove_backup_move_into_bound` and `grove_backup_s3_copy` in `grove.backup.operations.sh`
 
 ## .proof
 
-planned: `[i011] a moved subject keeps its day and fingerprint, and the next pass puts naught` — the round-trip play moves, reads each copy's key and `sha256`, runs a pass; red if a day or fingerprint differs or the pass puts.
+the round-trip play: `move · each twin keeps its day, its bytes, and its sha`, `move · a mark that named the old address still vouches: naught is packed`, and `move · and naught is put`.

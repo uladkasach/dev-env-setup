@@ -95,7 +95,7 @@ claim "--bucket through cost_main · reads the three byte lines" "$(grep -c 'cur
 play_snap_verify dir="$snapdir" name=bucket.flag actual="$(cat "$render")" || failed=1
 grove_backup_reach_check() {
   GROVE_BACKUP_CAUSE="bucket name undeclared"
-  GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the bucket name, declared on the box at /etc/grove/backup.bucket (owed item 1)"
+  GROVE_BACKUP_FIX="owed by ahbode/infrastructure: the bucket name, declared on the box at /etc/grove/backup.bucket"
   return 2
 }
 ( cost_main --bucket ) >"$render" 2>&1; rc=$?

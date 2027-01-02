@@ -253,12 +253,17 @@ unset GROVE_ENV_SERVER GROVE_BACKUP_AGENT_DIR; export PATH="$SAVED_PATH"
 # that grows can never cut a line of it unseen
 case_run "branch.set · --help"                           0 git.branch.set --help
 case_run "branch.set · a bare --from refuses"            2 git.branch.set --name x --from
-case_run "backup.recover · --help"                       0 git.tree.backup.recover --help
-case_run "backup.migrate · --help"                       0 git.grove.backup.migrate --help
-case_run "backup.backfill · --help"                      0 git.grove.backup.backfill --help
-case_run "backup.migration.verify · --help"              0 git.grove.backup.migration.verify --help
-case_run "forest.migration.get · --help"                 0 git.forest.backup.migration.get --help
-case_run "forest.migrate · --help"                       0 git.forest.backup.migrate --help
+# .what = a command's help, which opens with its own name: two that load a third once printed the help of that one
+case_help() { # <label> <skill>
+  case_run "$1 · --help" 0 "$2" --help
+  claim "$1 · its help is its own" test "${OUT%% *}" = "$2"
+}
+case_help backup.recover git.tree.backup.recover
+case_help backup.migrate git.grove.backup.migrate
+case_help backup.backfill git.grove.backup.backfill
+case_help backup.migration.verify git.grove.backup.migration.verify
+case_help forest.migration.get git.forest.backup.migration.get
+case_help forest.migrate git.forest.backup.migrate
 
 # the request-shape refusals of the six: each is a ✋ exit 2 before any read of the bucket, and its fix
 # line names its own skill's help
@@ -311,6 +316,30 @@ export PATH="$home/min"
 case_run "tailnet.peers · a box with no tailscale refuses" 2 network.tailnet.peers.get
 export PATH="$SAVED_PATH"
 case_run "dox.diff · --help"                             0 dox.diff.verify --help
+
+######################################################################
+# play.fault.verify — its help, each refusal, and one fault a play catches beside one it does not
+######################################################################
+mkdir -p "$repo/src" "$repo/.play/permanent" "$repo/.agent/repo=.this"
+printf 'LIMIT=3\n# a note\n# a note\n' >"$repo/src/limit.sh"
+printf '#!/usr/bin/env bash\nsource "$GROVE_SRC/limit.sh"\n[[ "$LIMIT" -eq 3 ]] || { echo "   💥 MalfunctionError: the limit is $LIMIT, want 3"; exit 1; }\necho "   • the limit ✔"\n' >"$repo/.play/permanent/prove.limit.play.sh"
+printf '#!/usr/bin/env bash\necho "   💥 MalfunctionError: red from the start"\nexit 1\n' >"$repo/.play/permanent/prove.red.play.sh"
+case_run "fault.verify · --help"                         0 play.fault.verify --help
+case_run "fault.verify · no --play refuses"              2 play.fault.verify
+case_run "fault.verify · a bare --play refuses"          2 play.fault.verify --play
+case_run "fault.verify · a play that is not there refuses" 2 play.fault.verify --play prove.absent
+case_run "fault.verify · no --fault refuses"             2 play.fault.verify --play prove.limit
+case_run "fault.verify · a --fault of two words refuses" 2 play.fault.verify --play prove.limit --fault src/limit.sh LIMIT=3
+case_run "fault.verify · a file the copy has not refuses" 2 play.fault.verify --play prove.limit --fault a.txt a b
+case_run "fault.verify · a file that is not there refuses" 2 play.fault.verify --play prove.limit --fault src/absent.sh a b
+case_run "fault.verify · a text that is not in it refuses" 2 play.fault.verify --play prove.limit --fault src/limit.sh LIMIT=4 LIMIT=9
+case_run "fault.verify · a text that is in it twice refuses" 2 play.fault.verify --play prove.limit --fault src/limit.sh '# a note' '# b'
+case_run "fault.verify · an unknown option refuses"      2 play.fault.verify --bogus
+case_run "fault.verify · a play that is red with no fault refuses" 2 play.fault.verify --play prove.red --fault src/limit.sh LIMIT=3 LIMIT=9
+case_run "fault.verify · one caught, one not"            1 play.fault.verify --play prove.limit --fault src/limit.sh LIMIT=3 LIMIT=9 --fault src/limit.sh 'LIMIT=3' 'LIMIT=3 # the same'
+claim "fault.verify · it says which was caught, and which was not" test "$(grep -c -e 'caught ✔' -e 'NOT caught' <<<"$OUT")" -eq 2
+case_run "fault.verify · each one caught"                0 play.fault.verify --play prove.limit --fault src/limit.sh LIMIT=3 LIMIT=9
+claim "fault.verify · the file it broke a copy of is as it was" test "$(head -n 1 "$repo/src/limit.sh")" = LIMIT=3
 
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"

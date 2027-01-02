@@ -123,6 +123,11 @@ forest_main() {
     echo "   └─ ✓ ready: every grove proven ($(grove_backup_plural "$total" grove))"
     return 0
   fi
+  if [[ "$total" -eq 0 ]]; then
+    { echo "   └─ ✋ not ready: no grove has a backup in this bucket, so there is none to prove"
+      echo "      └─ see that it is the bucket you meant: cat $(grove_backup_bucket_file)"; } >&2
+    return 2
+  fi
   echo "   └─ ✋ not ready: infra's rules must stay off until every grove is ✓ ($bad of $total not proven)" >&2
   return 2
 }

@@ -21,7 +21,7 @@ rc=0
    │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
-      ├─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+      ├─ ask ahbode/infrastructure for this grove's own grant. it lets a box write under grove=<its slug>/bound=inside/, and read its own grove and its declared predecessor; any other grove is the admin tier's alone
       └─ the run's full text, as ground (<seat> cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, never enrolled, the ground seat
@@ -58,6 +58,7 @@ rc=0
 🗄️ git.tree.backup.get
    ├─ grove: grove-1
    └─ backup: ✗ STALE · never
+      └─ why, as ground (<seat> cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, the first run at work
 rc=0
@@ -91,7 +92,7 @@ rc=0
    │  └─ retention: not begun: no snapshot labeled yet
    ├─ last ok: <date>T<hh:mm>Z
    └─ why
-      ├─ owed by ahbode/infrastructure: the grove name, declared at <fixture>/etc/name (owed item 2)
+      ├─ owed by ahbode/infrastructure: the grove name, declared at <fixture>/etc/name
       └─ the run's full text, as ground (<seat> cannot read the journal): sudo journalctl -u grove-backup -n 50
 
 ## · status, failed: zero units

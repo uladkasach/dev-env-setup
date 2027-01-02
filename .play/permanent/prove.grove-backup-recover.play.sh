@@ -86,6 +86,7 @@ snap apply
 claim "apply · one copy, of that version" grep -q "^copy .*2026-11-20.tar.gz v1\$" "$CALLS"
 claim "apply · sha equal is named" grep -q 'sha256 equal' "$fixture/out"
 claim "apply · names the way back onto a box" grep -q 'git.tree.backup.restore --from grove-1 --day 2026-11-20' "$fixture/out"
+claim "apply · that line names the subject, and leaves no blank to fill" bash -c "! grep -qE '<(org|dir|tree)' '$fixture/out'"
 
 # a sha that differs fails loud
 reset; expired 2026-11-20 STANDARD; SHA_NEW=bbbb

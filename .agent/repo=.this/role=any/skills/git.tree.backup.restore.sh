@@ -113,6 +113,17 @@ lines_flush() {
   LAY_LINES=()
 }
 
+# .what = put each line said since the <first>th under the one ahead of it, as its branches
+# .why from the last one up: a line is the last branch where no other comes after it
+lines_nest() { # <first>
+  local i last=1
+  for (( i = ${#LAY_LINES[@]} - 1; i >= $1; i-- )); do
+    [[ "${LAY_LINES[$i]}" == "   "* ]] && { LAY_LINES[$i]="   $([[ "$last" -eq 1 ]] && echo '   ' || echo '│  ')${LAY_LINES[$i]#   }"; continue; }
+    LAY_LINES[$i]="   $([[ "$last" -eq 1 ]] && echo '└─' || echo '├─') ${LAY_LINES[$i]}"
+    last=0
+  done
+}
+
 # .what = the tally word for a unit's rc; any rc outside the vocabulary is a failure
 restore_outcome_of_rc() {
   case "$1" in
@@ -240,15 +251,17 @@ restore_conversation_is_owed() {
 #   a thaw that is under way is laid by the rerun, which finds the tree already here
 ######################################################################
 restore_conversation_of() {
-  local talk="$1/actors" tree_rc="$2" key owed=0 rc
+  local talk="$1/actors" tree_rc="$2" key owed=0 rc first
   restore_conversation_is_owed "$UNIT_DIR" && owed=1
   key="$(restore_key_of "$talk")"
   if [[ -n "$key" ]]; then
     # the tree's own unpack is spent, and a conversation may be as large
     [[ -n "$UNIT_DIR" ]] && grove_backup_scratch_clear "$UNIT_DIR"
     grove_backup_lay_say "its conversation · $(grove_backup_key_day "$key")"
+    first="${#LAY_LINES[@]}"
     grove_backup_lay_files "$talk" "$key" "$(grove_backup_key_class_get "$key" "$LAY_WORK/keys")"
     rc=$?
+    lines_nest "$first"
     [[ "$rc" -eq "$UNIT_LANDED" || "$rc" -eq "$UNIT_KEPT" ]] && return "$tree_rc"
     return "$rc"
   fi
@@ -495,7 +508,7 @@ restore_main() {
   # an empty bound, its old lane out of this box's reach: a peer that never moved, never "no backups" [i013]
   if [[ ! -s "$LAY_WORK/keys" && "$GROVE_BACKUP_OLD_LANE_UNREAD" -eq 1 ]]; then
     echo "✋ ConstraintError: grove=$LAY_FROM has no subject under $GROVE_BACKUP_BOUND_INSIDE/" >&2
-    echo "   ├─ this box reads $LAY_FROM's $GROVE_BACKUP_BOUND_INSIDE/ alone [a007]; $LAY_FROM has not run a pass since the release" >&2
+    echo "   ├─ this box reads $LAY_FROM's $GROVE_BACKUP_BOUND_INSIDE/ alone; $LAY_FROM has not run a pass since the release" >&2
     echo "   ├─ if $LAY_FROM is alive: wait for its next pass (every 3 hours), then rerun" >&2
     echo "   └─ if $LAY_FROM is gone: its snapshots sit at the old address, which only $LAY_FROM's own seat or the admin tier can read; ask ahbode/infrastructure to move them under $GROVE_BACKUP_BOUND_INSIDE/" >&2
     exit 2

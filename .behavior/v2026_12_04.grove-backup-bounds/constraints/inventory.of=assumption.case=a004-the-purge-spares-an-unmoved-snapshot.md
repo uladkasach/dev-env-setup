@@ -2,7 +2,7 @@
 
 ## .claim
 
-infra's purge of the old addresses keeps the newest tree snapshot and the newest chain of each subject until its copy exists in the bound. every older snapshot in the old lane is redundant [i016]: the purge may drop it at once, and the 30-day recovery covers a mistake [i005].
+infra's purge of the old addresses keeps the newest snapshot of each subject until its copy exists in the bound, and each chain until the backfill has made it one whole file there (`git.grove.backup.backfill --what chains`, which lists both addresses). every older snapshot in the old lane is redundant [i016]: the purge may drop it at once, and the 30-day recovery covers a mistake [i005].
 
 ## .about
 

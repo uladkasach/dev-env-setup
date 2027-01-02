@@ -67,20 +67,20 @@ main() {
         echo "  rhx network.tailnet.peers.get --match hetzner --ping"
         return 0 ;;
       --repo|--role|--skill) shift 2 ;;
-      *) echo "✋ ConstraintError: unknown arg: $1" >&2; echo "   fix: rhx network.tailnet.peers.get --help" >&2; return 2 ;;
+      *) echo "✋ ConstraintError: unknown arg: $1" >&2; echo "   └─ see: rhx network.tailnet.peers.get --help" >&2; return 2 ;;
     esac
   done
 
   if ! command -v tailscale >/dev/null 2>&1; then
     echo "✋ ConstraintError: tailscale is absent — this laptop sees no tailnet" >&2
-    echo "   fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply" >&2
+    echo "   └─ fix: sudo -v && rhx grove.provision --what 5.23.tailscale --mode apply" >&2
     return 2
   fi
 
   local js
   if ! js="$(timeout -k 2 10 tailscale status --json </dev/null 2>/dev/null)"; then
     echo "💥 MalfunctionError: tailscaled did not answer in 10s" >&2
-    echo "   read why: systemctl status tailscaled" >&2
+    echo "   └─ read why: systemctl status tailscaled" >&2
     return 1
   fi
 
@@ -98,7 +98,7 @@ main() {
     | [ (if .online then "1" else "0" end), .name, (if .online then "online ✔ · " + .path else "offline · last seen " + .seen end),
         (if .tags == "" then "" else " · " + .tags end) ] | @tsv')" || {
     echo "💥 MalfunctionError: could not parse the reply of tailscale status --json, so no peer list is known" >&2
-    echo "   read why: tailscale status --json | jq ." >&2
+    echo "   └─ read why: tailscale status --json | jq ." >&2
     return 1
   }
   # the tags field sits last: a tab is IFS whitespace, so an empty field between two others

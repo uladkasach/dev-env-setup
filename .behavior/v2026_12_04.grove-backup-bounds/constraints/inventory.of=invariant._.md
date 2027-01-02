@@ -12,7 +12,7 @@ each entry's `.formal` reads in these terms:
 | symbol | means |
 |---|---|
 | `G` | the groves; `g, h ∈ G` |
-| `U(g)` | the subjects of grove `g` (a tree, a home dir, a conversation chain) |
+| `U(g)` | the subjects of grove `g` (a tree, a home dir, a conversation) |
 | `S(u)` | the snapshots of subject `u`; `newest(u) ∈ S(u)` |
 | `In(g)` | the addresses in `g`'s own bound |
 | `Old(g)` | the addresses `g` wrote before the bound |

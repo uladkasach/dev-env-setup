@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 ######################################################################
 # .what = a freeze cut ahead of each of its acts, and midway through each delete: the crew is whole at every
-#   one, and the same line again takes it down with naught left
+#   one, and after a pass that comes by next. then the same line again takes it down with naught left, or a
+#   rethaw has it live again
 #
 # .why the acts are counted and never listed here: an act added to the freeze is cut too, with no hand on
 #   this play. the list of them is a snapshot, so a new one shows
@@ -32,14 +33,19 @@ source "$HERE/.play/permanent/play.crew.operations.sh"
 # shellcheck source=/dev/null
 source "$HERE/.agent/repo=.this/role=any/skills/git.tree.freeze.sh"
 # shellcheck source=/dev/null
+source "$HERE/.agent/repo=.this/role=any/skills/git.tree.rethaw.sh"
+# shellcheck source=/dev/null
 source "$BUNDLE/grove.backup.frozen.acts.sh"
+# shellcheck source=/dev/null
+source "$BUNDLE/grove.backup.frozen.back.sh"
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.snap.operations.sh"
 # shellcheck source=/dev/null
 source "$HERE/.play/permanent/play.cut.operations.sh"
 crew_seams_set
+crew_duct_seam_set
 set +o pipefail
-CREW_END_WAIT_SECS=5
+CREW_END_WAIT_SECS=5 CREW_BOOT_WAIT_SECS=20
 
 session_a=0b7ef5f1-1c1b-4c5e-9f51-0123456789ab session_b=1c8ef5f1-1c1b-4c5e-9f51-0123456789ab
 frozen_of() { printf '%s/.local/share/grove-freeze/acme/gadget/%s' "$seat" "$1"; }
@@ -77,6 +83,20 @@ crew_gone() { # <tree>   all this play kept of it, so the next one is read besid
   command rm -rf "$(bucket_of "$1")" "$(tree_of "$1")" "$fixture/aside"
 }
 
+# .what = the same, of one that is live: its clones, its windows, its tree, and its branch
+crew_out() { # <tree>
+  crews_down
+  gx -C "$gadget" worktree remove --force "$(tree_of "$1")"
+  gx -C "$gadget" branch -qD "${1#*.}"
+  crew_gone "$1"
+}
+# .what = does the bucket have a copy of it: a daily one, or a whole frozen one?
+in_backup() { # <tree>
+  local dir
+  for dir in "$(bucket_of "$1")"/freeze=*/; do [[ "$(packed_is_whole "${dir%/}")" == yes ]] && { echo yes; return; }; done
+  [[ -n "$(find "$(bucket_of "$1")" -maxdepth 1 -name 'date=*.tar.gz' 2>/dev/null)" ]] && echo yes || echo no
+}
+
 ######################################################################
 echo "   the acts of one freeze, live to deep"
 ######################################################################
@@ -93,7 +113,11 @@ crew_gone gadget.cut-0
 ######################################################################
 echo "   [freeze.i001] cut ahead of each, and midway through each delete"
 ######################################################################
-# .what = one cut: the crew is whole at it, then the same line again ends the freeze, and naught is left
+# a pass of the grove first, so the one after a cut has naught but the crew to say
+run || { echo "   💥 MalfunctionError: a pass of the whole fixture failed" >&2; cat "$fixture/run.out" >&2; exit 1; }
+
+# .what = one cut: the crew is whole at it, and after a pass. then the same line again ends the freeze, and naught
+#   is left; or a rethaw has it live again
 cut_case() { # <act number> <half: 0|1>
   local tree="gadget.cut-$1-$2" was said rc where
   said="$(tail -n "+$1" "$fixture/acts.all" | head -n 1 | sed "s#cut-0#cut-$1-$2#g" | crew_masked)"
@@ -104,6 +128,23 @@ cut_case() { # <act number> <half: 0|1>
   where="$(whole_where "$tree" "$was")"
   [[ "$rc" -eq 137 && -n "$where" ]] || { claim "act $1$([[ "$2" -eq 1 ]] && echo ', midway') · $said" "exit $rc, whole at: ${where:-naught}" "exit 137, whole at one"; cat "$fixture/out" >&2; return; }
 
+  # the timer may come by ahead of any human: the crew is in the backup after it, and as whole as before
+  run; rc=$?
+  where="$where· a pass · $(whole_where "$tree" "$was")"
+  [[ "$rc · $(status .verdict) · $(in_backup "$tree")" == "0 · ok · yes" && "$where" != *'· ' ]] \
+    || { claim "act $1, then a pass" "$rc · $(status .verdict) · in the backup: $(in_backup "$tree") · whole at $where" "0 · ok · in the backup: yes · whole at one"; cat "$fixture/run.out" >&2; }
+
+  # half the cases are called back, rather than put down again
+  if [[ $(( ($1 + $2) % 2 )) -eq 1 ]]; then
+    ( rethaw_main --name "$tree" --mode apply ) >"$fixture/out" 2>&1
+    rc=$?
+    claim "act $1$([[ "$2" -eq 1 ]] && echo ', midway'), then a pass, then a rethaw: whole at $where· then live, the same crew, both its clones up" \
+      "$rc · $(diff <(printf '%s\n' "$was" | grep -v '/projects/p/') <(crew_digest "$tree" | grep -v '/projects/p/') | head -n 4 | paste -sd'|') · $(crew_up_count "$tree")" "0 ·  · 2 3"
+    [[ "$rc" -eq 0 ]] || cat "$fixture/out" >&2
+    crew_out "$tree"
+    return
+  fi
+
   # the run that would set it right is cut too, early on: what it found was half done already
   CUT_AT="$(( $1 * 7 % 10 + 1 ))" CUT_HALF=0 freeze_cut "$tree" deep
   where="$where· $(whole_where "$tree" "$was")"
@@ -112,7 +153,7 @@ cut_case() { # <act number> <half: 0|1>
   freeze set --name "$tree" --into deep --mode apply
   rc=$?
   laid_back "$tree" "$fixture/aside"
-  claim "act $1$([[ "$2" -eq 1 ]] && echo ', midway'), then cut again: whole at $where· then deep, the same crew, both its clones on record, naught left" \
+  claim "act $1$([[ "$2" -eq 1 ]] && echo ', midway'), then a pass, then cut again: whole at $where· then deep, the same crew, both its clones on record, naught left" \
     "$rc · $(diff <(printf '%s\n' "$was") <(crew_digest_at "$fixture/aside") | head -n 4 | paste -sd'|') · $(jq '[.seats[] | select(.ran)] | length' "$(bucket_of "$tree")"/freeze=*/crew.json | paste -sd' ') · $(left_of "$tree")" "0 ·  · 2 · "
   [[ "$rc" -eq 0 ]] || cat "$fixture/out" >&2
   crew_gone "$tree"
@@ -138,8 +179,20 @@ fi
 shares=6
 for ((n = 1; n <= shares; n++)); do PLAY_SHARE="$n" PLAY_SHARES="$shares" bash "${BASH_SOURCE[0]}" >"$fixture/share.$n" 2>&1 & done
 for ((n = 1; n <= shares; n++)); do wait -n || failed=1; done
-cat "$fixture"/share.* | grep -v -e '^🌲' -e '^   [^ •💥]' -e 'with no cut, it goes ✔' -e 'snapshot matches' | sort -s -t' ' -k6,6n
+cat "$fixture"/share.* | grep -v -e '^🌲' -e '^   [^ •💥]' -e 'with no cut, it goes ✔' -e 'snapshot matches' -e 'snapshot rewritten' | sort -s -t' ' -k6,6n
 claim "each act was cut" "$(cat "$fixture"/share.* | grep -o 'act [0-9]*' | sort -u | wc -l)" "$acts"
+
+######################################################################
+echo "   what a human reads, who calls one back whose freeze was cut"
+######################################################################
+SNAPS="$HERE/.play/permanent/prove.git-tree-freeze-dies-midway.snap"
+t=gadget.back
+crew_up "$t"
+crew_freeze_cut "$t"
+( rethaw_main --name "$t" ) >"$fixture/out" 2>&1; claim "a plan" "$?" 0
+play_snap_verify dir="$SNAPS" name=rethaw.plan actual="$(crew_masked <"$fixture/out")" || failed=1
+( rethaw_main --name "$t" --mode apply ) >"$fixture/out" 2>&1; claim "and an apply: both its clones are up" "$? · $(crew_up_count "$t")" "0 · 2 3"
+play_snap_verify dir="$SNAPS" name=rethaw.apply actual="$(crew_masked <"$fixture/out")" || failed=1
 
 [[ "$failed" -ne 0 ]] && { echo "💥 MalfunctionError: a claim failed" >&2; exit 1; }
 echo "🌲 all claims passed ✔"

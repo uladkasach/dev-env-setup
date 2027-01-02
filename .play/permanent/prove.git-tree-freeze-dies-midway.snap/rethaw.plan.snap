@@ -1,0 +1,4 @@
+🌅 git.tree.rethaw --name gadget.back
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ a freeze of it was cut: an apply puts its dir back first, then goes on
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.back --mode apply

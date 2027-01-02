@@ -116,7 +116,7 @@ echo "   a bucket with no grove"
 GROVES=""
 run; rc=$?
 claim "zero groves · exits 2, never ready" "$rc" 2
-claim "zero groves · the gate line says not ready, of zero" "$(grep -c "✋ not ready: infra's rules must stay off until every grove is ✓ (0 of 0 not proven)" "$ROOT/out")" 1
+claim "zero groves · the gate line says not ready, for there is none, and where to look" "$(grep -c -e "✋ not ready: no grove has a backup in this bucket" -e "see that it is the bucket you meant: cat " "$ROOT/out")" 2
 claim "zero groves · no grove reads ✓" "$(grep -c '├─ ✓\|└─ ✓' "$ROOT/out")" 0
 snap_zero="$(cat "$ROOT/out")"
 GROVES="alpha beta gamma"

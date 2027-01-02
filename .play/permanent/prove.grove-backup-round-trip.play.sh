@@ -1136,7 +1136,7 @@ refusal "--into onto a present dir"                            2 --from grove-1 
 STUB_LIST=3
 refusal "the bucket list denied"                               2 --from grove-1 --all
 claim "denied list · names the verb and the isolation line" \
-  bash -c 'grep -q "access denied: s3:ListBucket" "$1" && grep -q "its declared predecessor alone" "$1"' _ "$fixture/out"
+  bash -c 'grep -q "access denied: s3:ListBucket" "$1" && grep -q "its declared predecessor; any other grove is the admin tier" "$1"' _ "$fixture/out"
 # a list that gives no answer: a malfunction a retry may cure, the list named as the cause
 GROVE_BACKUP_AWS_ERR="the endpoint timed out"; STUB_LIST=5
 refusal "the bucket list gives no answer"                      1 --from grove-1 --all
@@ -1154,7 +1154,7 @@ claim "no clone at the path · names the path and the way aside" \
 STUB_LIST=0 STUB_GET=3
 refusal "one unit's object denied"                            2 --from grove-1 --orphan acme/widget.dropped --into "$fixture/aside/denied"
 claim "denied object · a ✋ with the grant's line, never a fixless malfunction" \
-  bash -c 'grep -q "✋ ConstraintError: access denied: s3:GetObject" "$1" && grep -q "fix: the grant refused it" "$1" && ! grep -q "💥" "$1"' _ "$fixture/out"
+  bash -c 'grep -q "✋ ConstraintError: access denied: s3:GetObject" "$1" && grep -q "fix: ask ahbode/infrastructure for this grove" "$1" && ! grep -q "💥" "$1"' _ "$fixture/out"
 claim "denied object · naught is laid" test ! -e "$fixture/aside/denied"
 STUB_GET=0
 # past the 90-day reach: the object sits archived, and the grant refuses this box its thaw (S8)
@@ -1372,6 +1372,7 @@ GROVE_ENV_SERVER=cloud@hetzner.hetzbot
 STUB_ENROLLED=1
 surface "· status, enrolled, no run has written yet" 0
 claim "get · status, enrolled with no status · reads ✗ STALE · never" out_has "✗ STALE · never"
+claim "get · status, enrolled with no status · names where to read why" out_has "sudo journalctl -u grove-backup -n 50"
 STUB_ACTIVE=1
 surface "· status, the first run at work" 0
 claim "get · status, a first run at work · reads ⏳, never a ✗" \
@@ -1386,7 +1387,7 @@ mv "$STATE/status.json.off" "$STATE/status.json"
 surface_kept() { cp "$fixture/kept.$1.json" "$STATE/status.json"; surface "· status, failed: $2" 0; }
 cp "$STATE/status.json" "$STATE/status.json.off"
 surface_kept grove-name "the grove name undeclared"
-claim "get · failed, no grove name · names the owed item" out_has "owed item 2"
+claim "get · failed, no grove name · names who owes it, and where it goes" out_has "owed by ahbode/infrastructure: the grove name, declared at"
 surface_kept zero-units "zero units"
 claim "get · failed, zero units · names it" out_has "no subjects found under"
 surface_kept rebuild "a rebuilt box that kept a dead grove's name"

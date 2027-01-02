@@ -2,24 +2,25 @@
 
 ## .statement
 
-the move copies, for each subject, its newest tree snapshot and its newest chain, whole. older snapshots stay in the old lane and are not copied. a kind the bound already has for a subject is not copied again.
+the move copies, for each subject, its newest snapshot. older snapshots stay in the old lane and are not copied. a subject the bound already has is not copied again. a conversation is a subject of its own, and its snapshot is one whole file; a chain, the shape of an earlier agent, is no snapshot, and is not copied.
 
 ## .formal
 
 ```
-∀ u ∈ U(g), kind k ∈ {tree, chain} :
-  copy(u, k) = newest_k(Old(g, u))   if In(g, u) has no snapshot of kind k
-             = ∅                     otherwise
+∀ u ∈ U(g) :
+  copy(u) = newest(Old(g, u))   if In(g, u) = ∅
+          = ∅                   otherwise
+∀ chain c : c ∉ S(u), for any u
 ```
 
 ## .cases
 
 | case | what is true |
 |---|---|
-| baseline | a subject with 9 daily tree snapshots in the old lane: one copy, the newest; the 8 older stay behind |
-| boundary | a chain of base and 4 segments, newest of its subject: all 5 segments are copied, in order |
-| boundary | a subject with an older chain and a newer chain: only the newer chain is copied |
-| boundary | a subject whose bound already has a tree snapshot: no tree snapshot is copied |
+| baseline | a subject with 9 daily snapshots in the old lane: one copy, the newest; the 8 older stay behind |
+| boundary | a subject whose bound already has a snapshot: naught is copied |
+| boundary | a conversation an earlier agent left as a chain: no segment is copied; the next pass puts the conversation whole |
+| boundary | a chain whose conversation is no longer on the grove: it stays at its old address, until the backfill makes it one whole file in the bound (`git.grove.backup.backfill --what chains`) |
 | boundary | an archived newest snapshot: left, named; a thaw is the admin's [a005] |
 
 ## .why

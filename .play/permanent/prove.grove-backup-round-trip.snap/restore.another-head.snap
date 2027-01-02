@@ -16,7 +16,7 @@
    │  │  ├─ certs/site.pem
    │  │  ├─ deploy.txt
    │  │  └─ token.txt
-   │  ├─ its conversation · <date>
-   │  ├─ into <fixture>/other/<seat>/git/acme/widget/.agent/.actors
-   │  └─ + a/… (1 file)
+   │  └─ its conversation · <date>
+   │     ├─ into <fixture>/other/<seat>/git/acme/widget/.agent/.actors
+   │     └─ + a/… (1 file)
    └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed

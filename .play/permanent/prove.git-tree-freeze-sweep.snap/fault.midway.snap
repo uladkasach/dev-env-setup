@@ -3,7 +3,7 @@
    ├─ 1 of 2 · gadget.stray · stopped partway: ✋ the backup refused it: access denied: s3:PutObject
    ├─ stopped partway: 1
    │  └─ gadget.stray  at cold  ✋ the backup refused it: access denied: s3:PutObject
-   │     ├─ the grant refused it. a box writes only under grove=<its slug>/bound=inside/ [g001], and reads its own grove and its declared predecessor alone: on those, owed by ahbode/infrastructure (the per-grove grant); on any other grove, the admin tier holds it
+   │     ├─ ask ahbode/infrastructure for this grove's own grant. it lets a box write under grove=<its slug>/bound=inside/, and read its own grove and its declared predecessor; any other grove is the admin tier's alone
    │     └─ it is at cold. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.stray --mode apply
    ├─ not reached: 1 crew, as each one was: the next would meet the same
    ├─ left alone: 8 not idle yet · 8 there already
