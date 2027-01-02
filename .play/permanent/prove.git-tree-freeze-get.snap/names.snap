@@ -21,7 +21,7 @@
    ├─ unread: a clone that says "dreamy", pid <pid>
    ├─ aboard: mechanic
    ├─ it has: branch odd with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
-   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.odd --into deep
+   └─ next: look at that clone, and close it by hand. then: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.odd --into deep
 
 🧊 git.tree.freeze get --name gadget.busy
    ├─ on: grove-1 (cloud), as <seat>
@@ -29,7 +29,7 @@
    ├─ at work: 5h
    ├─ aboard: mechanic
    ├─ it has: branch busy with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
-   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.busy --into deep
+   └─ next: once its turn ends: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.busy --into deep
 
 🧊 git.tree.freeze get --name gadget.crashed
    ├─ on: grove-1 (cloud), as <seat>

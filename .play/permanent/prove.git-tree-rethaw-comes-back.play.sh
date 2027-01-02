@@ -58,7 +58,7 @@ CREW_END_WAIT_SECS=5 CREW_BOOT_WAIT_SECS=20
 
 said=""
 snap() { play_snap_verify dir="$HERE/.play/permanent/prove.git-tree-rethaw-comes-back.snap" name="$1" actual="$said" || failed=1; said=""; }
-note() { said+="## $1"$'\n'"$(crew_masked <"$fixture/out" | sed -E 's#[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z#<when>#g; s#--resume [0-9a-f-]{36}#--resume <session>#g')"$'\n\n'; }
+note() { said+="## $1"$'\n'"$(crew_masked <"$fixture/out" | sed -E 's#[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z#<when>#g; s#\b[0-9]{4}-[0-9]{2}-[0-9]{2}\b#<day>#g; s#--resume [0-9a-f-]{36}#--resume <session>#g')"$'\n\n'; }
 freeze() { ( freeze_main set --name "$1" --into "$2" --mode apply ) >"$fixture/out" 2>&1 || { echo "   💥 MalfunctionError: the freeze of $1 to $2 failed" >&2; cat "$fixture/out" >&2; failed=1; }; }
 rethaw() { local tree="$1"; shift; ( rethaw_main --name "$tree" "$@" ) >"$fixture/out" 2>&1; }
 back() { rethaw "$@" --mode apply; }
@@ -227,8 +227,10 @@ back "$t" --into warm; claim "and back" "$? · $(unlike "$was" "$t")" "0 · "
 echo "   its packed file is torn, and the way back it prints is typed, line by line"
 t=gadget.torn; crew_up "$t"; run; freeze "$t" cold; printf 'x' >>"$(frozen_of "$t")/packed/contribution.tar.gz"
 back "$t"; claim "no line sends it back to the same refusal" "$? · $(grep -c 'the same line goes on' "$fixture/out")" "1 · 0"
-mapfile -t lines < <(sed -nE 's/^ +(├|└)─ ((mkdir|rhx) .*)$/\2/p' "$fixture/out")
+mapfile -t lines < <(sed -nE 's/^ +(├|└)─ ((mkdir|cd) .*)$/\2/p' "$fixture/out")
+# a line to copy names the one dir its verb runs from, and the play has no such dir
 typed() {
+  cd() { [[ "$1" == "$HOME/git/more/dev-env-setup" ]] || builtin cd "$@"; }
   rhx() { local verb="$1"; shift; case "$verb" in git.tree.backup.restore) restore_main "$@" ;; git.tree.rethaw) rethaw_main "$@" ;; *) return 1 ;; esac; }
   eval "$1"
 }
@@ -236,6 +238,16 @@ rc=""; for line in "${lines[@]}"; do ( typed "$line" ) >"$fixture/out" 2>&1; rc+
 claim "three lines, and the crew is back from its daily copy, the torn pack whole beside it" \
   "$rc· $(who "$t" | grep -o 'mechanic:....') · $(tail -n 1 "$(tree_of "$t")/src/quote.ts") · $(gx -C "$(tree_of "$t")" log -1 --format=%s) · $(has "$(frozen_of "$t")") · $(has "$seat/aside/$t.torn/packed/contribution.tar.gz")" \
   "0 0 0 · mechanic:0b7e · // an edit · a commit no one has seen · no · yes"; note "the last of the three lines"
+
+echo "   the same of one in the backup: what its line lays aside is its last daily copy"
+freeze "$t" deep
+key="$(find "$(bucket_of "$t")" -mindepth 1 -maxdepth 1 -name 'freeze=*')"
+printf 'x' >>"$key/contribution.tar.gz"
+back "$t"; claim "torn in the backup: no line says it goes on from there" "$? · $(grep -c 'the same line goes on' "$fixture/out")" "1 · 0"
+line="$(sed -nE 's/^.* can be laid aside: (cd .*)$/\1/p' "$fixture/out")"
+( typed "$line" ) >"$fixture/out" 2>&1
+claim "its line is typed: the crew's files are aside, and it is at deep as it was" \
+  "$? · $(tail -n 1 "$seat/aside/$t/src/quote.ts") · $(gx -C "$seat/aside/$t" log -1 --format=%s) · $(has "$key/crew.json") · $(has "$key/rethaw.json")" "0 · // an edit · a commit no one has seen · yes · no"; note "a deep one is torn, and its daily copy is laid aside"
 
 echo "   two acts on one crew: the second waits, and reads again where it is"
 t=gadget.twice; crew_up "$t"; freeze "$t" deep

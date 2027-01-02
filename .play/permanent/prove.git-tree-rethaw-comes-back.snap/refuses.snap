@@ -11,7 +11,7 @@
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: the record of the crew at deep is refused: a seat's session is no session id
       ├─ it is as it was, deep
-      └─ naught was changed. a freeze writes a whole one, so read who wrote this: rhx git.tree.backup.get --from grove-1 --list
+      └─ naught was changed. a freeze writes a whole one, so read who wrote this: cd ~/git/more/dev-env-setup && rhx git.tree.backup.get --from grove-1 --list
 
 ## in the slow archive
 🌅 git.tree.rethaw --name gadget.r --mode apply
@@ -40,14 +40,16 @@
    ├─ on: grove-1 (cloud), as <seat>
    └─ 💥 MalfunctionError: its conversation.tar.gz is not in the backup, though its record names it
       ├─ it is as it was, deep
-      └─ no copy of it is here: read what is there: rhx git.tree.backup.get --from grove-1 --list
+      ├─ its last daily copy, less its .temp, can be laid aside: cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.r --into ~/aside/gadget.r
+      └─ what is there: cd ~/git/more/dev-env-setup && rhx git.tree.backup.get --from grove-1 --list
 
 ## what came down is not what its record names
 🌅 git.tree.rethaw --name gadget.r --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ 💥 MalfunctionError: what came down is not the file its record names: contribution.tar.gz
+      ├─ it is at deep
       ├─ naught of it was laid. run this again; if it says so again, the copy in the backup is torn
-      └─ it is at deep. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+      └─ its last daily copy, less its .temp, can be laid aside: cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.r --into ~/aside/gadget.r
 
 ## the backup lets no one read it
 🌅 git.tree.rethaw --name gadget.r --mode apply
@@ -92,8 +94,8 @@
       ├─ it is at cold
       ├─ naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:
       ├─ mkdir -p ~/aside && mv -T <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.r ~/aside/gadget.r.torn
-      ├─ rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.r
-      └─ rhx git.tree.rethaw --name gadget.r --mode apply
+      ├─ cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.r
+      └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
 
 ## from cold
 🌅 git.tree.rethaw --name gadget.r --mode apply
@@ -117,6 +119,21 @@
    ├─ mechanic: up, in the conversation it left · duct:///gadget.torn/mechanic
    ├─ reviewer: up, in the conversation it left · duct:///gadget.torn/reviewer
    └─ live
+
+## a deep one is torn, and its daily copy is laid aside
+🐢 lets carry grove-1's work home...
+
+🗄️ git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.torn --into <fixture>/dead/<seat>/aside/gadget.torn
+   ├─ org=acme/repo=gadget/tree=gadget.torn · <day> · STANDARD
+   │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive it here
+   │  │  └─ .env
+   │  ├─ + laid aside at <fixture>/dead/<seat>/aside/gadget.torn, a clone of its own
+   │  │  ├─ HEAD torn · 1 commit not on its upstream
+   │  │  └─ 2 files laid · 0 deletes applied
+   │  ├─ its conversation · <day>
+   │  ├─ into <fixture>/dead/<seat>/aside/gadget.torn/.agent/.actors
+   │  └─ + actor.via.repo=ambient/… (5 files)
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed
 
 ## neither the clone beside it nor origin has a commit of it
 🌅 git.tree.rethaw --name gadget.lost --mode apply

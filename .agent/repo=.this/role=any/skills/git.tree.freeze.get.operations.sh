@@ -39,22 +39,25 @@ freeze_get_begin() {
 
 # .what = `get` with no name: each crew by its tier, and what a freeze would free
 freeze_get_all() {
-  local tmp rc
+  local tmp rc wait
   echo "🧊 git.tree.freeze get$([[ "$ARG_ALL" -eq 1 ]] && echo ' --all')"
   VERB_HEADER_OPEN=1
   freeze_get_begin
   rc=$?
-  tmp="$GROVE_BACKUP_RUN_TMP"
+  tmp="$GROVE_BACKUP_RUN_TMP" wait="$(freeze_idle_secs "$FREEZE_GET_IDLE")"
   freeze_at "reads each crew of this grove"
-  grove_crews_facts_set "$FREEZE_INDEX" || freeze_refuse $?
+  grove_crews_facts_set "$FREEZE_INDEX" || freeze_refuse_none $?
   freeze_at "weighs each crew"
   grove_crews_iron_set
-  freeze_class_of_facts age "$(freeze_idle_secs "$FREEZE_GET_IDLE")" '[]' <"$tmp/crews.jsonl" | grove_crews_weighed | freeze_get_grouped >"$tmp/classed.jsonl"
+  freeze_class_of_facts age "$wait" '[]' <"$tmp/crews.jsonl" | grove_crews_weighed | freeze_get_grouped >"$tmp/classed.jsonl"
   # what git, or a record in the bucket, says of a crew is asked of those that are named alone
   freeze_at "reads what each has"
-  jq -sc --argjson all "$ARG_ALL" --argjson lines "$FREEZE_GET_LINES" 'group_by(.group)[] | sort_by(-(.still // -1), .name) | (if $all == 1 then . else .[0:$lines] end)[]' "$tmp/classed.jsonl" >"$tmp/named.jsonl"
-  grove_crews_each freeze_get_dress "$tmp/named.jsonl" "$tmp/dressed.jsonl" || freeze_refuse $?
+  # who reads this looks for room: those at rest first, and of them the one that gives the most back
+  jq -sc --argjson all "$ARG_ALL" --argjson lines "$FREEZE_GET_LINES" --argjson wait "$wait" '
+    group_by(.group)[] | sort_by((.still // 0) < $wait, -(.deep // .own // 0), .name) | (if $all == 1 then . else .[0:$lines] end)[]' "$tmp/classed.jsonl" >"$tmp/named.jsonl"
+  grove_crews_each freeze_get_dress "$tmp/named.jsonl" "$tmp/dressed.jsonl" || freeze_refuse_none $?
   freeze_tick_end
+  echo "   ├─ at each tier: those idle $FREEZE_GET_IDLE or more first, the largest ahead"
   { freeze_get_groups_say; freeze_get_iron_say; } | verb_sink
   return "$rc"
 }
@@ -186,7 +189,8 @@ freeze_get_name_say() { # <tier>
       (if .kind == "orphan" then "   ├─ it has no git of its own. each pass backs its files up, as they are"
        elif $t.put_down != null then "   ├─ \($t.put_down | put_down_said($f.now))"
        elif .tier == "warm" or .tier == "cool" then "   ├─ no freeze put it down, and no clone of it runs" else empty end),
-      (if .tier == "freeze unfinished" then "   ├─ a freeze of it was cut. to finish it: \($at) rhx git.tree.freeze set --name \(.name) --into deep --mode apply" else empty end),
+      # one that a sweep by age cut names no tier: to cold, and the next sweep takes it on
+      (if .tier == "freeze unfinished" then "   ├─ a freeze of it was cut. to finish it: \($at) rhx git.tree.freeze set --name \(.name) --into \(($t.put_down.by // "" | capture("--into (?<to>cold|deep)") | .to) // "cold") --mode apply" else empty end),
       (sign | if . == null or ($t.put_down != null) then empty else "   ├─ \(if any($f.clones[]; at_work) then "at work" else "idle" end): \([$f.now - ., 0] | max | floor | idle_said)" end),
       (if .class_unread != null then "   ├─ unread: \(.class_unread)" else empty end),
       (if ($t.seats // [] | length) > 0 then "   ├─ aboard: \([$t.seats[] | "\(.role)\(if .ran then "" else ", a shell" end)"] | join(" · "))" else empty end)' <(jq -c "$FREEZE_WORDS_DEF"'.class_unread = unread_said' "$tmp/facts.json")
@@ -203,7 +207,9 @@ freeze_get_name_say() { # <tier>
     [[ "${#FREEZE_FIX[@]}" -eq 0 ]] || { echo "   ├─ 💥 left on this grove"; printf '%s\n' "${FREEZE_FIX[@]}" | jq -rR "$FREEZE_WORDS_DEF"'[., inputs] | branches("   │  ")'; }
   fi
   way="$GIT_TREE_AT rhx git.tree.rethaw --name $CREW_NAME --mode apply"
-  [[ "$tier" == live ]] && way="$GIT_TREE_AT rhx git.tree.freeze set --name $CREW_NAME --into deep"
+  [[ "$(freeze_fact .in_way)" == true ]] && way="look at what sits at its path, then: mv $CREW_PATH $CREW_PATH.aside && $way"
+  # a freeze refuses a clone that is at work, or that cannot be read, so that comes first
+  [[ "$tier" == live ]] && way="$(jq -r "$FREEZE_WORDS_DEF$FREEZE_SIGN_DEF"'if unread_said != null then "look at that clone, and close it by hand. then: " elif any(.clones[]; at_work) then "once its turn ends: " else "" end' "$tmp/facts.json")$GIT_TREE_AT rhx git.tree.freeze set --name $CREW_NAME --into deep"
   [[ "$tier" == "restore unfinished" ]] && way="$GIT_TREE_AT rhx git.tree.backup.restore --from <its grove> --of $(freeze_fact .org)/$(freeze_fact .repo) --tree $(freeze_fact .tree)"
   [[ "$(freeze_fact .kind)" == orphan ]] && way="open it by hand: rhx duct.open --on duct:///$(freeze_fact .tree)/mechanic"
   echo "   └─ next: $way"

@@ -12,7 +12,7 @@
    │  └─ gadget.typed  at deep  💥 a part of it is left on this grove
    │     ├─ a trace: <fixture>/dead/<seat>/git/acme/_worktrees/gadget.typed/.trace
    │     └─ it is whole in the backup. to clear these, run this again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.typed --into deep --mode apply
-   ├─ left alone: 5 not idle yet · 10 there already
+   ├─ left alone: 5 not idle yet · 14 there already
    ├─ passed by: 1 dir with no git of its own. each pass backs them up
    ├─ let go: 2 .env, 2 .log, over 2 crews
    ├─ disk: <size> used → <size>

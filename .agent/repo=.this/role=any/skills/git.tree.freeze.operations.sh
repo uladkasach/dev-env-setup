@@ -62,7 +62,7 @@ freeze_engine_load() { # <function>=<the engine file that declares it>…
 # .what = the facts of the crew that was found, afresh, into <tmp>/facts.json. rc 1 = a read failed
 freeze_facts_set() {
   # what this box cannot say of one crew, it cannot say of the next one either
-  grove_facts_get "$GROVE_BACKUP_RUN_TMP/facts" "$CREW_PATH" || { GROVE_BACKUP_FROZEN_SHARED=1; freeze_stop 1 "$CREW_FACTS_WHY"; return; }
+  grove_facts_get "$GROVE_BACKUP_RUN_TMP/facts" "$CREW_PATH" || { GROVE_BACKUP_FROZEN_SHARED=1; freeze_stop 1 "$CREW_FACTS_WHY" "once it answers, run this again"; return; }
   crew_facts_get "$GROVE_BACKUP_RUN_TMP/facts" "$CREW_KIND" "$CREW_PATH" "$CREW_UNIT" "$FREEZE_INDEX" >"$GROVE_BACKUP_RUN_TMP/facts.json" \
     || { freeze_stop 1 "$(<"$GROVE_BACKUP_RUN_TMP/facts/why")"; return; }
   freeze_beside_set
@@ -87,7 +87,7 @@ freeze_deep_record_get() { # <out>
     || { grove_backup_frozen_s3_stop $?; freeze_stop $? "$GROVE_BACKUP_FROZEN_WHY" "${GROVE_BACKUP_FROZEN_FIX[@]}"; return; }
   grove_backup_frozen_record_get "$1.raw" "$(freeze_fact .org)" "$(freeze_fact .repo)" "$(freeze_fact .tree)" "" "$freeze" >"$1" && return 0
   rm -f -- "$1"
-  freeze_stop 2 "the record of the crew at deep is refused: $GROVE_BACKUP_FROZEN_WHY" "naught was changed. a freeze writes a whole one, so read who wrote this: rhx git.tree.backup.get --from $(freeze_fact .bucket.grove) --list"
+  freeze_stop 2 "the record of the crew at deep is refused: $GROVE_BACKUP_FROZEN_WHY" "naught was changed. a freeze writes a whole one, so read who wrote this: $GIT_TREE_AT rhx git.tree.backup.get --from $(freeze_fact .bucket.grove) --list"
 }
 
 # .what = is the crew at rest: put down on record, and no process or window of it left? prints true|false
@@ -160,8 +160,9 @@ freeze_cause_stop() {
   grove_backup_cause_is_transient && { freeze_stop 1 "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX" "once it answers, run this again"; return; }
   freeze_stop 2 "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"
 }
-# .what = the same, and the verb ends there: the bucket is asked ahead of each act, so no crew was touched
-freeze_cause_refuse() { freeze_cause_stop; freeze_refuse $? "naught was changed: each crew is where it was, whole"; }
+# .what = end the verb for a cause met ahead of every act: no crew was touched, and it says so
+freeze_refuse_none() { freeze_refuse "$1" "naught was changed: each crew is where it was, whole"; } # <rc>
+freeze_cause_refuse() { freeze_cause_stop; freeze_refuse_none $?; }
 
 # .what = the crew that was found, made the verb's own: its name, its path, and, where it acts, its lock
 freeze_crew_take() { # <verb>

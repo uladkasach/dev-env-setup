@@ -84,7 +84,7 @@ freeze_set_idle() {
   echo "   ├─ $(verb_on_line)"
 
   freeze_at "reads each crew of this grove"
-  grove_crews_facts_set "$FREEZE_INDEX" || freeze_refuse $?
+  grove_crews_facts_set "$FREEZE_INDEX" || freeze_refuse_none $?
   mapfile -t names < <(jq -r .tree "$tmp/crews.jsonl")
   for skip in "${ARG_SKIP[@]}"; do
     jq -se --arg s "$skip" 'any(.[]; .name == $s or .tree == $s or "\(.org)/\(.tree)" == $s)' "$tmp/crews.jsonl" >/dev/null && continue
@@ -133,10 +133,10 @@ freeze_sweep_plan() {
     # one crew per repo asks its origin, and the rest read the answer
     freeze_at "asks each repo's origin"
     jq -sc '[.[] | select(.kind == "worktree" and .tier != "cold")] | unique_by([.org, .repo])[]' "$tmp/queue.jsonl" >"$tmp/origins.jsonl"
-    grove_crews_each freeze_sweep_origin "$tmp/origins.jsonl" "$tmp/origins.asked" || freeze_refuse $?
+    grove_crews_each freeze_sweep_origin "$tmp/origins.jsonl" "$tmp/origins.asked" || freeze_refuse_none $?
   fi
   freeze_at "asks each crew what would refuse it"
-  freeze_sweep_asked_set || freeze_refuse $?
+  freeze_sweep_asked_set || freeze_refuse_none $?
   freeze_sweep_cut
   freeze_tick_end
   rc="$(freeze_sweep_rc)"
@@ -192,8 +192,9 @@ freeze_sweep_ask() {
 
 # .what = freeze each crew of the queue, one after the other, then say what came of them
 freeze_sweep_apply() {
-  local tmp="$GROVE_BACKUP_RUN_TMP" n=0 total line rc disk ram
+  local tmp="$GROVE_BACKUP_RUN_TMP" n=0 total line rc disk ram passed=0
   local -a queue=()
+  FREEZE_SWEEP_NO_ROOM_FOR=""
   mapfile -t queue <"$tmp/queue.jsonl"
   total="${#queue[@]}"
   disk="$(freeze_disk_used)" ram="$(grove_ram_used)"
@@ -205,6 +206,7 @@ freeze_sweep_apply() {
     printf '%s\n' "$line" >"$tmp/line.json"
     cp -- "$tmp/line.json" "$tmp/facts.json"
     grove_crew_take
+    freeze_sweep_has_no_room && { passed=$((passed + 1)); continue; }
     freeze_sweep_one "$n of $total"
     [[ "$GROVE_BACKUP_FROZEN_SHARED" -eq 0 ]] || break
     freeze_sweep_enough "$tmp/ended.jsonl" && { FREEZE_SWEEP_SPARED=$((total - n)); total="$n"; break; }
@@ -219,14 +221,28 @@ freeze_sweep_apply() {
     freeze_sweep_refused_say "refused, each untouched"
     freeze_sweep_partway_say
     [[ "$n" -lt "$total" ]] && echo "   ├─ not reached: $(grove_backup_plural $((total - n)) crew), as each one was: the next would meet the same"
+    [[ "$passed" -gt 0 ]] && echo "   ├─ not begun: $(grove_backup_plural "$passed" crew), as each one was: none is smaller than one there was no room for"
     freeze_sweep_left_alone_say
     freeze_sweep_let_go_say "let go"
     echo "   ├─ disk: $(grove_backup_bytes_human $(( disk * 1024 ))) used → $(grove_backup_bytes_human $(( $(freeze_disk_used) * 1024 )))"
     echo "   ├─ ram: $(grove_backup_bytes_human "${ram%%$'\t'*}") used → $(grove_backup_bytes_human "$(grove_ram_used | cut -f1)")"
     freeze_sweep_room_say
-    freeze_sweep_next_say "$rc" $((total - n))
+    freeze_sweep_next_say "$rc" $((total - n + passed))
   } | verb_sink
   return "$rc"
+}
+
+# .what = is there no room for the crew at hand? an earlier one met too little for its pack, and this one is no smaller
+# .why asked ahead of its clones: one that cannot be packed would be put down in vain
+freeze_sweep_has_no_room() {
+  [[ -n "$FREEZE_SWEEP_NO_ROOM_FOR" && "$(freeze_fact ".tier != \"cold\" and .target != \"warm\" and .own >= $FREEZE_SWEEP_NO_ROOM_FOR")" == true ]]
+}
+
+# .what = after a crew that met too little room: its size, for those that follow, and a fix that fits a sweep
+freeze_sweep_no_room_set() {
+  FREEZE_SWEEP_NO_ROOM_FOR="$(jq -r .own "$GROVE_BACKUP_RUN_TMP/line.json")"
+  jq -se 'any(.[]; .how == "gone" and .target != "warm")' "$GROVE_BACKUP_RUN_TMP/ended.jsonl" >/dev/null || return 0
+  FREEZE_FIX=("run this again: those that went made room" "if it says so again: ${FREEZE_FIX[0]}" "${FREEZE_FIX[@]:1}")
 }
 
 # .what = a tombstone for each crew that is frozen here already and has none, and how many that was
@@ -249,7 +265,7 @@ freeze_sweep_tombstones_set() {
 freeze_sweep_one() { # <n of total>
   local at="$1" tmp="$GROVE_BACKUP_RUN_TMP" fd began rc
   began="$(grove_backup_now)"
-  FREEZE_TOUCHED=0 FREEZE_REST="" FREEZE_LET_GO=() FREEZE_SWEEP_CLASS=""
+  GROVE_BACKUP_FROZEN_NO_ROOM=0 FREEZE_TOUCHED=0 FREEZE_REST="" FREEZE_LET_GO=() FREEZE_SWEEP_CLASS=""
   FREEZE_SAY_LEAD="$CREW_NAME · " FREEZE_AT_LEAD="$at · $CREW_NAME · "
   : >"$tmp/record.json"
   rm -f -- "$tmp/beside.json"
@@ -263,6 +279,7 @@ freeze_sweep_one() { # <n of total>
     1) freeze_stop 2 "another act is on this crew: $GROVE_BACKUP_CREW_LOCK_WHO" "once it ends, run this again"; rc=2 ;;
     *) freeze_stop 1 "$GROVE_BACKUP_CREW_LOCK_WHY"; rc=1 ;;
   esac
+  [[ "$GROVE_BACKUP_FROZEN_NO_ROOM" -eq 0 ]] || freeze_sweep_no_room_set
   freeze_sweep_note "$rc" "$(( $(grove_backup_now) - began ))" >"$tmp/note.json"
   cat "$tmp/note.json" >>"$tmp/ended.jsonl"
   jq -r --arg at "$at" "$FREEZE_WORDS_DEF"'

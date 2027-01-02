@@ -32,7 +32,7 @@ grove_backup_frozen_readable_ask() {
     [[ "$(jq -r --arg h "$half" '.files[$h] != null' "$record")" == true ]] || continue
     key="$(grove_backup_frozen_key "$grove" "$unit" "$freeze" "$half.tar.gz")"
     class="$(grove_backup_key_class_get "$key" "$index")"
-    [[ -n "$class" ]] || { grove_backup_frozen_stop 1 "its $half.tar.gz is not in the backup, though its record names it" "no copy of it is here: read what is there: rhx git.tree.backup.get --from $grove --list"; return; }
+    [[ -n "$class" ]] || { grove_backup_frozen_stop 1 "its $half.tar.gz is not in the backup, though its record names it" "$(grove_backup_frozen_aside_said "$unit" "$grove")" "what is there: $GROVE_BACKUP_FROZEN_AT rhx git.tree.backup.get --from $grove --list"; return; }
     grove_backup_object_readable_of "$key" "$class" "$GROVE_BACKUP_RUN_TMP/head"
     case $? in
       0) ;;
@@ -46,6 +46,11 @@ grove_backup_frozen_readable_ask() {
     esac
   done
   return 0
+}
+
+# .what = the way on from a freeze whose own copy is no good: its last daily one, laid aside, so naught is over it
+grove_backup_frozen_aside_said() { # <unit> <grove>
+  printf 'its last daily copy, less its .temp, can be laid aside: %s --into ~/aside/%s' "$(grove_backup_frozen_daily_line "$1" "$2")" "$(grove_backup_unit_field "$1" tree)"
 }
 
 ######################################################################
@@ -86,7 +91,8 @@ grove_backup_frozen_fetch() {
     [[ "$rc" -eq 0 ]] || { grove_backup_frozen_fetch_undo "$unit"; grove_backup_frozen_s3_stop "$rc"; return; }
     [[ "$(sha256sum <"$dir/packed.new/$half.tar.gz" | cut -c1-64)" == "$want" ]] && continue
     grove_backup_frozen_fetch_undo "$unit"
-    grove_backup_frozen_stop 1 "what came down is not the file its record names: $half.tar.gz" "naught of it was laid. run this again; if it says so again, the copy in the backup is torn"
+    GROVE_BACKUP_FROZEN_TORN=1
+    grove_backup_frozen_stop 1 "what came down is not the file its record names: $half.tar.gz" "naught of it was laid. run this again; if it says so again, the copy in the backup is torn" "$(grove_backup_frozen_aside_said "$unit" "$grove")"
     return
   done
   cp -- "$record" "$dir/packed.new/crew.json" && sync -- "$dir/packed.new"/* "$dir/packed.new" && mv -T -- "$dir/packed.new" "$dir/packed" \

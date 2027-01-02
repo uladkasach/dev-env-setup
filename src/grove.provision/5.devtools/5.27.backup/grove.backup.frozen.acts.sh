@@ -50,13 +50,20 @@ grove_backup_frozen_half_fits() { # <dir of both files> <half> <record>
 # .why the way back is its daily copy, in three lines: the torn one is set aside whole, for no pass has its `.temp`
 GROVE_BACKUP_FROZEN_TORN=0
 grove_backup_frozen_half_stop() { # <dir of both files> <half> <unit> <grove>
-  local org repo tree
-  org="$(grove_backup_unit_field "$3" org)" repo="$(grove_backup_unit_field "$3" repo)" tree="$(grove_backup_unit_field "$3" tree)"
+  local tree
+  tree="$(grove_backup_unit_field "$3" tree)"
   GROVE_BACKUP_FROZEN_TORN=1
   grove_backup_frozen_stop 1 "its packed $2 is not the file its record names: $1/$2.tar.gz" "naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:" \
     "mkdir -p ~/aside && mv -T $(grove_backup_frozen_dir_of "$3") ~/aside/$tree.torn" \
-    "rhx git.tree.backup.restore --from $4 --of $org/$repo --tree $tree" \
-    "rhx git.tree.rethaw --name $tree --mode apply"
+    "$(grove_backup_frozen_daily_line "$3" "$4")" \
+    "$GROVE_BACKUP_FROZEN_AT rhx git.tree.rethaw --name $tree --mode apply"
+}
+
+# .what = what goes ahead of a verb in a line to copy, so it runs from any dir
+GROVE_BACKUP_FROZEN_AT="cd ~/git/more/dev-env-setup &&"
+# .what = the line that lays a crew from its last daily copy
+grove_backup_frozen_daily_line() { # <unit> <grove>
+  printf '%s rhx git.tree.backup.restore --from %s --of %s/%s --tree %s' "$GROVE_BACKUP_FROZEN_AT" "$2" "$(grove_backup_unit_field "$1" org)" "$(grove_backup_unit_field "$1" repo)" "$(grove_backup_unit_field "$1" tree)"
 }
 
 # .what = a path as a line prints it: each odd byte as `?`, cut at 200
@@ -440,6 +447,9 @@ grove_backup_frozen_name_new() { # <the last one, or empty>
 
 # .what = is there room for the pack of a crew and for its proof? both are gone once it is cold
 # .why three times its size: the pack's own three copies at its worst, and later the pack beside a whole laid copy
+# .why GROVE_BACKUP_FROZEN_NO_ROOM: a crew no smaller would meet the same, so a sweep passes it over
+GROVE_BACKUP_FROZEN_NO_ROOM=0
+GROVE_BACKUP_FROZEN_ROOM_FIX="a crew that goes to deep gives its disk back. which, the largest first: $GROVE_BACKUP_FROZEN_AT rhx git.tree.freeze get"
 grove_backup_frozen_room_ask() { # <path>
   local dir need avail short
   need=$(( 3 * $(du -sk --exclude=node_modules -- "$1" 2>/dev/null | cut -f1) ))
@@ -447,7 +457,8 @@ grove_backup_frozen_room_ask() { # <path>
     grove_backup_disk_fits "$dir" "$need" && continue
     avail="$(df -Pk "$dir" 2>/dev/null | awk 'NR == 2 { print $4 }')"
     short=$(( need + GROVE_BACKUP_DISK_FLOOR_KB - ${avail:-0} ))
-    grove_backup_frozen_stop 2 "too little room for its pack, by $(grove_backup_bytes_human $(( short * 1024 )))" "free some on the disk of $dir, or eject a smaller crew first, then run this again. each one with its size: rhx git.tree.freeze get --all"
+    GROVE_BACKUP_FROZEN_NO_ROOM=1
+    grove_backup_frozen_stop 2 "too little room for its pack, by $(grove_backup_bytes_human $(( short * 1024 )))" "free that much on the disk of $dir, then run this again" "$GROVE_BACKUP_FROZEN_ROOM_FIX"
     return
   done
   return 0
@@ -522,7 +533,7 @@ grove_backup_frozen_pack() { # <path> <unit> <scratch> <out dir>
   GIT_ALTERNATE_OBJECT_DIRECTORIES="$base/objects" GROVE_BACKUP_ORIGIN_SHAS="$base.shas" \
     grove_backup_frozen_by_rules "$path" grove_backup_pack_tree worktree "$path" "$out/contribution.tar.gz" "$tmp/pack" true 2>"$tmp/pack.said"
   rc=$?
-  [[ "$rc" -eq 4 ]] && { GROVE_BACKUP_FROZEN_RC=2; grove_backup_frozen_stop 2 "too little room for its pack: ${GROVE_BACKUP_PACK_WHY#disk · }" "free some, then run this again"; return; }
+  [[ "$rc" -eq 4 ]] && { GROVE_BACKUP_FROZEN_RC=2 GROVE_BACKUP_FROZEN_NO_ROOM=1; grove_backup_frozen_stop 2 "too little room for its pack: ${GROVE_BACKUP_PACK_WHY#disk · }" "free some, then run this again" "$GROVE_BACKUP_FROZEN_ROOM_FIX"; return; }
   [[ "$rc" -eq 0 ]] || { grove_backup_frozen_stop 1 "its files could not be packed: $GROVE_BACKUP_PACK_WHY"; return; }
   if grove_backup_tree_has_conversation "$path"; then
     said=1

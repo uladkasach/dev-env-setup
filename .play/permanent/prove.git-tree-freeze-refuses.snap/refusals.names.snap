@@ -32,7 +32,8 @@
    ├─ cool: node_modules out, <size>
    └─ ✋ ConstraintError: too little room for its pack, by <size>
       ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
-      └─ free some on the disk of <fixture>/state, or eject a smaller crew first, then run this again. each one with its size: rhx git.tree.freeze get --all
+      ├─ free that much on the disk of <fixture>/state, then run this again
+      └─ a crew that goes to deep gives its disk back. which, the largest first: cd ~/git/more/dev-env-setup && rhx git.tree.freeze get
 
 ## a put denied
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply
@@ -63,8 +64,8 @@
       ├─ it is at cold
       ├─ naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:
       ├─ mkdir -p ~/aside && mv -T <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.feat-l ~/aside/gadget.feat-l.torn
-      ├─ rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-l
-      └─ rhx git.tree.rethaw --name gadget.feat-l --mode apply
+      ├─ cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-l
+      └─ cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
 
 ## its branch moved since it was packed
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply

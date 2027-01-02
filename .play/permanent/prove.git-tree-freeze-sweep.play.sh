@@ -223,12 +223,28 @@ STUB_LIST=5 GROVE_BACKUP_AWS_ERR="the endpoint reset the connection"; sweep --mo
 claim "the backup is out of reach before it starts: no crew is touched" "$rc · $(diff <(printf '%s\n' "$grove_was") <(grove_whole) | head -n 3) · $(grep -c -e 'naught was changed' -e 'run this again' "$fixture/out")" "1 ·  · 2"; snap fault.before
 eval "orig_$(declare -f crew_tmux)"
 crew_tmux() { echo 'lost server' >&2; return 1; }; sweep --mode apply; rc=$?; eval "$(declare -f orig_crew_tmux | sed '1s/orig_//')"
-claim "[freeze.i003] tmux does not answer, so no one can say who is at work: no crew is touched" "$rc · $(grep -c 'tmux did not answer' "$fixture/out") · $(diff <(printf '%s\n' "$grove_was") <(grove_whole) | head -n 3)" "1 · 1 · "
+claim "[freeze.i003] tmux does not answer, so no one can say who is at work: no crew is touched" "$rc · $(grep -c 'tmux did not answer' "$fixture/out") · $(grep -c -e 'naught was changed' -e 'run this again' "$fixture/out") · $(diff <(printf '%s\n' "$grove_was") <(grove_whole) | head -n 3)" "1 · 1 · 2 · "
 mv "$gadget_origin" "$gadget_origin.away"; sweep --mode apply; rc=$?; mv "$gadget_origin.away" "$gadget_origin"
 claim "their origin is silent: each is refused, live" "$rc · $(wheres stray turn) · $(grep -c 'its origin does not answer' "$fixture/out")" "2 · live live · 4"
 STUB_PUT=3; sweep --mode apply; rc=$?; STUB_PUT=0
 claim "a put is denied: the sweep ends there, and the next one is live" "$rc · $(wheres stray turn)" "2 · cold live"; snap fault.midway
 sweep --mode apply; claim "the same line again: on from there, and both are deep" "$? · $(wheres stray turn)" "0 · deep deep"; snap fault.again
+
+######################################################################
+echo "   there is room for the pack of a small crew, and for none larger"
+######################################################################
+# the seat's other crews are young by now, so the queue is these four. the third is larger than the second, and is
+#   at cold: it asks for no room, and gives some back
+crew_make gadget.thin; crew_sat gadget.thin $((3 * day)); crew_make gadget.wide; fat wide 900000; crew_sat gadget.wide $((3 * day))
+crew_make gadget.packed; head -c 1500000 /dev/urandom >"$(tree_of gadget.packed)/.temp/noise"; crew_sat gadget.packed $((3 * day)); freeze set --name gadget.packed --into cold --mode apply
+idle_up broad $((3 * day)); fat broad 2400000
+floor="$GROVE_BACKUP_DISK_FLOOR_KB"; GROVE_BACKUP_DISK_FLOOR_KB=0
+df() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted\nplay 4000000 3998000 2000 99%% /\n'; }
+sweep --mode apply; rc=$?
+claim "the small one goes, the next stops at cool, and a larger one keeps its clone: it is not put down in vain" \
+  "$rc · $(wheres thin wide packed broad) · $(crew_up_count gadget.broad) · $(grep -c 'not begun: 1 crew' "$fixture/out") · $(grep -c 'those that went made room' "$fixture/out")" "2 · deep live deep live · 1 1 · 1 · 1"; snap fault.room
+unset -f df; GROVE_BACKUP_DISK_FLOOR_KB="$floor"
+sweep --mode apply; claim "the same line again, now that there is room: both are deep" "$? · $(wheres wide broad)" "0 · deep deep"
 
 ######################################################################
 echo "   a fault of one alone, a lock that is taken, a cut"

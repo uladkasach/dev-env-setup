@@ -60,6 +60,9 @@ answers *"does the entry name the right box?"* — a question that was never the
 
 ### .the trust ladder — reach for the HIGHEST rung the case allows
 
+one read stands off this ladder: `git grove sync` asks a box for its platform's name with no check of its
+host key. it only sorts the box into a kind, sends naught, and trusts no key by it.
+
 | the case | the rung |
 |---|---|
 | FIRST contact — no prior key for this port | `--mode apply --trust tofu` |

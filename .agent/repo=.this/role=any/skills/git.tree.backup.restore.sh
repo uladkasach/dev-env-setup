@@ -378,9 +378,9 @@ restore_frozen_list_set() {
   return 0
 }
 
-restore_rethaw_line() { printf 'rhx git.tree.rethaw --name %s --mode apply' "$(grove_backup_unit_field "$1" tree)"; }
+restore_rethaw_line() { printf '%s rhx git.tree.rethaw --name %s --mode apply' "$GIT_TREE_AT" "$(grove_backup_unit_field "$1" tree)"; }
 restore_newer_line() { # <unit> <day>
-  printf 'rhx git.tree.backup.restore --from %s --of %s/%s --tree %s --day %s' "$LAY_FROM" "$(grove_backup_unit_field "$1" org)" "$(grove_backup_unit_field "$1" repo)" "$(grove_backup_unit_field "$1" tree)" "$2"
+  printf '%s rhx git.tree.backup.restore --from %s --of %s/%s --tree %s --day %s' "$GIT_TREE_AT" "$LAY_FROM" "$(grove_backup_unit_field "$1" org)" "$(grove_backup_unit_field "$1" repo)" "$(grove_backup_unit_field "$1" tree)" "$2"
 }
 
 # .what = refuse one frozen crew: with its call back, and with the newer tree's line where one wore its name
@@ -568,7 +568,7 @@ restore_main() {
     tally[$outcome]=$(( tally[$outcome] + 1 ))
   done
 
-  [[ "$frozen" -gt 0 ]] && echo "   ├─ $(grove_backup_plural "$frozen" "frozen crew") passed by · rhx git.tree.freeze get"
+  [[ "$frozen" -gt 0 ]] && echo "   ├─ $(grove_backup_plural "$frozen" "frozen crew") passed by · which: $GIT_TREE_AT rhx git.tree.freeze get"
   for unit in "${beside[@]}"; do
     IFS=$'\t' read -r unit day <<<"$unit"
     echo "   ├─ ✋ a frozen crew and a newer tree have one name, so neither is laid: $(grove_backup_unit_field "$unit" tree)"

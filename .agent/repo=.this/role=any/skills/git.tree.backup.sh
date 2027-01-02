@@ -70,8 +70,9 @@ backup_way_back() { # <kind> <unit>
 
 # .what = end a verb whose cause the engine named, with the exit that cause earns
 backup_cause_refuse() {
-  grove_backup_cause_is_transient && malfunction "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"
-  constraint "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"
+  local whole="the crew is as it was: a backup only reads it"
+  grove_backup_cause_is_transient && malfunction "$GROVE_BACKUP_CAUSE" "$whole" "$GROVE_BACKUP_FIX" "once it answers, run this again"
+  constraint "$GROVE_BACKUP_CAUSE" "$whole" "$GROVE_BACKUP_FIX"
 }
 
 # .what = end a verb whose step failed: each cause it named, a full disk or a name no pack lays as a ✋

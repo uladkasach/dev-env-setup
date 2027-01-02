@@ -1,4 +1,5 @@
 🗄️ git.tree.backup --name widget.feat-x --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: grove=grove-1 holds a backup this box never wrote
+      ├─ the crew is as it was: a backup only reads it
       └─ if this box replaced grove-1, as camper: restore first, cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --all; then adopt the prefix, /usr/local/lib/grove-backup/grove-backup --adopt

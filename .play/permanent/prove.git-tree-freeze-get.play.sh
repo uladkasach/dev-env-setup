@@ -83,6 +83,9 @@ down back warm; record="$gadget/.git/worktrees/gadget.back/grove-freeze.json"
 jq '.put_down.at = (now - 200000 | todate)' "$record" >"$record.new" && mv "$record.new" "$record"
 clone_up gadget.back mechanic "$(uuid 71)"; crew_sat gadget.back $((4 * 3600 + 1800))
 crew_freeze_cut gadget.cut
+# who sat still longest is not who is largest, and the largest of all is not idle yet
+fat() { head -c "$2" /dev/zero | tr '\0' 'x' >"$(tree_of "gadget.$1")/.temp/fat.txt"; crew_sat "gadget.$1" "$3"; } # <tree> <bytes> <secs>
+fat odd 900000 $((3 * day)); fat crashed 500000 $((4 * day)); fat young 2000000 $((3 * 3600 + 1800))
 # a new crew of a name that is at deep
 tombstone_out gadget.lost; gx -C "$gadget" worktree add -q -b new "$(tree_of gadget.lost)" origin/main; crew_sat gadget.lost $((26 * 3600 + 1800))
 
@@ -90,6 +93,7 @@ was="$(grove_whole)"
 freeze get; claim "the whole grove" "$?" 0; snap get
 freeze get --all; claim "each of them by name" "$?" 0; snap get.all
 for t in young idle odd busy crashed warm cool cold deep back cut lost; do claim "gadget.$t is told once" "$(grep -cE "[├└]─ gadget\.$t( |\$)" "$fixture/out")" 1; done
+claim "each tier names those idle 3 days or more first, the largest of them ahead" "$(grep -oE '[├└]─ gadget\.(idle|odd|young|crashed|warm) ' "$fixture/out" | sed 's/.*gadget\.//' | paste -sd' ' | tr -s ' ')" "odd idle young crashed warm "
 claim "and so is each tree the grove had" "$(grep -oE '[├└]─ (widget|solo)[a-z.-]*' "$fixture/out" | sort | uniq -c | awk '{ print $1 }' | sort -u | paste -sd' ')" 1
 
 said=""
@@ -99,6 +103,15 @@ done
 for t in gadget widget.dropped widget.feat-x; do freeze get --name "$t"; claim "$t, by name" "$?" 0; said+="$(masked)"$'\n\n'; done
 snap names "$said"
 claim "a read changes naught" "$(diff <(printf '%s\n' "$was") <(grove_whole) | head -n 3)" ""
+# the record of the cut one, as each command that puts a crew down would leave it
+record="$seat/.local/share/grove-freeze/acme/gadget/gadget.cut/packed/crew.json"; cp "$record" "$fixture/cut.json"
+bound=""
+for by in "set --name gadget.cut --into cold" "set --idle 2d --into deep" "set, by age"; do
+  jq --arg by "$by" '.put_down.by = $by' "$fixture/cut.json" >"$record"; freeze get --name gadget.cut
+  bound+="$(grep -oE 'to finish it: .* --into [a-z]+' "$fixture/out" | grep -oE '[a-z]+$') "
+done
+cp "$fixture/cut.json" "$record"
+claim "a cut freeze is finished at the tier it was bound for, and one that a sweep by age began at cold" "$bound" "cold deep cold "
 
 ######################################################################
 echo "   what it cannot see, it says"

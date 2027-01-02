@@ -68,7 +68,7 @@ grove_crews_facts_set() {
     | $all[] | . + { name: (if $n[.tree] > 1 then "\(.org)/\(.tree)" else .tree end) }' >"$tmp/crews.walk"
   mapfile -t paths < <(jq -r .path "$tmp/crews.walk")
   # what cannot be read here, no crew of this grove can be judged by
-  grove_facts_get "$tmp/facts" "${paths[@]}" || { GROVE_BACKUP_FROZEN_SHARED=1; freeze_stop 1 "$CREW_FACTS_WHY"; return; }
+  grove_facts_get "$tmp/facts" "${paths[@]}" || { GROVE_BACKUP_FROZEN_SHARED=1; freeze_stop 1 "$CREW_FACTS_WHY" "once it answers, run this again"; return; }
   GROVE_CREWS_LINES="$tmp/facts/lines"
   grove_crews_each grove_crew_facts "$tmp/crews.walk" "$tmp/crews.jsonl"
 }

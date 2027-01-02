@@ -3,6 +3,6 @@
 🗄️ git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-q
    ├─ org=acme/repo=gadget/tree=gadget.feat-q · <today> · STANDARD
    │  └─ ✋ ConstraintError: this crew is frozen, and a daily copy is not all of it
-   │     ├─ to call it back whole: rhx git.tree.rethaw --name gadget.feat-q --mode apply
+   │     ├─ to call it back whole: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-q --mode apply
    │     └─ to read a copy of it:  the same command, with --into <dir>
    └─ 1 subject · 0 restored · 0 already here · 0 await a thaw · 1 refused · 0 failed

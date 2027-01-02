@@ -46,7 +46,7 @@ crew_modules_set() {
   crew_install_try "$path" "$tmp" --frozen-lockfile
   rc=$?
   if [[ "$rc" -ne 0 ]]; then
-    first="$(crew_install_error "$tmp/install.said" "$rc")"
+    first="$(crew_install_error "$tmp/install.said" "$rc")" first="${first%.}"
     cp -p -- "$path/pnpm-lock.yaml" "$begun.new" && mv -fT -- "$begun.new" "$begun" || { CREW_INSTALL_WHY="$first; and its pnpm-lock.yaml could not be kept aside for a second try"; return 1; }
     crew_install_try "$path" "$tmp" --no-frozen-lockfile --ignore-scripts
     rc=$?

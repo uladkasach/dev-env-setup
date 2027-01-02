@@ -91,6 +91,10 @@ until [[ -e "$fixture/taken" ]]; do sleep 0.05; done
 claim "the next act clears it, and leaves an older engine's alone" "$(scratches)" 3
 grove_backup_run_begin pass
 claim "a pass clears an older engine's too, and never the scratch of one at work" "$(test -d "$(cat "$fixture/other")" && echo kept) · $(scratches)" "kept · 2"
+# the act at work ends, and takes its lock file away just as another one looks at it
+flock() { [[ "$entry" != "$(cat "$fixture/other")" ]] || rm -f "$entry/live"; command flock "$@"; }
+grove_backup_run_clear_dead "$STATE/tmp"; unset -f flock
+claim "one that ends as another looks: its lock file is not made again" "$(test -e "$(cat "$fixture/other")/live" && echo made) · $(scratches)" " · 2"
 grove_backup_run_end; let_go; rm -rf "$STATE/tmp"
 
 ######################################################################

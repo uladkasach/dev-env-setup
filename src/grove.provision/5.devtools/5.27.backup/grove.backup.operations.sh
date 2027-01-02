@@ -170,12 +170,14 @@ grove_backup_run_begin() {
 }
 
 # .what = clear the scratch of each act that died: its lock is free. the caller has the door
+# .why its lock file is opened to read: `flock <file>` makes one that is not there, so as an act took its own scratch
+#   away, a file would land in it again, and that act would say its scratch could not be removed
 grove_backup_run_clear_dead() { # <base> [pass]
   local entry
   for entry in "$1"/* "$1"/.[!.]*; do
     [[ -e "$entry" || -L "$entry" ]] || continue
     [[ -f "$entry/live" || "${2:-}" == pass ]] || continue
-    [[ -f "$entry/live" ]] && ! flock -n "$entry/live" true && continue
+    if [[ -f "$entry/live" ]]; then (exec 9<"$entry/live" && flock -n 9) 2>/dev/null || continue; fi
     grove_backup_scratch_clear "$entry"
   done
 }
