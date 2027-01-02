@@ -1,0 +1,9 @@
+🗄️ git.grove.backup.migrate --mode apply
+   ├─ grove: g
+   ├─ keepers: 3 (each subject's newest, tagged keep)
+   ├─ legacy snapshots to let go: 5 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   │  … tagged 0 of 9
+   └─ ✋ ConstraintError: this grove's grant does not let it tag
+      ├─ 0 tags landed before the denial
+      └─ the grant is infra's: s3:PutObjectTagging and s3:PutObjectVersionTagging on this grove's bound

@@ -1,0 +1,35 @@
+## --skip names no crew here
+🧊 git.tree.freeze set --idle 2d --into deep --skip gadget.kapt --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no crew here is named 'gadget.kapt', so that --skip would keep none, and none was frozen
+      └─ the closest: gadget.kept · gadget.busy · gadget.cold
+
+## --idle is no time
+✋ ConstraintError: --idle takes a count of days, hours, or minutes, such as 3d, 12h, or 30m, got 'soon'
+   └─ see: rhx git.tree.freeze --help
+
+## --name and --idle
+✋ ConstraintError: --name is one crew, and --idle is each that sat still: name one of the two
+   └─ see: rhx git.tree.freeze --help
+
+## neither
+✋ ConstraintError: say which: --name <tree>, or --idle <time> for each that sat still that long
+   └─ see: rhx git.tree.freeze --help
+
+## --skip with --name
+✋ ConstraintError: --until-free, --skip, and --all are for many crews, and --name is one
+   └─ see: rhx git.tree.freeze --help
+
+## no tier
+✋ ConstraintError: --into takes warm, cool, cold, or deep, and is absent
+   └─ see: rhx git.tree.freeze --help
+
+## a tier that is no way down
+✋ ConstraintError: --into takes warm, cool, cold, or deep, got 'live'
+   └─ see: rhx git.tree.freeze --help
+
+## no word of what to do
+✋ ConstraintError: say what to do: set, or get
+   └─ see: rhx git.tree.freeze --help
+
+

@@ -1,0 +1,6 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget
+   ├─ 2026-11-20 · STANDARD · 2 days left
+   ├─ 2026-11-25 · DEEP_ARCHIVE · 2 days left
+   └─ 2 days recoverable
+
+🥥 return one: rhx git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day <day> --mode apply

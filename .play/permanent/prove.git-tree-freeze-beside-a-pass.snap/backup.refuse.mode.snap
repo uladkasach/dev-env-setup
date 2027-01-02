@@ -1,0 +1,2 @@
+✋ ConstraintError: --mode takes plan or apply, got 'go'
+   └─ see: rhx git.tree.backup --help

@@ -1,0 +1,4 @@
+🗄️ git.tree.backup --name widget.feat-x --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ put: contribution <size>
+   └─ way back: cd ~/git/more/dev-env-setup && rhx git.tree.backup.restore --from grove-1 --of acme/widget --tree widget.feat-x

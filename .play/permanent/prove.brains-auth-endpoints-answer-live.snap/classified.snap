@@ -1,0 +1,22 @@
+## usage, a bad bearer
+{
+  "code": null,
+  "detail": "<detail>",
+  "error": "token_expired",
+  "keys": [
+    "detail",
+    "error"
+  ]
+}
+
+## refresh, a token no grant backs
+{
+  "code": "<4xx>",
+  "error": "<refresh_rejected|refresh_rate_limited>",
+  "keys": [
+    "code",
+    "error",
+    "ok"
+  ],
+  "ok": false
+}

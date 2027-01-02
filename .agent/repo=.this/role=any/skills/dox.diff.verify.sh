@@ -19,7 +19,18 @@
 #   ipv4      any other dotted quad. aside: loopback, any, broadcast, the
 #             link-local metadata constant, and the rfc 5737 documentation ranges
 #   host      this box's hostname as a bare word, a distro default aside
-#   machine   a named grove (`grove-<org>-v<date>`) or an instance id
+#   machine   an ec2 instance id
+#   exid      a grove slug (`grove-<org>-…-v<date>`) given as the value of an `exid`
+#             tag (`--exid <slug>`, `exid: <slug>`, `tag:exid,Values=<slug>`), on one line or on two (`"Key": "exid"`,
+#             then `"Value": "<slug>"`): a lookup reads that tag, so the slug alone finds a real instance
+#
+#   the grove-slug carve-out (`rule.forbid.dox-in-public-repo`, the section on grove
+#   slugs): a bare slug is NOT address detail, since it names a box and reaches none,
+#   and every reach to it still needs the tailnet and its keys.
+#     cover    a slug beside an address (an ip, a host, an instance id) still hits
+#              as that class, because each class reads the line on its own
+#     trigger  a slug as an `exid` value, caught by the class above. any other slug
+#              that finds a real resource by itself voids the carve-out: add its class
 #   email     a person's address. aside: `example.{com,org,net}` (rfc 2606), a file
 #             named for one (`<local>@example.com.json`), a
 #             `<tier>@<platform>` server tag, a vendor's published key uid
@@ -50,7 +61,7 @@ while [[ $# -gt 0 ]]; do
     --message) MESSAGES+=("${2:?--message needs a path}"); shift 2 ;;
     --since) SINCE="${2:?--since needs a ref}"; shift 2 ;;
     --repo|--role|--skill) shift 2 ;;   # rhx passes these through
-    --help|-h) sed -n '2,42p' "$0"; exit 0 ;;
+    --help|-h) awk '/^######/ { if (++rules == 2) exit; next } NR > 1 { print }' "$0"; exit 0 ;;   # the header up to its end rule: it cannot drift as the header grows
     *) echo "✋ ConstraintError: unknown option: $1" >&2; echo "   └─ see: rhx dox.diff.verify --help" >&2; exit 2 ;;
   esac
 done
@@ -63,6 +74,9 @@ HOST="$(hostname 2>/dev/null)"
 [[ "$HOST" =~ ^(pop-os|ubuntu|localhost|debian)$ ]] && HOST=""
 # the vendors whose published key uids a bundle pins
 VENDORS='tailscale\.com'
+# what sits between the word `exid` and its value: a flag, a yaml key, or an aws filter (`tag:exid,Values=…`), in its
+#   short form or as json. one home, for the prefilter and the class both read it
+EXID_LEAD='exid[^A-Za-z0-9]{1,5}(Values?[^A-Za-z0-9]{1,5})?'
 
 HITS=()
 LINES_READ=0
@@ -96,7 +110,8 @@ scan_line() {
     HITS+=("$where|account|$m")
   done < <(grep -oE '(^|[^0-9A-Za-z])[0-9]{12}($|[^0-9A-Za-z])' <<< "$text" | grep -oE '[0-9]{12}')
   while read -r m; do [[ -n "$m" ]] && HITS+=("$where|ssm|$m"); done < <(grep -oE 'arn:aws:ssm:[a-z0-9-]+:[0-9]*:parameter/[A-Za-z0-9/_.-]+|parameter/[A-Za-z0-9_.-]+/[A-Za-z0-9/_.-]+|/aws/reference/[A-Za-z0-9/_.-]+' <<< "$text")
-  while read -r m; do [[ -n "$m" ]] && HITS+=("$where|machine|$m"); done < <(grep -oE '\bgrove-[a-z0-9]+(-[a-z0-9]+)*-v[0-9]{8}\b|\bi-[0-9a-f]{8,17}\b' <<< "$text" | grep -v 'i-0123456789abcdef0')
+  while read -r m; do [[ -n "$m" ]] && HITS+=("$where|machine|$m"); done < <(grep -oE '\bi-[0-9a-f]{8,17}\b' <<< "$text" | grep -v 'i-0123456789abcdef0')
+  while read -r m; do [[ -n "$m" ]] && HITS+=("$where|exid|$m"); done < <(grep -oE "${EXID_LEAD}grove-[A-Za-z0-9-]+-v[0-9]{8}" <<< "$text" | grep -oE 'grove-[A-Za-z0-9-]+-v[0-9]{8}')
 }
 
 # every line to judge, as two aligned files: where it sits, and what it says
@@ -128,7 +143,7 @@ LINES_READ="$(wc -l < "$WORK/text")"
 
 # .why a prefilter = a classify forks ~20 times per line; one grep picks the few
 #      lines any class could match, and only those are classified
-UNION='\.ts\.net|tskey-|([0-9]{1,3}\.){3}[0-9]{1,3}|@[A-Za-z0-9-]+\.|[0-9]{12}|arn:aws:ssm|parameter/|/aws/reference/|grove-[a-z0-9]+(-[a-z0-9]+)*-v[0-9]{8}|\bi-[0-9a-f]{8,17}\b'
+UNION='\.ts\.net|tskey-|([0-9]{1,3}\.){3}[0-9]{1,3}|@[A-Za-z0-9-]+\.|[0-9]{12}|arn:aws:ssm|parameter/|/aws/reference/|\bi-[0-9a-f]{8,17}\b|'"$EXID_LEAD"'grove-'
 {
   grep -nE -- "$UNION" "$WORK/text" | cut -d: -f1
   [[ -n "$HOST" ]] && grep -nwF -- "$HOST" "$WORK/text" | cut -d: -f1
@@ -138,17 +153,37 @@ while read -r n; do
   scan_line "$(sed -n "${n}p" "$WORK/where")" "$(sed -n "${n}p" "$WORK/text")"
 done < "$WORK/candidates"
 
+# the same tag and its value, on lines of their own: the aws cli prints json so, and a yaml list does too. a line that is
+#   a slug alone, within two lines of one that is the word `exid` alone, is its value, whichever comes first
+# .why alone, each of them: a sentence that says `exid` beside one that names a grove gives no one a lookup
+while IFS= read -r hit; do HITS+=("$hit"); done < <(awk -v W="$WORK/where" '
+  BEGIN {
+    slug = "grove-[A-Za-z0-9-]+-v[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]"
+    key = "^[^A-Za-z0-9]*((Key|Name|key|name)[^A-Za-z0-9]+)?(tag:)?exid[^A-Za-z0-9]*$"
+    value = "^[^A-Za-z0-9]*((Values?|values?)[^A-Za-z0-9]+)?" slug "[^A-Za-z0-9]*$"
+  }
+  {
+    getline at < W
+    place = at; sub(/:[0-9]+$/, "", place); n = at; sub(/^.*:/, "", n)
+    if ($0 ~ key)   { k++; kp[k] = place; kn[k] = n + 0 }
+    if ($0 ~ value) { v++; vp[v] = place; vn[v] = n + 0; match($0, slug); vs[v] = substr($0, RSTART, RLENGTH) }
+  }
+  END { for (i = 1; i <= v; i++) for (j = 1; j <= k; j++) if (vp[i] == kp[j] && (vn[i] - kn[j]) ^ 2 <= 4) { print vp[i] ":" vn[i] "|exid|" vs[i]; break } }
+' "$WORK/text")
+
 echo "🌲 dox.diff.verify"
-echo "   ├─ read: $LINES_READ added line(s), ${#MESSAGES[@]} message file(s)"
+# a count of one reads singular
+plural() { [[ "$1" -eq 1 ]] && printf '1 %s' "$2" || printf '%s %ss' "$1" "$2"; }
+echo "   ├─ read: $(plural "$LINES_READ" 'added line'), $(plural "${#MESSAGES[@]}" 'message file')"
 if [[ "$LINES_READ" -eq 0 ]]; then
   echo "   └─ 🌙 no added line and no message, so no claim is proven"
   exit 2
 fi
 if [[ "${#HITS[@]}" -eq 0 ]]; then
-  echo "   └─ ✔ clean: no tailnet name, auth key, ip, hostname, machine name, email, account id, or ssm path"
+  echo "   └─ ✔ clean: no tailnet name, auth key, ip, hostname, instance id, exid slug, email, account id, or ssm path"
   exit 0
 fi
-echo "   └─ ✋ ${#HITS[@]} hit(s)"
+echo "   └─ ✋ $(plural "${#HITS[@]}" hit)"
 i=0
 for h in "${HITS[@]}"; do
   i=$((i + 1))

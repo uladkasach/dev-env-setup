@@ -1,0 +1,21 @@
+# one-segment slug
+🌲 dox.diff.verify
+   ├─ read: 1 added line, 0 message files
+   └─ ✔ clean: no tailnet name, auth key, ip, hostname, instance id, exid slug, email, account id, or ssm path
+
+# multi-segment slug
+🌲 dox.diff.verify
+   ├─ read: 1 added line, 0 message files
+   └─ ✔ clean: no tailnet name, auth key, ip, hostname, instance id, exid slug, email, account id, or ssm path
+
+# instance id
+🌲 dox.diff.verify
+   ├─ read: 1 added line, 0 message files
+   └─ ✋ 1 hit
+      └─ machine  i-<instance>  (note.md:1)
+
+# a slug as an exid value
+🌲 dox.diff.verify
+   ├─ read: 1 added line, 0 message files
+   └─ ✋ 1 hit
+      └─ exid  grove-acme-v20991231  (note.md:1)

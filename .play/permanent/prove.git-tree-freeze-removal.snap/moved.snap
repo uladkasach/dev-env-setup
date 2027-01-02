@@ -1,0 +1,43 @@
+## an edit
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: a file moved as it was packed: notes.md
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ it is whole, as it was before the pack. run this again
+
+## a line in its conversation
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: a file moved as it was packed: .agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p/0b7ef5f1-1c1b-4c5e-9f51-<sha>.jsonl
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ it is whole, as it was before the pack. run this again
+
+## a git add
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: git moved as it was packed: its index, at notes.md
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ it is whole, as it was before the pack. run this again
+
+## a new empty file
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: a file moved as it was packed: late.txt
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ it is whole, as it was before the pack. run this again
+
+## a process that works in it
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: a process came to work in it: pid <pid>
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ it is whole, as it was before the pack. run this again
+
+## a commit
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: git moved as it was packed: the commit it is at
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ it is whole, as it was before the pack. run this again
+
+

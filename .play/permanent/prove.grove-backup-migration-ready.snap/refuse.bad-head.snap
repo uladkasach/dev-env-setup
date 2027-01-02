@@ -1,0 +1,12 @@
+🔭 git.grove.backup.migration.verify
+   ├─ grove: g
+   ├─ legacy non-keepers without migrate: 0
+   ├─ old versions without migrate: 0
+   ├─ keepers in the old lane: 0
+   ├─ keepers with a bad head: 1
+   ├─ laid aside whole: tree o/r/t
+   ├─ laid aside whole: home .claude
+   ├─ receipt: bound=inside/.proof/migration.json (8 objects in the bound)
+   │  └─ bad head · grove=g/bound=inside/user=u/clone=o/date=2026-11-02.tar.gz
+   └─ ✋ ConstraintError: this grove is not migrated
+      └─ a bad head, or a refused lay: read the key named above

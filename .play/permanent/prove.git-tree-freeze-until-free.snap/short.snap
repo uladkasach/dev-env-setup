@@ -1,0 +1,17 @@
+🧊 git.tree.freeze set --idle 2d --into deep --until-free 1gb
+   ├─ free now: <size>, so <size> to go
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ would eject: 2 crews, longest idle first
+   │  ├─ gadget.fourth   warm → deep   idle 3d   2 uncommitted, 1 unpushed   files <size>
+   │  └─ gadget.third    warm → deep   idle 3d   2 uncommitted, 1 unpushed   files <size>
+   ├─ would refuse: 1
+   │  └─ gadget.turn  ✋ its mechanic is at work, mid-turn, for 7d
+   │     ├─ once it ends, run this again
+   │     └─ or leave it out: --skip gadget.turn
+   ├─ left alone: 2 not idle yet · 5 there already
+   ├─ passed by: 1 dir with no git of its own. each pass backs them up
+   ├─ would let go: 2 .env, 2 .log, over 2 crews
+   ├─ iron back: at least <size> of disk, <size> of ram
+   ├─ 🌙 short of 1gb free: these give back <size> of the <size> it asks for
+   ├─ no plan can foresee: too little room for a pack, a put denied, a pack that reads back unlike, a file that moves as it is packed
+   └─ ✋ 1 would be refused, the rest go: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --until-free 1gb --mode apply

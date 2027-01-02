@@ -1,0 +1,10 @@
+🔭 git.grove.backup.migration.verify
+   ├─ grove: z
+   ├─ legacy non-keepers without migrate: 0
+   ├─ old versions without migrate: 0
+   ├─ keepers in the old lane: 0
+   ├─ keepers with a bad head: 0
+   ├─ laid aside whole: tree o/r/t
+   ├─ laid aside whole: home .claude
+   ├─ receipt: bound=inside/.proof/migration.json (2 objects in the bound)
+   └─ ✓ every count at zero: 2 objects in the bound

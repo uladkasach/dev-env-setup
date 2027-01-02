@@ -1,0 +1,2 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-24 --mode apply
+   └─ 🌙 thaw requested, eta 12–48h; rerun this recover then

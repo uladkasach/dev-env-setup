@@ -57,14 +57,30 @@ done
 # the known fixture shapes. each is a harness that mkdtemps and never reaps.
 # a dir must match one of these to be eligible — an unknown /tmp dir is
 # never touched, so a stray user file cannot be caught by accident.
-if [[ ${#PATTERNS[@]} -eq 0 ]]; then
-  PATTERNS=(
-    'rhachet-test-*'
-    'rhachet-roles-test-*'
-    'work-test-cwd-*'
-    'pii-brain-live-*'
-  )
-fi
+# a --pattern ADDS to these, as --help says; it never replaces them.
+# measured 2026-11-29 on a grove: 65,080 dirs of the role-hook and test leaks below, 22G
+# each leaked prefix below is matched only WITH a delimiter after it (`<prefix>-*` or `<prefix>.*`,
+# the two shapes a mktemp template leaves), so a dir that merely shares the prefix — a checkout
+# at `/tmp/test-fns`, a `/tmp/route-fastbackup` — is never a candidate
+LEAKED_PREFIXES=(
+  pretool-trace pretool-fast-ledger pretool-births
+  route-fast director-heartbeat install-inbox collaborator-unsolved
+  stop-dispatch-skills stop-dispatch-seat stop-dispatch-bin
+  incident-stack tq-scene bootcap-run fold-scratch
+  test-fns rmq-case-bin
+)
+LEAKED_PATTERNS=()
+for prefix in "${LEAKED_PREFIXES[@]}"; do
+  LEAKED_PATTERNS+=("$prefix-*" "$prefix.*")
+done
+PATTERNS=(
+  'rhachet-test-*'
+  'rhachet-roles-test-*'
+  'work-test-cwd-*'
+  'pii-brain-live-*'
+  "${LEAKED_PATTERNS[@]}"
+  "${PATTERNS[@]}"
+)
 
 echo "🐢 lets clear the fixtures..."
 echo ""

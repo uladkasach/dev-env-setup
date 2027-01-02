@@ -1,0 +1,6 @@
+🗄️ git.grove.backup.backfill --what chains --let-go --mode apply
+   ├─ grove: g
+   ├─ chains: 3 over 2 subjects · 2 KB
+   └─ ✋ ConstraintError: no chain goes until each one has its whole file
+      ├─ user=u/org=acme/repo=widget/tree=widget/actors · chain 2026-12-03T0900Z · no receipt: it has no whole file yet
+      └─ write them: rhx git.grove.backup.backfill --what chains --mode apply

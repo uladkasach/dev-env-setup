@@ -1,0 +1,12 @@
+🔭 git.grove.backup.migration.verify
+   ├─ grove: z
+   ├─ legacy non-keepers without migrate: 0
+   ├─ old versions without migrate: 0
+   ├─ keepers in the old lane: 1
+   ├─ keepers with a bad head: 0
+   ├─ laid aside whole: tree o/r/t
+   ├─ laid aside whole: home .claude
+   ├─ receipt: bound=inside/.proof/migration.json (2 objects in the bound)
+   │  └─ old lane · grove=z/user=u/clone=a/date=2026-10-02.tar.gz
+   └─ ✋ ConstraintError: this grove is not migrated
+      └─ keepers in the old lane: no pass moves them, since this grove has no box. infra keeps the expiry of its old-lane prefix off

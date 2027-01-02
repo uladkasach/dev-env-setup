@@ -1,0 +1,8 @@
+🗄️ git.grove.backup.backfill --what chains --mode apply
+   ├─ grove: g
+   ├─ chains: 3 over 2 subjects · 2 KB
+   │  💥 MalfunctionError: its object could not be read: the endpoint reset the connection
+   │  💥 MalfunctionError: user=u/home=.claude · chain 2026-12-01T0900Z · seg 0001 could not be read; laid through seg 0000
+   │     └─ projects/p/b.jsonl  (short: last laid at seg 0000)
+   └─ 💥 MalfunctionError: a segment of user=u/home=.claude at chain 2026-12-01T0900Z could not be read
+      └─ rerun: each chain with a receipt is skipped, so it begins at this one

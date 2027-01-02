@@ -83,8 +83,12 @@ fi
 # .why the CHECKOUT's copy: the same reason the sink above takes it — a skill
 #      in this tree is judged against this tree
 #      (`rule.require.repo-as-source-of-truth`)
+#
+# .seam `GROVE_OPS_SEND` names another executable in its place. it serves a play, which
+#      answers each ask from a fixture record, so a rung that reads a box's files is
+#      driven with no box (`prove.ready-ladder-retention-rung`). a human sets it never
 ######################################################################
-_grove_ops_send="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)/git.grove.send.sh"
+_grove_ops_send="${GROVE_OPS_SEND:-$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)/git.grove.send.sh}"
 if [[ ! -r "$_grove_ops_send" ]]; then
   echo "✋ git.grove.send is absent from this checkout, so no seat can be asked" >&2
   echo "   looked at: $_grove_ops_send" >&2
@@ -937,4 +941,23 @@ _tally() {
   local n
   n=$(grep -oE "[0-9]+ $1" "$2" 2>/dev/null | tail -1 | grep -oE '[0-9]+' || true)
   echo "${n:-0}"
+}
+
+######################################################################
+# _play_pattern — the `pgrep -f` pattern that names ONE play by its file
+#
+# .what = `(^|/)[p]lay\.name\.play\.sh( |$)` for a play `play.name`
+# .why  = `git.grove.send --play` guarantees the file name `<name>.play.sh`,
+#         so a play is nameable on the box. two skills ask by it
+#         (`git.grove.play.await` reads, `git.grove.play.stop` ends), and a
+#         second copy of the pattern would take the next fix in one place only
+#         - dots escaped: `prove.x` never matches `proveax`
+#         - anchored: a `/` or line start before, a space or line end after
+#         - the first char bracketed: a shell whose argv holds the decoded
+#           pattern never matches itself
+######################################################################
+_play_pattern() {
+  local name="${1:?}" rest
+  rest="${name:1}"
+  printf '%s' "(^|/)[${name:0:1}]${rest//./\\.}\\.play\\.sh( |\$)"
 }

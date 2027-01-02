@@ -1,0 +1,10 @@
+# .what = this repo's mod of the reviewer: a blocker proves its harm, and surplus blocks too
+# .why  = a review that hunts only for gaps can only make a design grow; tried here before it goes upstream
+of: bhrain/reviewer@0.45.0
+always:
+  briefs:
+    say:
+      # say: it fires at the moment a concern is written
+      - briefs/rule.require.blockers-prove-their-harm.md
+      # say: it fires at the moment the driver's answers are read
+      - briefs/rule.require.grade-each-disposition.md

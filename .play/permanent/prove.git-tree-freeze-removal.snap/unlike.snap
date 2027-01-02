@@ -1,0 +1,100 @@
+## a byte, in a tracked file
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ cool: node_modules out, <size>
+   └─ 💥 MalfunctionError: its pack does not read back equal: src/quote.ts
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a byte, in a tracked file with no edit
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: .gitignore
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a byte, in a file git does not know
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: notes.md
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a byte, in a note git passes over
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: mine.md
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a byte, in its scratch
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: .temp/plan.md
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a byte, in a file git was told to pass over
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: package.json
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a byte, in a conversation
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: .agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p/0b7ef5f1-1c1b-4c5e-9f51-<sha>.jsonl
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a run bit lost
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: tool.sh
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a link that leads elsewhere
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: link -> elsewhere
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a file gone
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: notes.md
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## the commit it is at
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: the commit it is at
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## its index
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: its index, at notes.md
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## its reflog
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: its reflog
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+## a pack that forgot its scratch
+🧊 git.tree.freeze set --name gadget.feat-r --into cold --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: its pack does not read back equal: .temp/plan.md
+      ├─ it is at cool. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-r --mode apply
+      └─ naught of it was deleted, and it is whole. run this again; if it says so twice, suspect the disk
+
+

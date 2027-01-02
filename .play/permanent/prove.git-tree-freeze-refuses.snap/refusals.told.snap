@@ -1,0 +1,37 @@
+## no word
+✋ ConstraintError: say what to do: set, or get
+   └─ see: rhx git.tree.freeze --help
+
+## no name
+✋ ConstraintError: say which: --name <tree>, or --idle <time> for each that sat still that long
+   └─ see: rhx git.tree.freeze --help
+
+## no tier
+✋ ConstraintError: --into takes warm, cool, cold, or deep, and is absent
+   └─ see: rhx git.tree.freeze --help
+
+## a tier that is none
+✋ ConstraintError: --into takes warm, cool, cold, or deep, got 'frozen'
+   └─ see: rhx git.tree.freeze --help
+
+## up is no way down
+✋ ConstraintError: --into takes warm, cool, cold, or deep, got 'live'
+   └─ see: rhx git.tree.freeze --help
+
+## a crew that is none
+🧊 git.tree.freeze set --name gadget.feat-zz --into warm
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no crew is named 'gadget.feat-zz' on this grove
+      └─ the closest: gadget.feat-l · gadget.feat-r · gadget
+
+## a name in two orgs
+🧊 git.tree.freeze set --name gadget --into warm
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: 2 crews are named 'gadget', each of another org
+      └─ name the org too: acme/gadget · other/gadget
+
+## the org told too
+🧊 git.tree.freeze set --name acme/gadget --into warm
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ it is at warm already: naught to do
+

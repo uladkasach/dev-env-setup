@@ -1,0 +1,54 @@
+🧊 git.tree.freeze get --name gadget.cold
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ 🌙 no crew of this name was looked for at deep: the bucket could not be listed
+   ├─ tier: cold, packed on this grove · <size>
+   ├─ put down <a while> ago by `set --name gadget.cold --into cold`
+   ├─ aboard: mechanic
+   ├─ it has: branch cold with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   ├─ let go: .env · .log, 1 file, <size>
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.cold --mode apply
+
+🧊 git.tree.freeze get --name gadget.deep
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: the bucket could not be listed
+      ├─ naught was changed: each crew is where it was, whole
+      ├─ the endpoint reset the connection
+      └─ once it answers, run this again
+
+🧊 git.tree.freeze get
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: tmux did not answer: lost server
+      ├─ naught was changed: each crew is where it was, whole
+      └─ once it answers, run this again
+
+🧊 git.tree.freeze get --name gadget.zz
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no crew is named 'gadget.zz' on this grove
+      └─ the closest: gadget.back · gadget.busy · gadget.cold
+
+🧊 git.tree.freeze get --name gadget.deep
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: deep, in the camp backup · <size>
+   ├─ put down <a while> ago by `set --name gadget.deep --into deep`
+   ├─ aboard: mechanic · reviewer
+   ├─ it has: branch deep with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   ├─ let go: .env · .log, 1 file, <size>
+   ├─ 💥 left on this grove
+   │  └─ its dir: <fixture>/dead/<seat>/git/acme/_worktrees/gadget.deep
+   └─ next: look at what sits at its path, then: mv <fixture>/dead/<seat>/git/acme/_worktrees/gadget.deep <fixture>/dead/<seat>/git/acme/_worktrees/gadget.deep.aside && cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.deep --mode apply
+
+🧊 git.tree.freeze set --name gadget.cold --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: files that are no crew sit where gadget.cold had its dir: <fixture>/dead/<seat>/git/acme/_worktrees/gadget.cold
+      ├─ it is as it was, cold
+      ├─ look at them, then move them aside: mv <fixture>/dead/<seat>/git/acme/_worktrees/gadget.cold <fixture>/dead/<seat>/git/acme/_worktrees/gadget.cold.aside
+      └─ then: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.cold --into deep --mode apply
+
+🧊 git.tree.freeze set --name gadget.deep --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: files that are no crew sit where gadget.deep had its dir: <fixture>/dead/<seat>/git/acme/_worktrees/gadget.deep
+      ├─ it is as it was, deep
+      ├─ look at them, then move them aside: mv <fixture>/dead/<seat>/git/acme/_worktrees/gadget.deep <fixture>/dead/<seat>/git/acme/_worktrees/gadget.deep.aside
+      └─ then: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.deep --into deep --mode apply
+
+

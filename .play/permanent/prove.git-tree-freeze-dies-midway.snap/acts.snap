@@ -1,0 +1,60 @@
+mkdir <engine>/locks
+cp <scratch>/record.json <git dir>/grove-freeze.json.new
+mv <git dir>/grove-freeze.json.new <git dir>/grove-freeze.json
+kill 
+kill 
+tmux =gadget_cut-0/foreman
+rm ~/.ductwork/ducts/gadget_cut-0/foreman.json ~/.ductwork/ducts/gadget.cut-0/foreman.json
+tmux =gadget_cut-0/mechanic
+rm ~/.ductwork/ducts/gadget_cut-0/mechanic.json ~/.ductwork/ducts/gadget.cut-0/mechanic.json
+tmux =gadget_cut-0/reviewer
+rm ~/.ductwork/ducts/gadget_cut-0/reviewer.json ~/.ductwork/ducts/gadget.cut-0/reviewer.json
+rm <git dir>/install-begun
+rm <crew>/node_modules
+cp <scratch>/record.json <git dir>/grove-freeze.json.new
+mv <git dir>/grove-freeze.json.new <git dir>/grove-freeze.json
+mkdir <frozen>
+cp <scratch>/cold/record <git dir>/grove-freeze.json.new
+mv <git dir>/grove-freeze.json.new <git dir>/grove-freeze.json
+mkdir <frozen>/packed.new
+tar <crew> <scratch>/cold/pack/unit.tar <scratch>/cold/pack/files
+tar <frozen>/packed.new/conversation.tar.gz.stage <crew>/.agent/.actors
+git <scratch>/cold/laid index-pack
+git <scratch>/cold/laid update-ref
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid config
+git <scratch>/cold/laid checkout
+mv <frozen>/packed.new <frozen>/packed
+mv <crew> <frozen>/gone
+mv <frozen>/gone <frozen>/trash
+mkdir <frozen>/trash
+mv <git dir> <frozen>/trash/grove-freeze.entry
+rm <frozen>/trash
+mkdir ~/git/acme/_worktrees
+mv <scratch>/tombstone <crew>
+put <frozen>/packed/contribution.tar.gz <bucket>/contribution.tar.gz
+put <frozen>/packed/conversation.tar.gz <bucket>/conversation.tar.gz
+put <frozen>/packed/crew.json <bucket>/crew.json
+tag <bucket>/contribution.tar.gz
+tag <bucket>/conversation.tar.gz
+git ~/git/acme/gadget update-ref
+git ~/git/acme/gadget config
+rm <mark>.json <mark>.stamp
+rm <mark>.json <mark>.stamp
+mkdir ~/git/acme/_worktrees
+mv <scratch>/tombstone <crew>
+rm <mark>.json <mark>.stamp
+rm <mark>.json <mark>.stamp
+mv <frozen>/packed <frozen>/trash
+rm <frozen>/trash
+rm <frozen>/put-begun

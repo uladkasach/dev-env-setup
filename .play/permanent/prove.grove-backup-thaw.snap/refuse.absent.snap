@@ -1,0 +1,5 @@
+🔭 git.grove.backup.thaw
+   ├─ grove: grove-1
+   ├─ key: grove=grove-1/bound=inside/user=<seat>/org=acme/repo=widget/tree=widget/date=2026-11-02.tar.gz
+   └─ ✋ ConstraintError: the bucket has no such object
+      └─ read the keys: rhx git.tree.backup.get --from grove-1 --list

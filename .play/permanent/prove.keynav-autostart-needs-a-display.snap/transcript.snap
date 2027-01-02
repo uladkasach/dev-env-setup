@@ -1,0 +1,16 @@
+# local@unix, first run
+   • keynav start removed from ~/.profile — every login shell had started one
+   • keynav autostart entry declared → <fixture>/home/.config/autostart/keynav.desktop (read at the next graphical login)
+
+# local@unix, re-run
+   • ~/.profile starts no keynav ✔
+   • keynav autostart entry matches this checkout ✔
+
+# cloud seat
+   • keynav start removed from ~/.profile — every login shell had started one
+   🌙 keynav autostart declined — tier 'cloud@hetzner.hetzbot' has no graphical session
+
+# local@cicd, no profile
+   • ~/.profile starts no keynav ✔
+   🌙 keynav autostart declined — tier 'local@cicd' has no graphical session
+

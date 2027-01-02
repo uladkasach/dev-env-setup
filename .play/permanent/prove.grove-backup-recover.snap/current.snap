@@ -1,0 +1,2 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-21 --mode apply
+   └─ already current, naught to recover

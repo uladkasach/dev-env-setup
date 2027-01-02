@@ -1,0 +1,14 @@
+git.grove.backup.backfill — label each snapshot in this grove's bound, or turn its old chains into whole files
+
+usage:
+  rhx git.grove.backup.backfill [--what labels|chains] [--let-go] [--mode plan|apply]
+
+options:
+  --what labels|chains   labels: each snapshot, the label its dates earn (default)
+                         chains: each old chain, one whole file at its own last day, read back and compared
+  --let-go               with --what chains: let the old chains go, once each one has its whole file
+  --mode plan|apply      plan reads, and writes naught (default)
+
+examples:
+  rhx git.grove.backup.backfill --mode apply
+  rhx git.grove.backup.backfill --what chains --mode apply

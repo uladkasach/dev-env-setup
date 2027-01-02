@@ -1,0 +1,5 @@
+🧊 frozen, not lost: gadget.feat-q
+   ├─ do not make this tree again. its files, its commits, and its conversations are whole
+   ├─ frozen since: <when>
+   ├─ it is in the camp backup, at grove=grove-1/bound=inside/user=<seat>/org=acme/repo=gadget/tree=gadget.feat-q/freeze=<when>/
+   └─ to call it back, each clone in its own window: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name acme/gadget.feat-q --mode apply

@@ -1,0 +1,15 @@
+git.tree.rethaw — call a frozen crew back whole: its files, and each clone where it was
+
+usage:
+  rhx git.tree.rethaw --name <tree> [--into live|warm] [--mode plan|apply]
+
+options:
+  --name <tree>        the crew, by its tree's name; <org>/<tree> where two orgs have one
+  --into live|warm     live  each clone is up, in the duct and the conversation it had (default)
+                       warm  its files and its packages, and no clone up
+  --mode plan|apply    plan names what would come back, and what would refuse; it changes naught (default)
+
+run it on the grove, as the seat that owns the work:
+  cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name svc-quotes.feat-x --mode apply
+to see each frozen crew:
+  cd ~/git/more/dev-env-setup && rhx git.tree.freeze get

@@ -1,0 +1,11 @@
+🔭 git.grove.backup.migration.verify
+   ├─ grove: g
+   ├─ legacy non-keepers without migrate: 0
+   ├─ old versions without migrate: 0
+   ├─ keepers in the old lane: 0
+   ├─ keepers with a bad head: 0
+   ├─ ✗ laid aside: tree o/r/t · the keeper is in deep archive: a thaw is requested, rerun the proof once it lands
+   ├─ laid aside whole: home .claude
+   ├─ receipt: bound=inside/.proof/migration.json (9 objects in the bound)
+   └─ ✋ ConstraintError: this grove is not migrated
+      └─ a thaw is requested: rerun the proof once the thaw lands

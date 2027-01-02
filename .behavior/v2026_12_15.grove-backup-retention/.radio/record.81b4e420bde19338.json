@@ -1,0 +1,19 @@
+{
+  "key": "81b4e420bde19338",
+  "kind": "create",
+  "repo": {
+    "owner": "ehmpathy",
+    "name": "rhachet-roles-bhuild"
+  },
+  "exid": null,
+  "title": "feat(behavior): move a route between sizes, nano ⇄ mini, with guards",
+  "description": "## .wish\n\na behavior route can move between sizes, in either direction, with one command: `nano → mini` and `mini → nano` (and, by the same mechanism, any size onto any other). the stones and guards that differ between the two sizes are swapped, the work already done is kept, and the guards stop a move that would lose it.\n\n## .why\n\na route's size is a guess at boot. the work often proves it wrong: a nano route grows a design question that needs a blueprint, or a medi route shrinks to one concern. today the move is a hand procedure, found by trial:\n\n1. remove the stones and guards of the old size that collide with the new size by name (a nano route's `5.1.execution.from_vision.*` and `5.3.verification.*`)\n2. re-run `init.behavior --name <name> --size <new>`, which findserts the rest\n\nit works only because `init.behavior` finds the extant dir by name and skips present files. a human must know which files collide, and no guard protects the work those files carried. so it should be automatic.\n\n## .what to build\n\n- `rhx init.behavior move --from nano --onto mini` (the bound route by default; `--name` to pick another)\n- plan by default, apply on `--mode apply`; plan shows each stone and guard to add, to drop, and to keep\n- idempotent: a second apply converges with no effect\n- both directions; the size set is the one `init.behavior --size` already knows\n\n## .the guards\n\n- a stone to drop that has a yield, or is past `arrived` (passed, approved, blocked) → ✋, name it, name the fix (`--force` or move its yield aside); never drop work in silence\n- a stone to drop with a live review or `.taken` under `.reviews/` → ✋, same\n- `--from` that does not match the route's actual size → ✋, show the size it reads\n- a route mid-stone (the driver's current stone would be dropped) → ✋\n- the wish, the vision, seeds, fulcrums, and reviews are never touched\n- after apply, the route stays bound, and `route.drive` names the next stone\n\n## .debate: name the verbs\n\ndebate `behavior.init` and `behavior.move` as peers, with `init.behavior` kept as the alias of `behavior.init`. the noun-first shape groups every behavior verb under one prefix (`behavior.init`, `behavior.move`, `behavior.bind`, `behavior.review`) and lets `behavior.move` stand apart from init, since a move is not an init. weigh it against `init.behavior move` as a subcommand. settle the name before the build.\n\n## .first seen\n\n`uladkasach/dev-env-setup`, branch `beav/feat-grove-reorg`, route `.behavior/v2026_12_15.grove-backup-retention`: moved nano → mini by hand on 2026-12-16 (seed S19 there).\n\n---\n\ndispatched by human + seaturtle 🐢",
+  "status": null,
+  "via": "gh.issues",
+  "auth": "as-human",
+  "idem": null,
+  "heldSeq": 23,
+  "recordStatus": "DELIVERED",
+  "reason": null,
+  "deliveredExid": "829"
+}

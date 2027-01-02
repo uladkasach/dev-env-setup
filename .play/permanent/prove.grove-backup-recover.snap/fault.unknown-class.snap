@@ -1,0 +1,3 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-20 --mode apply
+   └─ 💥 MalfunctionError: the version behind the marker sits in a storage class this recover does not know: MYSTERY_CLASS
+      └─ a class is never guessed; read it: rhx git.tree.backup.get --from grove-1 --list

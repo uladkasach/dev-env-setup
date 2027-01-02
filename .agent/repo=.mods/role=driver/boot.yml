@@ -1,0 +1,14 @@
+# .what = this repo's mod of the driver: each answer to a concern has its own questions, and each deferral a file
+# .why  = a driver that concedes each true point grows a design and never converges; tried here before it goes upstream
+# .note = absorb-every-concern and fix-forward-under-scouts-honor are shadows: same path, so the role's own `say` boots them
+of: bhrain/driver@0.45.0
+always:
+  briefs:
+    say:
+      # say: it fires at the moment a concern is absorbed
+      - briefs/rule.always.prove-each-disposition.md
+      # say: it fires at the moment work is put off
+      - briefs/rule.always.itemize-the-cascades.md
+    not:
+      # its job inside a route is itemize-the-cascades, which keeps the dream for work with no route
+      - briefs/rule.always.catch-dreams-for-followups.md

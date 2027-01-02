@@ -1,0 +1,8 @@
+🔭 git.grove.backup.thaw
+   ├─ grove: grove-1
+   ├─ key: grove=grove-1/bound=inside/user=<seat>/org=acme/repo=widget/tree=widget/date=2026-11-02.tar.gz
+   ├─ sha256: abc123
+   ├─ class: DEEP_ARCHIVE
+   ├─ restore: None
+   └─ 💥 MalfunctionError: the thaw request failed: the endpoint timed out
+      └─ rerun it

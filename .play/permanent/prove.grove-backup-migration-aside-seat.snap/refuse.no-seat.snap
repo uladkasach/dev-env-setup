@@ -1,0 +1,2 @@
+✋ ConstraintError: that subject belongs to seat keeper, not <seat>
+   └─ a restore writes only its own seat's home; become that seat and rerun (from ground: sudo -iu keeper)

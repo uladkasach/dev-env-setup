@@ -166,7 +166,26 @@ grove_provision_2_2_git_configure_verify() {
   local helper_src="$GROVE_SRC/grove.provision/2.shell/2.2.git/git-credential-keyrack.sh"
   local helper_dst="$HOME/.local/bin/git-credential-keyrack"
   local helper_cfg
-  helper_cfg="$(git config --global --get credential."https://github.com".helper 2>/dev/null || true)"
+  helper_cfg="$(git config --global --get-all credential."https://github.com".helper 2>/dev/null | tail -n 1 || true)"
+
+  # a camp grove ONLY (see the upsert): off camp, the claim is its ABSENCE
+  if [[ "${GROVE_ENV_SERVER:-}" != cloud@* ]]; then
+    # captured first, then matched: no `-q` at the tail of a pipeline under the driver's pipefail
+    local helpers_cfg helper_is_named=0
+    helpers_cfg="$(git config --global --get-all credential."https://github.com".helper 2>/dev/null || true)"
+    printf '%s\n' "$helpers_cfg" | grep -Fx "$helper_dst" >/dev/null && helper_is_named=1
+    if [[ "$helper_is_named" -eq 1 || -e "$helper_dst" ]]; then
+      echo "   ✋ the keyrack credential helper is on ${GROVE_ENV_SERVER:-<tier unset>}, a box that is not a camp grove" >&2
+      echo "      ⇒ it reads @all.camp.GITHUB_TOKEN from aws.params, which this box cannot read," >&2
+      echo "        so every https push fails before gh's own credential is tried" >&2
+      echo "      fix: rhx grove.provision --what 2.2.git --mode apply" >&2
+      failed=$(( failed + 1 ))
+    else
+      echo "   • no keyrack credential helper off camp ✔ (gh auth login serves git)"
+    fi
+    [[ "$failed" -eq 0 ]] || return 1
+    return 0
+  fi
 
   if [[ "$helper_cfg" != "$helper_dst" ]]; then
     echo "   ✋ git names no keyrack credential helper for github (got '${helper_cfg:-（unset）}')" >&2

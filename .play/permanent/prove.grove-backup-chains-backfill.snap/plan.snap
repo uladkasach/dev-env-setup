@@ -1,0 +1,7 @@
+🗄️ git.grove.backup.backfill --what chains --mode plan
+   ├─ grove: g
+   ├─ chains: 3 over 2 subjects · 2 KB
+   ├─ estimate: 1 min at most
+   └─ plan: would write 3 whole files; acts on naught
+
+🥥 write them: rhx git.grove.backup.backfill --what chains --mode apply

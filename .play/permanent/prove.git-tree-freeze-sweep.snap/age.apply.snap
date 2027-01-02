@@ -1,0 +1,14 @@
+🧊 git.tree.freeze set --mode apply
+   ├─ by age: idle 3d or more goes to cold, 14d or more to deep
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tombstones: 2 put, each where a crew frozen before had its dir
+   ├─ 1 of 3 · gadget.aged · deep · <size> in <secs>
+   ├─ 2 of 3 · gadget.week · cold · <size> in <secs>
+   ├─ 3 of 3 · gadget.month · deep · <size> in <secs>
+   ├─ ejected: 2 crews, <size> of files
+   ├─ at cold: 1 crew, <size> of files
+   ├─ left alone: 2 not idle yet · 18 there already
+   ├─ let go: 2 .env, 2 .log, over 2 crews
+   ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
+   └─ way back, each by its name: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name <tree> --mode apply

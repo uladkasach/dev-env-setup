@@ -1,0 +1,28 @@
+git.tree.freeze — put a crew down whole, to call back later: off the grove, or as far as you say
+
+usage:
+  rhx git.tree.freeze get [--name <tree>] [--all]
+  rhx git.tree.freeze set [--until-free <size>] [--skip <tree>]… [--all] [--mode plan|apply]     # each idle crew, by its age
+  rhx git.tree.freeze set --name <tree> --into warm|cool|cold|deep [--mode plan|apply]
+  rhx git.tree.freeze set --idle <time> --into warm|cool|cold|deep [--until-free <size>] [--skip <tree>]… [--all] [--mode plan|apply]
+
+with no --name and no --idle, a crew that sat still for 3d goes to cold, and one that did for 14d goes to deep
+
+options:
+  --name <tree>        the crew, by its tree's name; <org>/<tree> where two orgs have one
+  --idle <time>        each crew that showed no sign of work for this long: 3d, 12h, 30m
+  --until-free <size>  longest idle first, and stop once this much disk is free here: 90gb, 500mb
+  --skip <tree>        leave this one out of a sweep; as many as you like
+  --into <tier>        how far down; --name and --idle each need it
+                         warm  its clones and terminals end; ram comes back
+                         cool  node_modules goes too
+                         cold  its dir becomes two packed files on this grove
+                         deep  those go to the camp backup, and naught of it stays here
+                         at cold and deep, a file where its dir was says so, and how to call it back
+  --all                name every crew, not the first few of each kind
+  --mode plan|apply    plan names what would go, and what would refuse; it changes naught (default)
+
+run it on the crew's grove, as the seat that owns the work, from a window that is not the crew's:
+  cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name svc-quotes.feat-x --into deep
+to call it back:
+  cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name svc-quotes.feat-x --mode apply

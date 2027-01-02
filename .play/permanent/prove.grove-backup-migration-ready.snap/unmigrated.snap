@@ -1,0 +1,17 @@
+🔭 git.grove.backup.migration.verify
+   ├─ grove: g
+   ├─ legacy non-keepers without migrate: 5
+   ├─ old versions without migrate: 1
+   ├─ keepers in the old lane: 0
+   ├─ keepers with a bad head: 0
+   ├─ laid aside whole: tree o/r/t
+   ├─ laid aside whole: home .claude
+   ├─ receipt: bound=inside/.proof/migration.json (8 objects in the bound)
+   │  ├─ legacy · grove=g/bound=inside/user=u/clone=a/date=2026-11-01.tar.gz · tagged none
+   │  ├─ legacy · grove=g/bound=inside/user=u/clone=a/date=2026-11-02.tar.gz · tagged none
+   │  ├─ legacy · grove=g/bound=inside/user=u/clone=o/date=2026-11-01.tar.gz · tagged none
+   │  ├─ legacy · grove=g/bound=inside/user=u/home=.claude/chain=<stamp>/seg=0000.tar.gz · tagged none
+   │  ├─ legacy · grove=g/bound=inside/user=u/home=.claude/chain=<stamp>/seg=0001.tar.gz · tagged none
+   │  └─ version · grove=g/bound=inside/user=u/clone=a/date=2026-11-01.tar.gz · v0
+   └─ ✋ ConstraintError: this grove is not migrated
+      └─ legacy or old versions without migrate: rhx git.grove.backup.migrate --mode apply

@@ -1,0 +1,2 @@
+🧊 git.tree.freeze set --idle 2d --into deep --until-free 1gb --mode apply
+   └─ naught to do: <size> is free already

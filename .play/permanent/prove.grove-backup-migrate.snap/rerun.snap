@@ -1,0 +1,6 @@
+🗄️ git.grove.backup.migrate --mode apply
+   ├─ grove: g
+   ├─ keepers: 3 (each subject's newest, tagged keep)
+   ├─ legacy snapshots to let go: 5 (tagged migrate)
+   ├─ old versions to let go: 1 (tagged migrate, by version id)
+   └─ tagged 0 objects of 9 owed at the plan (9 already tagged)

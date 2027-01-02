@@ -1,0 +1,13 @@
+🐢 lets carry grove-1's work home...
+
+🗄️ git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-q --day <freeze> --into <fixture>/fresh/<seat>/frozen
+   ├─ org=acme/repo=gadget/tree=gadget.feat-q · <freeze> · STANDARD
+   │  ├─ 🌙 1 file cut as a credential never left grove-1; re-derive it here
+   │  │  └─ .env
+   │  ├─ + laid aside at <fixture>/fresh/<seat>/frozen, a clone of its own
+   │  │  ├─ HEAD feat-q · 1 commit not on its upstream
+   │  │  └─ 3 files laid · 0 deletes applied
+   │  └─ its conversation · <freeze>
+   │     ├─ into <fixture>/fresh/<seat>/frozen/.agent/.actors
+   │     └─ + actor.via.repo=ambient/… (2 files)
+   └─ 1 subject · 1 restored · 0 already here · 0 await a thaw · 0 refused · 0 failed

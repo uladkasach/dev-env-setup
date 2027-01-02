@@ -1,0 +1,6 @@
+🗄️ git.tree.backup --name widget.feat-x --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: the bucket could not be listed
+      ├─ the crew is as it was: a backup only reads it
+      ├─ the endpoint reset the connection
+      └─ once it answers, run this again

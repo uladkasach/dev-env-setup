@@ -1,0 +1,7 @@
+🧊 git.tree.freeze get --name gadget.unread
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ tier: cool
+   ├─ put down <a while> ago by `set --idle 2d --into deep`
+   ├─ it has: branch unread with its 1 unpushed commit, 2 uncommitted files, 1 conversation, .temp
+   ├─ let go: .env · .log, 1 file, <size>
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.unread --mode apply

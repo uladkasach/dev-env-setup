@@ -1,0 +1,5 @@
+🧊 git.tree.freeze set --name gadget.feat-q --into deep
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ would go: cold → deep
+   ├─ rides along: branch feat-q with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-q --into deep --mode apply

@@ -26,6 +26,7 @@
   },
   "scripts": {
     "prepare:rhachet": "rhachet init --hooks --roles mechanic behaver driver architect ergonomist reviewer dreamer dispatcher learner enroller playwright",
-    "prepare": "npm run prepare:rhachet"
+    "prepare": "npm run prepare:rhachet",
+    "test:unit": "tsx --test 'blackbox/**/*.test.ts'"
   }
 }

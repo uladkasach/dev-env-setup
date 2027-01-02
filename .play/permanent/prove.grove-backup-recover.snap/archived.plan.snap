@@ -1,0 +1,4 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-24 --mode plan
+   ├─ the version behind the marker: DEEP_ARCHIVE, 2 days left in its window
+   ├─ archived: apply asks s3 to thaw it first, then you rerun (eta 12–48h)
+   └─ plan: acts on naught; apply copies it back to its key

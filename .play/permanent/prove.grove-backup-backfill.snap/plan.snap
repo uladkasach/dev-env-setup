@@ -1,0 +1,6 @@
+🗄️ git.grove.backup.backfill --mode plan
+   ├─ grove: g
+   ├─ subjects: 3
+   └─ plan: would label 5 snapshots over 2 subjects; acts on naught
+
+🥥 write them: rhx git.grove.backup.backfill --mode apply

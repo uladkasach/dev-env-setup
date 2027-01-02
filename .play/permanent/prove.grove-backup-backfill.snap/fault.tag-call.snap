@@ -1,0 +1,5 @@
+🗄️ git.grove.backup.backfill --mode apply
+   ├─ grove: g
+   ├─ subjects: 3
+   └─ 💥 MalfunctionError: a tag call faulted: the endpoint reset the connection
+      └─ 0 snapshots were labeled; rerun, which labels only what is left

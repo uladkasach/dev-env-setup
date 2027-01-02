@@ -1,0 +1,5 @@
+🗄️ git.tree.backup --name widget.feat-x --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: access denied: s3:PutObject
+      ├─ the crew is as it was: a backup only reads it
+      └─ ask ahbode/infrastructure for this grove's own grant. it lets a box write under grove=<its slug>/bound=inside/, and read its own grove and its declared predecessor; any other grove is the admin tier's alone

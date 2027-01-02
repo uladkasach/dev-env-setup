@@ -1,0 +1,2 @@
+✋ ConstraintError: bucket name undeclared
+   └─ write the bucket's name, one line, at <root>/home/.local/share/grove-backup/backup.bucket: the admin tier declares it here, on a seat with no box

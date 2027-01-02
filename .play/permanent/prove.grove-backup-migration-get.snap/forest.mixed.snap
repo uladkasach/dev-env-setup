@@ -1,0 +1,6 @@
+🔭 git.forest.backup.migration.get
+   ├─ ✓ alpha · 50 objects, proven 2026-12-18T08:00:00Z
+   ├─ ✗ beta · a count above zero: legacy_without_migrate 3
+   ├─ ✗ gamma · no receipt
+   │  └─ on the grove: rhx git.grove.backup.migration.verify · no box: rhx git.forest.backup.migrate --grove gamma
+   └─ ✋ not ready: infra's rules must stay off until every grove is ✓ (2 of 3 not proven)

@@ -1,0 +1,26 @@
+## get, to apply
+✋ ConstraintError: get only reads: it takes --name and --all
+   └─ to put a crew down: rhx git.tree.freeze set --help
+
+## get, idle for
+✋ ConstraintError: get only reads: it takes --name and --all
+   └─ to put a crew down: rhx git.tree.freeze set --help
+
+## get, into a tier
+✋ ConstraintError: get only reads: it takes --name and --all
+   └─ to put a crew down: rhx git.tree.freeze set --help
+
+## get, by name and each
+✋ ConstraintError: --all names every crew, and --name is one of them
+   └─ see: rhx git.tree.freeze --help
+
+## a word it does not know
+✋ ConstraintError: unknown argument '--nmae'
+   ├─ it takes: --name --into --mode --idle --until-free --skip --all
+   └─ see: rhx git.tree.freeze --help
+
+## no word at all
+✋ ConstraintError: say what to do: set, or get
+   └─ see: rhx git.tree.freeze --help
+
+

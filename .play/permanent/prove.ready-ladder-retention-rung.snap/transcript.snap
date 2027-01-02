@@ -1,0 +1,176 @@
+## landed: a pass ended and a label landed (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ ✔ retention tags landed
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## none: no backup agent on this box (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ 🌙 no backup agent on this box: none to label
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## first: enrolled, and its first pass has not ended (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ 🌙 the first backup pass has not ended: the agent is enrolled, and no label can land before its first pass ends
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## fresh: a pass ended, and no label has landed (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ 🌙 no tag has landed yet: infra's grant is not on, or no pass ran (no data is at risk; the bill grows until it lands)
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## red: tags denied, and none has landed (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ 🌙 tags denied since <day> (<age> days) and none has landed: the red window stays open until infra's grant is on
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## declined: tags denied inside the 7-day window, after a label landed (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ 🌙 tags denied since <day> (<age> days, inside the 7-day decline window): infra's grant is awaited
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## unread: a decline file that names no day (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ 🌙 the retention record did not answer: read <fix>/home/.local/state/grove.ready/grove-fixture/retention.log, and <fix>/home/.local/state/grove.ready/grove-fixture/declined.log where the tags were denied
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## unreadable: the dir test did not answer (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ 🌙 the backup record at /var/lib/grove-backup could not be read (the ask answered 2): no label is judged; read <fix>/home/.local/state/grove.ready/grove-fixture/retention.log
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## unreadable: the dir is there and its read fails (exit 0)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      │  └─ 🌙 the backup record at /var/lib/grove-backup could not be read (the ask answered 2): no label is judged; read <fix>/home/.local/state/grove.ready/grove-fixture/retention.log
+
+🌳 cowabunga! grove-fixture is ready
+   ├─ rungs:  5..5, every one held
+   └─ next:   rhx git.grove.provision test grove-fixture
+
+## halt: tags denied past 7 days, no ground seat registered (exit 3)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      └─ ✋ rung 5 (creds) does not hold
+
+  why: the backup's tags have been denied since <day> (<age> days): infra's tag grant is not on this grove, or a write met the migrate deny
+  fix:
+    ask ahbode/infrastructure for s3:PutObjectTagging on this grove's bound, then —
+    rhx git.grove.send grove-fixture --repo .this --role any \
+      --what 'sudo systemctl start grove-backup.service'
+
+  then climb again from here —
+    rhx git.grove.ready.verify grove-fixture --from 5
+
+## halt: tags denied past 7 days, a ground seat registered (exit 3)
+🐢 heres the wave...
+
+🪜 git.grove.ready.verify grove-fixture
+   ├─ rungs: 5..5
+   └─ climb
+      ├─ 5. creds
+      │  ├─ ✔ gh authed
+      │  ├─ ✔ aws identity answers
+      └─ ✋ rung 5 (creds) does not hold
+
+  why: the backup's tags have been denied since <day> (<age> days): infra's tag grant is not on this grove, or a write met the migrate deny
+  fix:
+    ask ahbode/infrastructure for s3:PutObjectTagging on this grove's bound, then —
+    rhx git.grove.send grove-fixture.ground --repo .this --role any \
+      --what 'sudo systemctl start grove-backup.service'
+
+  then climb again from here —
+    rhx git.grove.ready.verify grove-fixture --from 5
+
+

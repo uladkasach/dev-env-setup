@@ -463,6 +463,18 @@ for f in "${FILES[@]}"; do
       key="$f:$lineno:$raw"
       [[ -n "${REPORTED[$key]:-}" ]] && continue
 
+      # a path git ignores is a file each box makes for itself, so no checkout owes it.
+      #   the trigger is the `.gitignore` line itself: delete it, and the pointer must reach again
+      if [[ "$raw" == .agent/* || -n "$roledir" ]]; then
+        perbox="$raw"; [[ "$raw" == .agent/* ]] || perbox="$roledir/$raw"
+        if [[ ! -f "$perbox" ]] && git check-ignore -q -- "$perbox" 2>/dev/null; then
+          REPORTED[$key]=1
+          echo "   │  🌙 $f:$lineno — '$raw' is git-ignored: each box makes its own" >&2
+          vague=$(( vague + 1 ))
+          continue
+        fi
+      fi
+
       # form 1 — absolute from root. unambiguous, so it must exist
       if [[ "$raw" == .agent/* ]]; then
         [[ -f "$raw" ]] && continue
@@ -497,6 +509,14 @@ for f in "${FILES[@]}"; do
       if [[ -n "$roledir" ]]; then
         [[ -f "$roledir/$raw" ]] && continue
         REPORTED[$key]=1
+        # a mod's boot.yml names a brief of its own, or one of the role it mods (`of: <repo>/<role>@<version>`).
+        #   read in the package: the linked role leaves out each brief the mod turned off
+        if [[ "$f" == .agent/repo=.mods/role=*/boot.yml ]]; then
+          modded="$(awk '$1 == "of:" { sub(/@.*/, "", $2); split($2, at, "/"); printf "node_modules/rhachet-roles-%s/dist/domain.roles/%s", at[1], at[2]; exit }' "$f")"
+          [[ -n "$modded" && -f "$modded/$raw" ]] && continue
+          # a checkout with no install cannot say
+          [[ -n "$modded" && ! -d "$modded" ]] && { echo "   │  🌙 $f:$lineno — '$raw' may be of $modded, which is not installed here" >&2; vague=$(( vague + 1 )); continue; }
+        fi
         echo "   │  ✋ $f:$lineno" >&2
         echo "   │     └─ $roledir/$raw" >&2
         dead=$(( dead + 1 ))

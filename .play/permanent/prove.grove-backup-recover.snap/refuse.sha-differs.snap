@@ -1,0 +1,3 @@
+🗄️ git.tree.backup.recover --from grove-1 --subject org=acme/repo=widget/tree=widget --day 2026-11-20 --mode apply
+   └─ 💥 MalfunctionError: the recovered key's sha256 differs from its version's: 'bbbb' vs 'aaaa'
+      └─ the copy is not trusted; read both: rhx git.grove.backup.thaw --grove grove-1 --key grove=grove-1/bound=inside/user=<seat>/org=acme/repo=widget/tree=widget/date=2026-11-20.tar.gz --read, then the same with --version-id v1

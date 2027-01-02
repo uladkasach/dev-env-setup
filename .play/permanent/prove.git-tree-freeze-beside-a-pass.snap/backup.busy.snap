@@ -1,0 +1,5 @@
+🗄️ git.tree.backup --name widget.feat-x --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ ⏳ under another act: the backup pass, pid <pid>, since <when>. waits up to 0m
+   └─ ✋ ConstraintError: another act is on this crew: the backup pass, pid <pid>, since <when>
+      └─ once it ends, run this again

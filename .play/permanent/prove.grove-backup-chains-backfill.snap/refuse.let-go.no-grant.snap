@@ -1,0 +1,6 @@
+🗄️ git.grove.backup.backfill --what chains --let-go --mode apply
+   ├─ grove: g
+   ├─ chains: 3 over 2 subjects · 2 KB
+   └─ ✋ ConstraintError: this grove's grant does not let it tag: no chain can go
+      ├─ 1 segment asked before the denial; a rerun begins again
+      └─ the grant is infra's: the tag write on this grove's bound (see the infra dispatch)

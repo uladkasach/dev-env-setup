@@ -1,0 +1,127 @@
+## a merge in hand
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: a merge is in hand
+      ├─ it is as it was, live
+      ├─ finish it or abort it
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a rebase in hand
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: a rebase is in hand
+      ├─ it is as it was, live
+      ├─ finish it or abort it
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a link in its git dir
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack carries <fixture>/dead/<seat>/git/acme/gadget/.git/worktrees/gadget.feat-r/notes: it is a link, or has one in it, or its name is odd
+      ├─ it is as it was, live
+      ├─ read it, then move it out of there
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a token in its git dir
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack carries <fixture>/dead/<seat>/git/acme/gadget/.git/worktrees/gadget.feat-r/notes: a github token is in it
+      ├─ it is as it was, live
+      ├─ take the token out, or move the file out of there
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a git config of this one worktree
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: this one worktree has a git config of its own, and no pack carries it: <fixture>/dead/<seat>/git/acme/gadget/.git/worktrees/gadget.feat-r/config.worktree
+      ├─ it is as it was, live
+      ├─ read it, then unset each key: git -C <fixture>/dead/<seat>/git/acme/_worktrees/gadget.feat-r config --worktree --unset <key>
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a submodule
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: a submodule sits in it: sub
+      ├─ it is as it was, live
+      ├─ git -C <fixture>/dead/<seat>/git/acme/_worktrees/gadget.feat-r submodule deinit sub
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a worktree inside it
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: a worktree of some repo sits inside it: inner
+      ├─ it is as it was, live
+      ├─ move it out: git worktree move, or git worktree remove
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a file with a token in it
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack carries draft.txt: a github token is in it
+      ├─ it is as it was, live
+      ├─ take the token out, or move the file out of the tree
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a file no login gives back
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack carries terraform.tfstate, and it cannot be fetched again
+      ├─ it is as it was, live
+      ├─ move it out of the tree
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a template of a secret
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack carries .env.example, and it cannot be fetched again
+      ├─ it is as it was, live
+      ├─ move it out of the tree
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## the same, staged
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack carries .npmrc, and it is staged
+      ├─ it is as it was, live
+      ├─ commit it, or unstage it and move it out of the tree
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## the same, with an edit
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack carries .npmrc, and it has an edit no commit has
+      ├─ it is as it was, live
+      ├─ commit the edit, or drop it
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a name no pack can lay
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: no pack can lay the name of a?b
+      ├─ it is as it was, live
+      ├─ rename it
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## a dir this seat cannot read
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: this seat cannot read or delete <fixture>/dead/<seat>/git/acme/_worktrees/gadget.feat-r/shut
+      ├─ it is as it was, live
+      ├─ make it this seat's own, or move it out of the tree
+      └─ or keep it on this grove: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into cool --mode apply
+
+## its origin is silent
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ ✋ ConstraintError: its origin does not answer, so no pack of it could be made: fatal: '<fixture>/origin/gadget.git' does not appear to be a git repository
+      ├─ it is as it was, live
+      └─ once it answers, run this again
+
+## the bucket does not answer
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   └─ 💥 MalfunctionError: the bucket could not be listed
+      ├─ naught was changed: each crew is where it was, whole
+      ├─ the endpoint reset the connection
+      └─ once it answers, run this again
+
+

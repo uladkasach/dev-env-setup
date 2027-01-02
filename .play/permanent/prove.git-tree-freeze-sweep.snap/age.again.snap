@@ -1,0 +1,7 @@
+🧊 git.tree.freeze set --mode apply
+   ├─ by age: idle 3d or more goes to cold, 14d or more to deep
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ left alone: 2 not idle yet · 21 there already
+   ├─ disk: <size> used → <size>
+   ├─ ram: <size> used → <size>
+   └─ naught to do: no crew here has sat still for 3d, and is above the tier it is due

@@ -1,0 +1,8 @@
+## a part is left
+🧊 git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   └─ 💥 MalfunctionError: a part of it is left on this grove
+      ├─ a trace: <fixture>/tmp/claude-<uid>/<home>-git-acme--worktrees-gadget-feat-r
+      └─ it is whole in the backup. to clear these, run this again: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-r --into deep --mode apply
+
+

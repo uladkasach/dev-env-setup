@@ -23,6 +23,12 @@ grove-ahbode-v20260810          → seat: camper, NO sudo   → runs the agent, 
 grove-ahbode-v20260810.ground   → seat: ground, NOPASSWD  → converges the box
 ```
 
+## .a seat of a GROVE, never a seat of a crew
+
+this file is the seat of a grove. a **seat of a crew** is one role of it in one duct, `mechanic` or
+`foreman`: `tree.crew` declares it. a line where both could be read names which: "the camper seat",
+"a seat of the crew".
+
 ## ⚠️ .a seat is three facts, and all three must hold
 
 | | what it means | absent it, you have |

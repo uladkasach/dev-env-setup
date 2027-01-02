@@ -1,0 +1,5 @@
+🔭 git.forest.backup.migration.get
+   ├─ ✓ alpha · 50 objects, proven 2026-12-18T08:00:00Z
+   ├─ ✗ beta · a stale receipt: 50 objects then, 60 now
+   ├─ ✓ gamma · 50 objects, proven 2026-12-18T08:00:00Z
+   └─ ✋ not ready: infra's rules must stay off until every grove is ✓ (1 of 3 not proven)

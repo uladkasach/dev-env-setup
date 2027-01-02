@@ -1,0 +1,13 @@
+🧊 git.tree.freeze set
+   ├─ by age: idle 3d or more goes to cold, 14d or more to deep
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ would eject: 2 crews, smallest first
+   │  ├─ gadget.aged    cold → deep   idle 20d   2 uncommitted, 1 unpushed   files <size>
+   │  └─ gadget.month   warm → deep   idle 30d   2 uncommitted, 1 unpushed   files <size>
+   ├─ would go to cold: 1 crew, smallest first
+   │  └─ gadget.week   warm → cold   idle 7d   2 uncommitted, 1 unpushed   files <size>
+   ├─ left alone: 2 not idle yet · 18 there already
+   ├─ would let go: 2 .env, 2 .log, over 2 crews
+   ├─ iron back: at least <size> of disk, <size> of ram
+   ├─ no plan can foresee: too little room for a pack, a put denied, a pack that reads back unlike, a file that moves as it is packed
+   └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply

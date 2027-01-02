@@ -15,6 +15,29 @@
 ######################################################################
 
 ######################################################################
+# .what = run one of this role's own skills, scoped to repo=.this/role=any
+# .why  = the bhuild supervisor role ships its own git.grove.send, git.grove.wake,
+#   duct.*, and term.*, so a bare slug refuses as ambiguous and boot never reaches
+#   the box. a stub RHX (the plays) takes the args unscoped, so its echoes hold
+######################################################################
+rhx_run() {
+  [[ "${RHX:-rhx}" == rhx ]] || { "$RHX" "$@"; return; }
+  rhx "$@" --repo .this --role any
+}
+
+######################################################################
+# .what = the scope tail a printed fix command carries, so the human's paste runs where rhx_run runs
+# .why  = a halt's `fix:` line is a command for the box whose bare slug refuses as ambiguous
+#   (the bhuild supervisor role ships the same slugs), so the fix leads the same scope as rhx_run.
+#   a stub RHX takes no scope, so its echoes stay as they are
+#   usage: "$RHX git.grove.wake $GROVE --mode apply$(rhx_scope)"
+######################################################################
+rhx_scope() {
+  [[ "${RHX:-rhx}" == rhx ]] && printf ' %s' '--repo .this --role any'
+  return 0
+}
+
+######################################################################
 # halt — name the step, why it did not hold, and the command that repairs it
 #
 # 🛑 EVERY line it prints goes through `__duct_strip_escapes`
@@ -47,10 +70,22 @@ halt() {
   # BOOT_INFLIGHT: the apply may still be at work, so a resume AT this step would send a
   #   second, concurrent one. the footer waits for this run's own verdict, then resumes
   #   PAST the seat — and step 3's keys, which ride after its apply, are named first
+  # --what ends at the camper (step 3): it places no keys and runs no step past the seats,
+  #   so a resume PAST step 3 is a line the skill itself refuses (`--from 4` with `--what`)
+  local what_ends=0
+  [[ -n "${WHAT:-}" ]] && (( ${BOOT_RESUME_FROM:-$step} > 3 || ( ${BOOT_INFLIGHT:-0} == 1 && step + 1 > 3 ) )) && what_ends=1
   if [[ "${BOOT_INFLIGHT:-0}" == 1 ]]; then
     echo "  then, once THIS run's log ends '🌲 grove.provision done' (and not before) —"
+    if [[ "$what_ends" == 1 ]]; then
+      echo "    --what $WHAT runs no step past the camper, so no resume is owed once that line lands"
+      exit 3
+    fi
     (( step == 3 )) && echo "    $RHX git.grove.auth.keys.set $GROVE --mode apply${BOOT_ORG:+ --org $BOOT_ORG}"
     echo "    $(boot_resume_line "$(( step + 1 ))")"
+    exit 3
+  fi
+  if [[ "$what_ends" == 1 ]]; then
+    echo "  --what $WHAT runs no step past the camper, so no resume is owed once the fix above lands"
     exit 3
   fi
   echo "  then run again from here —"
@@ -85,7 +120,10 @@ boot_resume_line() {
   #   the key is laid, trust.gen answers "already trusted" and the resume re-proves it,
   #   where `keep` would skip the very step that failed (the tailnet trust halt)
   [[ -n "${BOOT_RESUME_TRUST:-}" ]] && trust="$BOOT_RESUME_TRUST"
-  printf '%s git.grove.provision boot %s --mode apply --from %s --trust %s' "$RHX" "$GROVE" "$step" "$trust"
+  # --what rides along: a resume without it converges the WHOLE tree, where the
+  #   human asked for one bundle (measured 2026-11-22: a 5.27.backup boot's step-1
+  #   halt printed a resume that would have applied every bundle)
+  printf '%s git.grove.provision boot %s --mode apply --from %s --trust %s%s' "$RHX" "$GROVE" "$step" "$trust" "${WHAT:+ --what $WHAT}"
 }
 
 # .what = is this grove reached over the tailnet? (the registry's host, by the shared reader)
@@ -111,7 +149,7 @@ boot_wake_halt() {
       "a refused key is placed from a laptop that already reaches the ground seat:" \
       "$RHX git.grove.auth.ssh.set $GROVE --identity <this laptop's key>.pub --mode plan" \
       "else follow the fix wake printed, then re-run —" \
-      "$RHX git.grove.wake $GROVE --mode apply"
+      "$RHX git.grove.wake $GROVE --mode apply$(rhx_scope)"
   fi
   if boot_reach_is_tailnet; then
     halt 1 reach \
@@ -119,13 +157,13 @@ boot_wake_halt() {
       "a tailnet grove is always on, so a silence is reach: is this laptop on the tailnet," \
       "and is the box up? read both, then re-run —" \
       "tailscale status" \
-      "$RHX git.grove.wake $GROVE --mode apply"
+      "$RHX git.grove.wake $GROVE --mode apply$(rhx_scope)"
   fi
   halt 1 reach \
     "the grove did not wake — the tunnel is the only road in" \
     "camp credentials lapse in ~55m, and a lapsed read reports as an absent key —" \
     "$RHX keyrack unlock --owner ehmpath --env camp" \
-    "$RHX git.grove.wake $GROVE --mode apply"
+    "$RHX git.grove.wake $GROVE --mode apply$(rhx_scope)"
 }
 
 # .what = the one line that names what a reach rides on, for a halt's fix list
@@ -232,7 +270,7 @@ boot_ground_alias() {
   out="$(grove_ssh_alias_set alias="$alias" host="$host" port="$port" user="$user" identity="$(boot_camper_identity)")" \
     || halt 1 reach \
       "the ground seat's alias '$alias' could not be set (the writer names why above)" \
-      "rhx git.grove.wake $GROVE.ground --mode apply"
+      "rhx git.grove.wake $GROVE.ground --mode apply$(rhx_scope)"
   say "│  ├─ ground alias ${out%% *} '$alias' → ${out#* }"
 }
 
@@ -309,7 +347,7 @@ boot_seat_unproven_halt() {
   halt "$step" "$label" \
     "the text landed and NO JOB STARTED — an unproven delivery, not a failure" \
     "look before you re-send; a blind re-send starts a second copy —" \
-    "$RHX git.grove.send $seat --reply --what '$slice'" \
+    "$RHX git.grove.send $seat --reply --what '$slice'$(rhx_scope)" \
     "only the marker there → no copy runs, so the resume below is safe;" \
     "an apply's lines there → it runs: wait for its '🌲 grove.provision done' first"
 }
@@ -320,7 +358,7 @@ boot_seat_silent_halt() {
     "the probe gave no verdict 10 times over — the apply may still be at work" \
     "⚠️ an EMPTY reply is a fault, not a 'not yet'. read the box directly," \
     "   and do NOT re-send; a blind re-send starts a second copy —" \
-    "$RHX git.grove.send $seat --what 'tail -20 $log'" \
+    "$RHX git.grove.send $seat --what 'tail -20 $log'$(rhx_scope)" \
     "⚠️ that read is UNBOUNDED on purpose: a marker that never landed is one" \
     "   cause of this halt, so a slice from it would render empty too"
 }
@@ -330,8 +368,22 @@ boot_seat_outran_halt() {
   BOOT_INFLIGHT=1 halt "$step" "$label" \
     "the apply outran ${WITHIN:-its bound}s — that is a BOUND, not a verdict. it may still be at work" \
     "do NOT re-send; read whether the log still grows, and wait while it does —" \
-    "$RHX git.grove.send $seat --reply --what 'stat -c %y $log'" \
-    "$RHX git.grove.send $seat --reply --what '$slice | tail -4'"
+    "$RHX git.grove.send $seat --reply --what 'stat -c %y $log'$(rhx_scope)" \
+    "$RHX git.grove.send $seat --reply --what '$slice | tail -4'$(rhx_scope)"
+}
+
+######################################################################
+# .what = the last line of a `--what` boot — what ran, on which seats
+# .why  = `--what` ends at the seats (the gate is a claim about a WHOLE box), so
+#   this line is the whole verdict a human reads; a function so
+#   `prove.boot-steps-name-each-verdict` can render each arm with no live seat
+######################################################################
+boot_what_summary() {
+  echo ""
+  [[ "$MODE" == "plan" ]] && { echo "🌱 plan only — no step ran. drive it with --mode apply"; return 0; }
+  # name only the seats that ran: --from 3 skips the ground step
+  [[ "$FROM" -le 2 ]] && { echo "🌳 $WHAT applied on $GROVE — ground, then camper, ONE apply each"; return 0; }
+  echo "🌳 $WHAT applied on $GROVE — camper alone (--from $FROM skipped ground), ONE apply"
 }
 
 ######################################################################
@@ -345,19 +397,20 @@ boot_seat_duct_reborn() {
   local seat="$1" step="$2" label="$3" uri out
   # the address follows `_git_grove_duct_uri` (bash_aliases.sh), as git.grove.play.await does
   uri="duct://$seat/main/mechanic"
-  if out="$("$RHX" duct.reboot --on "$uri" 2>&1)"; then
+  if out="$(rhx_run duct.reboot --on "$uri" 2>&1)"; then
     say "│  └─ ✔ duct reborn ($uri) — its shell reads this apply's PATH"
     return 0
   fi
   # the apply DID converge, so the resume goes PAST the seat; step 3's keys ride after it
   local keys=()
-  (( step == 3 )) && keys=("$RHX git.grove.auth.keys.set $GROVE --mode apply${BOOT_ORG:+ --org $BOOT_ORG}")
+  # --what places no keys (its help says so), so the keys line is owed to a whole boot alone
+  (( step == 3 )) && [[ -z "${WHAT:-}" ]] && keys=("$RHX git.grove.auth.keys.set $GROVE --mode apply${BOOT_ORG:+ --org $BOOT_ORG}")
   BOOT_RESUME_FROM=$(( step + 1 )) halt "$step" "$label" \
     "the apply converged, and its duct refused a fresh shell — it still holds one born before this apply" \
     "it said:" \
     "$(printf '%s\n' "$out" | sed 's/^/  /')" \
     "a command sent there runs on the old PATH, so \`rhx\` and the toolchain read absent —" \
-    "$RHX duct.reboot --on '$uri'" \
+    "$RHX duct.reboot --on '$uri'$(rhx_scope)" \
     "${keys[@]}"
 }
 
@@ -383,7 +436,7 @@ boot_keys_place() {
     say "│  ├─ keys · would run: $RHX git.grove.auth.keys.set $GROVE --mode apply${BOOT_ORG:+ --org $BOOT_ORG}"
     return 0
   fi
-  if ! "$RHX" git.grove.auth.keys.set "$GROVE" --mode apply ${BOOT_ORG:+--org "$BOOT_ORG"}; then
+  if ! rhx_run git.grove.auth.keys.set "$GROVE" --mode apply ${BOOT_ORG:+--org "$BOOT_ORG"}; then
     # the camper's apply already held; only the keys are owed, so the fix places them
     #   and the resume starts at the gate, never a second camper apply
     BOOT_RESUME_FROM=4 halt 3 keys \
@@ -411,13 +464,13 @@ boot_admin_seat_clean() {
     say "│  └─ admin seat · would run: $RHX git.grove.send $GROVE.ground --reply --play $play"
     return 0
   fi
-  if ! "$RHX" git.grove.send "$GROVE.ground" --reply --play "$play"; then
+  if ! rhx_run git.grove.send "$GROVE.ground" --reply --play "$play"; then
     BOOT_RESUME_FROM=4 halt 3 "admin seat" \
       "the admin seat $GROVE.ground holds a credential or crew work — the play above names each by path" \
       "⇒ a camper-aimed command reached ground. read where each seat dials:" \
       "ssh -G $GROVE | grep -E '^(user|hostname) ' ; ssh -G $GROVE.ground | grep -E '^(user|hostname) '" \
       "remove what it names from ground, then re-read the seat:" \
-      "$RHX git.grove.send $GROVE.ground --reply --play $play"
+      "$RHX git.grove.send $GROVE.ground --reply --play $play$(rhx_scope)"
   fi
   say "│  └─ admin seat ✔ ground holds no credential and no crew work"
 }

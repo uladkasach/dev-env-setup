@@ -1,0 +1,51 @@
+mkdir <engine>/locks
+git ~/git/acme/gadget index-pack
+rm <crew>
+mkdir ~/git/acme/_worktrees
+git ~/git/acme/gadget worktree <crew>
+cp <crew>.grove-restore.unfinished <git dir>/grove-restore.unfinished
+git <crew> checkout
+mkdir <git dir>
+cp <scratch>/lay/unit/.grove-backup/checkout/HEAD <git dir>/.grove-restore.stage
+mv <git dir>/.grove-restore.stage <git dir>/HEAD
+mkdir <git dir>
+cp <scratch>/lay/unit/.grove-backup/checkout/index <git dir>/.grove-restore.stage
+mv <git dir>/.grove-restore.stage <git dir>/index
+mkdir <git dir>
+cp <scratch>/lay/unit/.grove-backup/checkout/ORIG_HEAD <git dir>/.grove-restore.stage
+mv <git dir>/.grove-restore.stage <git dir>/ORIG_HEAD
+mkdir <git dir>/logs
+cp <scratch>/lay/unit/.grove-backup/checkout/logs/HEAD <git dir>/logs/.grove-restore.stage
+mv <git dir>/logs/.grove-restore.stage <git dir>/logs/HEAD
+tar <crew>
+mkdir <crew>/.agent/.actors/actor.via.repo=ambient
+cp <scratch>/lay/unit/actor.via.repo=ambient/actor.json <crew>/.agent/.actors/actor.via.repo=ambient/.grove-restore.stage
+mv <crew>/.agent/.actors/actor.via.repo=ambient/.grove-restore.stage <crew>/.agent/.actors/actor.via.repo=ambient/actor.json
+mkdir <crew>/.agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p
+cp <scratch>/lay/unit/actor.via.repo=ambient/brain/.claude/projects/p/0b7ef5f1-1c1b-4c5e-9f51-0123456789ab.jsonl <crew>/.agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p/.grove-restore.stage
+mv <crew>/.agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p/.grove-restore.stage <crew>/.agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p/0b7ef5f1-1c1b-4c5e-9f51-0123456789ab.jsonl
+cp <scratch>/lay/unit/actor.via.repo=ambient/brain/.claude/projects/p/1c8ef5f1-1c1b-4c5e-9f51-0123456789ab.jsonl <crew>/.agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p/.grove-restore.stage
+mv <crew>/.agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p/.grove-restore.stage <crew>/.agent/.actors/actor.via.repo=ambient/brain/.claude/projects/p/1c8ef5f1-1c1b-4c5e-9f51-0123456789ab.jsonl
+rm <crew>/.agent/.actors/*/brain/.claude/sessions
+cp <frozen>/packed/crew.json <git dir>/grove-freeze.json.new
+mv <git dir>/grove-freeze.json.new <git dir>/grove-freeze.json
+rm <git dir>/grove-restore.unfinished
+rm <crew>.grove-restore.unfinished
+rm <crew>.grove-restore.unfinished
+mv <frozen>/packed <frozen>/trash
+rm <frozen>/trash
+rm <frozen>/put-begun
+install <crew> <scratch>
+rm <git dir>/install-begun
+tmux <crew>
+tmux <crew>
+tmux =gadget_cut/mechanic:
+tmux =gadget_cut/mechanic: Enter
+tmux <crew>
+tmux =gadget_cut/reviewer:
+tmux =gadget_cut/reviewer: Enter
+tmux paste-buffer =gadget_cut/mechanic:
+tmux =gadget_cut/mechanic: Enter
+tmux paste-buffer =gadget_cut/reviewer:
+tmux =gadget_cut/reviewer: Enter
+rm <git dir>/grove-freeze.json

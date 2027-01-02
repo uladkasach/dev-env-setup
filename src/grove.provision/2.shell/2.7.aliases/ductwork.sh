@@ -123,6 +123,14 @@ __duct_strip_escapes() {
   )
 }
 
+######################################################################
+# .what = each line on stdin as a child branch of a label above it, the last one closed
+# usage:  printf '%s\n' "$lines" | __as_branches [<indent, default 3 spaces>]
+######################################################################
+__as_branches() {
+  awk -v indent="${1:-   }" '{ l[n++] = $0 } END { for (i = 0; i < n; i++) print indent (i == n - 1 ? "└─ " : "├─ ") l[i] }'
+}
+
 __duct_register_host() {
   local host="$1"
   local file

@@ -58,6 +58,41 @@ grove_provision_2_2_git_configure_upsert() {
   local helper_src="$GROVE_SRC/grove.provision/2.shell/2.2.git/git-credential-keyrack.sh"
   local helper_dst="$HOME/.local/bin/git-credential-keyrack"
 
+  # a camp grove ONLY. a local box is human-backed: `gh auth login` wires
+  # git's https credential, and `@all.camp.GITHUB_TOKEN` lives in aws.params,
+  # which a laptop cannot read (rule.require.aws-params-on-camp-groves-only).
+  # so off camp the helper only fails every push. converge it AWAY: a box
+  # that got it from an older apply sheds it here
+  if [[ "${GROVE_ENV_SERVER:-}" != cloud@* ]]; then
+    # captured first, then matched: a `grep -q` at the tail of a pipeline under the driver's
+    # pipefail can SIGPIPE the producer, and a MATCH then reads as a failure
+    local helpers_cfg
+    helpers_cfg="$(git config --global --get-all credential."https://github.com".helper 2>/dev/null || true)"
+    if printf '%s\n' "$helpers_cfg" | grep -Fx "$helper_dst" >/dev/null; then
+      if git config --global --fixed-value --unset-all credential."https://github.com".helper "$helper_dst"; then
+        # useHttpPath is unset only when it is set: an unset of an absent key is no fault
+        git config --global --get credential."https://github.com".useHttpPath >/dev/null 2>&1 \
+          && git config --global --unset-all credential."https://github.com".useHttpPath
+        echo "   • keyrack credential helper removed from git config (not a camp grove)"
+      else
+        echo "   ✋ ConstraintError: could not remove the keyrack credential helper from git config" >&2
+        echo "      fix: git config --global --fixed-value --unset-all credential.\"https://github.com\".helper '$helper_dst'" >&2
+        failed=1
+      fi
+    fi
+    if [[ -e "$helper_dst" ]]; then
+      if rm -f "$helper_dst"; then
+        echo "   • keyrack credential helper removed from $helper_dst (not a camp grove)"
+      else
+        echo "   ✋ ConstraintError: could not remove $helper_dst" >&2
+        echo "      fix: rm -f '$helper_dst'" >&2
+        failed=1
+      fi
+    fi
+    echo "   🌙 credential helper declined: ${GROVE_ENV_SERVER:-<tier unset>} is human-backed via gh auth login"
+    return $failed
+  fi
+
   if [[ ! -f "$helper_src" ]]; then
     echo "   ✋ the credential helper is absent from the checkout" >&2
     echo "      ⇒ expected: $helper_src" >&2
