@@ -292,8 +292,6 @@ rc=2
 
 ## reset.probe · a reader that fails to parse refuses
 rc=2
-<home>/.bash_aliases.brains.auth.sh: line 1: syntax error near unexpected token `then'
-<home>/.bash_aliases.brains.auth.sh: line 1: `if then fi ('
 ✋ ConstraintError: <home>/.bash_aliases.brains.auth.sh defines no _brains_auth_reset_line
    └─ the source of it said
       ├─ <home>/.bash_aliases.brains.auth.sh: line 1: syntax error near unexpected token `then'
@@ -862,7 +860,8 @@ rc=0
 #              as that class, because each class reads the line on its own
 #     trigger  a slug as an `exid` value, caught by the class above. any other slug
 #              that finds a real resource by itself voids the carve-out: add its class
-#   email     a person's address. aside: `example.{com,org,net}` (rfc 2606), a
+#   email     a person's address. aside: `example.{com,org,net}` (rfc 2606), a file
+#             named for one (`<local>@example.com.json`), a
 #             `<tier>@<platform>` server tag, a vendor's published key uid
 #   account   a 12-digit run, the declared dummy aside
 #   ssm       an ssm arn or parameter path

@@ -176,7 +176,7 @@ so a tick calls `get` once for the whole grove, never once per crew, and a sweep
 - a crew whose pr merged is felled from each tier, by the printed lines alone; none reads as frozen after
 - two clones open, one of them crashed: a rethaw has both back, each in its own duct and conversation. `git.crew.heal` on such a crash, with no freeze, does the same by the same two functions
 - a sweep refuses by name a crew whose pane a human typed in a minute ago, with naught sent, and the rest go
-- each line a verb prints runs from any repo that has the role; the `cd` in front of it goes, since the role is linked there
+- each line a verb prints runs from any repo that has the role; the `cd` in front of it goes, since the role is linked there. the engine prints lines of its own, with the same `cd`: that one goes too, and from then the engine gives back what stopped it, and the verbs alone word it
 - a crew that a freeze is at work on is not healed, and one that crashed is
 - a search of this role for `git.crew.freeze`, `git.crew.pause`, `git.crew.unpause`, and `git.crew.mem` finds none
 

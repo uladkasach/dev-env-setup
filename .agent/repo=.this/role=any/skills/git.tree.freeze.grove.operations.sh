@@ -90,7 +90,7 @@ grove_crew_facts() {
 # .why pnpm's own global packages count as a tree: what they use too stays
 ######################################################################
 grove_crews_iron_set() {
-  local tmp="$GROVE_BACKUP_RUN_TMP" path
+  local tmp="$GROVE_BACKUP_RUN_TMP" path unit
   local -a dirs=() links=()
   while IFS= read -r path; do
     [[ -d "$path" ]] || continue
@@ -102,6 +102,10 @@ grove_crews_iron_set() {
   : >"$tmp/iron.users"
   [[ "${#dirs[@]}" -eq 0 ]] || printf '%s\0' "${dirs[@]}" | xargs -0 -P "$GROVE_CREWS_SLICES" -n 4 du -sk --exclude=node_modules -- 2>/dev/null | awk -v OFS='\t' '{ kb = $1; sub(/^[0-9]+\t/, ""); printf "%s\t%.0f\n", $0, kb * 1024 }' >"$tmp/iron.own"
   jq -r 'select(.tier == "cold") | [.path, ([.packed.files[]?.bytes // 0] | add // 0)] | @tsv' "$tmp/crews.jsonl" >>"$tmp/iron.own"
+  # one whose freeze was cut has its files aside, whole, and goes by its own path
+  while IFS=$'\t' read -r path unit; do
+    du -sk --exclude=node_modules -- "$(grove_backup_frozen_dir_of "$unit")/gone" 2>/dev/null | P="$path" awk -F'\t' -v OFS='\t' '{ printf "%s\t%.0f\n", ENVIRON["P"], $1 * 1024 }'
+  done < <(jq -r 'select(.tier == "freeze unfinished") | [.path, .unit] | @tsv' "$tmp/crews.jsonl") >>"$tmp/iron.own"
   [[ "${#links[@]}" -eq 0 ]] || find "${links[@]}" -mindepth 1 -maxdepth 1 -type d ! -name node_modules -printf '%f\t%H\n' 2>/dev/null \
     | awk -F'\t' -v OFS='\t' '{ tree = $2; sub(/\/node_modules\/\.pnpm$/, "", tree); print $1, tree, $2 "/" $1 }' >"$tmp/iron.users"
   # what more than one name points at sits in the shared cache; what one alone does is this copy's own

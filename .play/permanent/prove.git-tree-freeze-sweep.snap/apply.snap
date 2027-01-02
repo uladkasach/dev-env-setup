@@ -1,16 +1,16 @@
 🧊 git.tree.freeze set --idle 2d --into deep --skip gadget.kept --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    ├─ skipped: gadget.kept
+   ├─ 1 of 9 · gadget.cold · deep · <size> in <secs>
+   ├─ 2 of 9 · gadget.ended · deep · <size> in <secs>
+   ├─ 3 of 9 · gadget.stray · ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, gadget_young/foreman
+   ├─ 4 of 9 · gadget.turn · ✋ its mechanic is at work, mid-turn, for 3d
+   ├─ 5 of 9 · gadget.typed · ✋ someone typed to its mechanic <a while> ago, and naught was sent
+   ├─ 6 of 9 · gadget.up · deep · <size> in <secs>
+   ├─ 7 of 9 · gadget.crashed · deep · <size> in <secs>
+   ├─ 8 of 9 · gadget · warm in <secs>
    ├─ gadget.cut · a freeze of it was cut: its dir is back, and this one starts over
-   ├─ 1 of 9 · gadget.cut · deep · <size> in <secs>
-   ├─ 2 of 9 · gadget.cold · deep · <size> in <secs>
-   ├─ 3 of 9 · gadget.ended · deep · <size> in <secs>
-   ├─ 4 of 9 · gadget.stray · ✋ a stray works in it: pid <pid>, `sleep 3000`, of another window, gadget_young/foreman
-   ├─ 5 of 9 · gadget.turn · ✋ its mechanic is at work, mid-turn, for 3d
-   ├─ 6 of 9 · gadget.typed · ✋ someone typed to its mechanic <a while> ago, and naught was sent
-   ├─ 7 of 9 · gadget.up · deep · <size> in <secs>
-   ├─ 8 of 9 · gadget.crashed · deep · <size> in <secs>
-   ├─ 9 of 9 · gadget · warm in <secs>
+   ├─ 9 of 9 · gadget.cut · deep · <size> in <secs>
    ├─ ejected: 5 crews, <size> of files
    ├─ 1 clone at warm: a repo's clone stays on its grove
    ├─ refused, each untouched: 3

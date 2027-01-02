@@ -3,12 +3,12 @@
 # .what = the migration proof lays a keeper aside under the keeper's own seat, through the real restore
 #
 # .why the admin run (`--grove <slug>`) is a laptop user, and a boxless grove's keeper is keyed under the
-#   grove's own seat (user=camper/...): the restore derives its seat from `id -un`, so it refused every such
+#   grove's own seat (user=keeper/...): the restore derives its seat from `id -un`, so it refused every such
 #   keeper and the proof read ✗ forever. only the aws transport is swapped here; the restore's own seat
 #   check runs, and a caller who names no seat for a proof lay is still refused
 #
 # .the case
-#   a pass puts a tree unit; its object is re-keyed from the caller's seat to seat `camper`
+#   a pass puts a tree unit; its object is re-keyed from the caller's seat to seat `keeper`, which is no one who runs this
 #   the proof's lay reads ok. the plain restore, with no seat named, is refused. a seat named with no --into is refused
 ######################################################################
 set -u
@@ -83,9 +83,9 @@ printf 'fixture-bucket\n' >"$fixture/etc/bucket"
 ( grove_backup_run ) >"$fixture/run.out" 2>&1
 
 # the keeper is keyed under the grove's own seat, never the caller's
-mv "$BUCKET/grove=grove-1/bound=inside/user=$ME" "$BUCKET/grove=grove-1/bound=inside/user=camper"
+mv "$BUCKET/grove=grove-1/bound=inside/user=$ME" "$BUCKET/grove=grove-1/bound=inside/user=keeper"
 key="$(cd "$BUCKET" && find . -type f -name '*.tar.gz' | sed 's#^\./##' | head -n 1)"
-claim "the keeper is keyed under seat camper" test "${key#*user=camper/}" != "$key"
+claim "the keeper is keyed under seat keeper" test "${key#*user=keeper/}" != "$key"
 printf '%s\n' "$key" >"$fixture/keepers"
 
 # the proof's lay, through the real aside check and the real restore; only the aws transport is swapped
@@ -111,12 +111,12 @@ rm -rf "$fixture/fresh" "$fixture/plain"; mkdir -p "$fixture/fresh/$ME"
   restore_main --from grove-1 --of acme/widget --tree widget --into "$fixture/plain" ) >"$fixture/plain.out" 2>&1; rc=$?
 claim "no seat named · refused, exit 2" test "$rc" -eq 2
 snap refuse.no-seat "$fixture/plain.out"
-claim "no seat named · names the seat of the subject" grep -q 'belongs to seat camper' "$fixture/plain.out"
+claim "no seat named · names the seat of the subject" grep -q 'belongs to seat keeper' "$fixture/plain.out"
 
 # a seat named with no --into reaches a home: refused, and names the way
 rm -rf "$fixture/fresh"; mkdir -p "$fixture/fresh/$ME"
 ( HOME="$fixture/fresh/$ME"; source "$HERE/.agent/repo=.this/role=any/skills/git.tree.backup.restore.sh"; seams; \
-  GROVE_BACKUP_RESTORE_SEAT=camper restore_main --from grove-1 --of acme/widget --tree widget ) >"$fixture/home.out" 2>&1; rc=$?
+  GROVE_BACKUP_RESTORE_SEAT=keeper restore_main --from grove-1 --of acme/widget --tree widget ) >"$fixture/home.out" 2>&1; rc=$?
 claim "seat named, no --into · refused, exit 2" test "$rc" -eq 2
 snap refuse.seat-no-into "$fixture/home.out"
 claim "seat named, no --into · lays naught" test ! -e "$fixture/fresh/$ME/git"

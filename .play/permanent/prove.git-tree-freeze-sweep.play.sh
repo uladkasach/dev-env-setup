@@ -179,7 +179,7 @@ claim "a plan changes naught" "$(diff <(printf '%s\n' "$grove_was") <(grove_whol
 
 sweep --skip gadget.kept --mode apply; claim "the sweep, applied: three refused" "$?" 2; snap apply
 claim "each idle one is deep" "$(wheres "${goers[@]}")" "deep deep deep deep deep"
-claim "smallest first" "$(grep -oE '[0-9]+ of [0-9]+ · gadget\.[a-z]+ · deep' "$fixture/out" | grep -oE 'gadget\.(ended|up|crashed)' | paste -sd' ')" "gadget.ended gadget.up gadget.crashed"
+claim "smallest first, and one whose freeze was cut by the weight of its files, which wait aside" "$(grep -oE '[0-9]+ of [0-9]+ · gadget\.[a-z]+ · deep' "$fixture/out" | grep -oE 'gadget\.(ended|up|crashed|cut)' | paste -sd' ')" "gadget.ended gadget.up gadget.crashed gadget.cut"
 claim "each other one is as it was" "$(diff <(printf '%s\n' "$others_was") <(others_whole) | head -n 3)" ""
 claim "the repo's own clone is at warm, its dir here" "$([[ -d "$gadget/src" ]] && echo here) $(jq -r '.put_down.by' "$gadget/.git/grove-freeze.json") $(crew_tmux has-session -t '=gadget/foreman' 2>/dev/null || echo ended)" "here set --idle 2d --into deep ended"
 claim "naught of one that went is left" "$(crew_tmux list-sessions -F '#{session_name}' | grep -cE '^gadget_(ended|up|crashed|cut|cold)/') $(gx -C "$gadget" worktree list | grep -cE 'gadget\.(ended|up|crashed|cut|cold) ') $(gx -C "$gadget" branch --list ended up crashed cut cold | wc -l)" "0 0 0"

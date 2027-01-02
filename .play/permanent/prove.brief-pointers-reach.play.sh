@@ -463,6 +463,18 @@ for f in "${FILES[@]}"; do
       key="$f:$lineno:$raw"
       [[ -n "${REPORTED[$key]:-}" ]] && continue
 
+      # a path git ignores is a file each box makes for itself, so no checkout owes it.
+      #   the trigger is the `.gitignore` line itself: delete it, and the pointer must reach again
+      if [[ "$raw" == .agent/* || -n "$roledir" ]]; then
+        perbox="$raw"; [[ "$raw" == .agent/* ]] || perbox="$roledir/$raw"
+        if [[ ! -f "$perbox" ]] && git check-ignore -q -- "$perbox" 2>/dev/null; then
+          REPORTED[$key]=1
+          echo "   │  🌙 $f:$lineno — '$raw' is git-ignored: each box makes its own" >&2
+          vague=$(( vague + 1 ))
+          continue
+        fi
+      fi
+
       # form 1 — absolute from root. unambiguous, so it must exist
       if [[ "$raw" == .agent/* ]]; then
         [[ -f "$raw" ]] && continue

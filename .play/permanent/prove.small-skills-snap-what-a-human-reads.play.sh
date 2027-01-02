@@ -43,7 +43,8 @@ OUT=""
 case_run() {
   local label="$1" want="$2" skill="$3" rc
   shift 3
-  OUT="$(cd "$repo" && env HOME="$home" timeout -k 2 20 bash "$SKILLS/$skill.sh" "$@" </dev/null 2>&1)" && rc=0 || rc=$?
+  # BASH_ENV goes: under rhx it loads the home's aliases into each skill, so one transcript would read two ways
+  OUT="$(cd "$repo" && env -u BASH_ENV HOME="$home" timeout -k 2 20 bash "$SKILLS/$skill.sh" "$@" </dev/null 2>&1)" && rc=0 || rc=$?
   OUT="$(printf '%s\n' "$OUT" | sed -e "s#$repo#<repo>#g" -e "s#$home#<home>#g" -e "s#$HERE#<checkout>#g" \
            -e 's#\b[0-9a-f]\{40\}\b#<sha>#g' -e 's#jq: .*#jq: <jq>#' -e 's#digest: [0-9a-f]\{16\}#digest: <digest>#')"
   transcript+=$'\n'"## $label"$'\n'"rc=$rc"$'\n'"$OUT"$'\n'
@@ -236,14 +237,17 @@ case_run "pnpm.patch · a package of no <name@version> shape refuses" 2 pnpm.pat
 case_run "pnpm.patch · an unknown arg refuses"           2 pnpm.patch.whole.set --bogus
 case_run "pnpm.patch · a bare --package refuses"         2 pnpm.patch.whole.set --package
 
-# the cost read decides off the box's own record; a temp HOME has none, and the tag says laptop
-export GROVE_ENV_SERVER=local@unix
+# the cost read decides off the box's own record and timer. both are faked as absent, and the tag says
+#   laptop: on a grove the real record would print each crew's name into the transcript
+mkdir -p "$home/stub.off"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$home/stub.off/systemctl"; chmod +x "$home/stub.off/systemctl"
+export PATH="$home/stub.off:$PATH" GROVE_BACKUP_AGENT_DIR="$home/no-record" GROVE_ENV_SERVER=local@unix
 case_run "cost.get · --help"                             0 git.tree.backup.cost.get --help
 case_run "cost.get · a laptop declines, names where it runs" 0 git.tree.backup.cost.get
 case_run "cost.get · --last 0 refuses"                   2 git.tree.backup.cost.get --last 0
 case_run "cost.get · --since with no --why refuses"      2 git.tree.backup.cost.get --since 2026-12-02T09:00Z
 case_run "cost.get · an unknown arg refuses"             2 git.tree.backup.cost.get --bogus
-unset GROVE_ENV_SERVER
+unset GROVE_ENV_SERVER GROVE_BACKUP_AGENT_DIR; export PATH="$SAVED_PATH"
 
 # the help of three commands this branch changed: what a human reads, snapped so a header
 # that grows can never cut a line of it unseen

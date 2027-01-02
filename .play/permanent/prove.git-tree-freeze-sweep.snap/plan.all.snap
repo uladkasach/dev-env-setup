@@ -2,11 +2,11 @@
    ├─ on: grove-1 (cloud), as <seat>
    ├─ skipped: gadget.kept
    ├─ would eject: 5 crews, smallest first
-   │  ├─ gadget.cut       freeze unfinished → deep   idle 3d                               files <size>
    │  ├─ gadget.cold      cold → deep                idle 3d   2 uncommitted, 1 unpushed   files <size>
    │  ├─ gadget.ended     warm → deep                idle 9d   2 uncommitted, 1 unpushed   files <size>
    │  ├─ gadget.up        live → deep                idle 5d   2 uncommitted, 1 unpushed   files <size>
-   │  └─ gadget.crashed   warm → deep                idle 4d   2 uncommitted, 1 unpushed   files <size>
+   │  ├─ gadget.crashed   warm → deep                idle 4d   2 uncommitted, 1 unpushed   files <size>
+   │  └─ gadget.cut       freeze unfinished → deep   idle 3d                               files <size>
    ├─ 1 clone would go to warm: a repo's clone stays on its grove
    ├─ would refuse: 3
    │  ├─ gadget.stray  ✋ a stray works in it: pid <pid>, `sleep 3000`, of another crew, gadget.young
