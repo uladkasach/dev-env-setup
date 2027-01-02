@@ -9,5 +9,5 @@
    ├─ left alone: 2 not idle yet · 14 there already
    ├─ would let go: 2 .env, 2 .log, over 2 crews
    ├─ iron back: at least <size> of disk, <size> of ram
-   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed
+   ├─ no plan can foresee: too little room for a pack, a put denied, a pack that reads back unlike, a file that moves as it is packed
    └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply

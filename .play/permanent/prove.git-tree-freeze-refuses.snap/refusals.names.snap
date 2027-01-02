@@ -47,7 +47,7 @@
    ├─ on: grove-1 (cloud), as <seat>
    └─ 💥 MalfunctionError: the backup did not take it: An error occurred (BadDigest): The SHA256 you specified did not match the calculated checksum.
       ├─ it is at cold. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
-      └─ run this again once it answers
+      └─ run this again: it puts the file again
 
 ## the backup goes out of reach at the put
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply
@@ -60,8 +60,11 @@
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ 💥 MalfunctionError: its packed contribution is not the file its record names: <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.feat-l/packed/contribution.tar.gz
-      ├─ it is at cold. to call it back: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.feat-l --mode apply
-      └─ naught was laid or deleted. each pass puts a copy of it in the backup: rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-l --into ~/aside/gadget.feat-l
+      ├─ it is at cold
+      ├─ naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:
+      ├─ mkdir -p ~/aside && mv -T <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.feat-l ~/aside/gadget.feat-l.torn
+      ├─ rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.feat-l
+      └─ rhx git.tree.rethaw --name gadget.feat-l --mode apply
 
 ## its branch moved since it was packed
 🧊 git.tree.freeze set --name gadget.feat-l --into deep --mode apply
@@ -74,7 +77,7 @@
 🧊 git.tree.freeze set --name gadget.feat-l --into cool --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: another crew of this name is frozen on this grove
-      ├─ it is as it was, cool
+      ├─ each is as it was: the one here, cool, and the frozen one, cold
       ├─ here now: on no branch
       ├─ frozen: feat-l, at cold
       └─ see both: cd ~/git/more/dev-env-setup && rhx git.tree.freeze get --name gadget.feat-l

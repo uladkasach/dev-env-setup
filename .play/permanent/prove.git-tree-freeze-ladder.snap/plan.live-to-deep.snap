@@ -5,5 +5,5 @@
    ├─ would take out: node_modules, <size>
    ├─ rides along: branch feat-q with its 1 unpushed commit, 2 uncommitted files, 2 conversations, .temp
    ├─ would let go: .env · .log, 1 file, <size>
-   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed
+   ├─ no plan can foresee: too little room for its pack, a put denied, a pack that reads back unlike, a file that moves as it is packed
    └─ next: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --name gadget.feat-q --into deep --mode apply

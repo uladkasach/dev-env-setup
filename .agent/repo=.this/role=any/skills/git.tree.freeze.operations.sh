@@ -32,10 +32,11 @@ freeze_refuse() { # <rc> [<line ahead of its fix>…]
 }
 
 # .what = the same, for a cause met ahead of the first act on the crew: it says the crew is as it was
+# .why both are named where another tree sits at a frozen crew's path: the tier alone would be that tree's
 freeze_refuse_whole() { # <rc>
-  local tier
-  tier="$(freeze_fact .tier 2>/dev/null)"
-  freeze_refuse "$1" "it is as it was${tier:+, $tier}"
+  local said
+  said="$(freeze_fact 'if .beside != "none" and .put_down == null then "each is as it was: the one here, \(.tier), and the frozen one, \(.beside)" else "it is as it was, \(.tier)" end' 2>/dev/null)"
+  freeze_refuse "$1" "${said:-it is as it was}"
 }
 
 # .what = a line of a step as it goes; a sweep puts the crew's name ahead of it
@@ -156,19 +157,24 @@ freeze_prefix_ask() { grove_backup_prefix_ask "$(grove_backup_state_dir)" "$GROV
 
 # .what = the cause the bucket gave, as a step's own · and the same, where it ends the verb
 freeze_cause_stop() {
-  grove_backup_cause_is_transient && { freeze_stop 1 "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"; return; }
+  grove_backup_cause_is_transient && { freeze_stop 1 "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX" "once it answers, run this again"; return; }
   freeze_stop 2 "$GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"
 }
-# .what = the same, and the verb ends there
-freeze_cause_refuse() { freeze_cause_stop; freeze_refuse $?; }
+# .what = the same, and the verb ends there: the bucket is asked ahead of each act, so no crew was touched
+freeze_cause_refuse() { freeze_cause_stop; freeze_refuse $? "naught was changed: each crew is where it was, whole"; }
 
 # .what = the crew that was found, made the verb's own: its name, its path, and, where it acts, its lock
 freeze_crew_take() { # <verb>
   CREW_NAME="$ARG_NAME"
   # each rule reads a crew by its path, so a path that leads elsewhere is another crew's
   [[ ! -e "$CREW_PATH" || "$(realpath -- "$CREW_PATH")" == "$CREW_PATH" ]] || constraint "$CREW_PATH leads elsewhere: $(realpath -- "$CREW_PATH")" "name it as it is named there"
-  [[ "$ARG_MODE" == apply ]] && crew_lock_or_refuse "$CREW_UNIT" "$1"
-  return 0
+  [[ "$ARG_MODE" == apply ]] || return 0
+  crew_lock_or_refuse "$CREW_UNIT" "$1"
+  # the act it waited for may have moved this very crew, so where it is, and what the bucket has, is read again
+  [[ "$CREW_LOCK_WAITED" -eq 1 ]] || return 0
+  [[ -z "$FREEZE_INDEX" ]] && crew_look "$ARG_NAME" "" && return 0
+  freeze_bucket_open || freeze_cause_refuse
+  crew_find "$ARG_NAME" "$FREEZE_INDEX"
 }
 
 ######################################################################

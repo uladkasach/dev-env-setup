@@ -18,7 +18,10 @@
 #
 # guarantee:
 #   - this tree is read, never written; each fault has a fresh copy of its file, one fault at a time
+#   - the play runs once with no fault, and is refused unless it is green there: so each claim that fails later,
+#     fails by the fault
 #   - a play that crashes, declines, or passes has not caught the fault, and says so
+#   - it prints the claims that failed: read that they are about the guard that was broken
 #
 # exit:
 #   0 = each fault was caught · 1 = one was not · 2 = a constraint
@@ -65,7 +68,14 @@ for part in "${PARTS[@]}"; do
   mkdir -p "$COPY/$(dirname "$part")" && cp -a "$part" "$COPY/$part" || { echo "💥 MalfunctionError: $part could not be copied to $COPY" >&2; exit 1; }
 done
 
+# .what = run the play on the copy, from within it: a play that asks its cwd, or GROVE_SRC, reads the copy too
+run_copy() { (cd "$COPY" && GROVE_SRC="$COPY/src" GIT_CEILING_DIRECTORIES="$(dirname "$COPY")" timeout -k 30 "$WITHIN" bash "$COPY/.play/permanent/$PLAY.play.sh" 2>&1 </dev/null); }
+
 echo "🐚 play.fault.verify --play $PLAY"
+# a play that is red with no fault would read each fault as caught
+said="$(run_copy)"; rc=$?
+[[ "$rc" -eq 0 ]] || { tail -n 6 <<<"$said" | sed -E 's/^ */   │  /'; constraint "the play is not green on the copy with no fault in it: exit $rc" "the copy has ${PARTS[*]}, and is no git checkout. make it green first"; }
+echo "   ├─ no fault · green"
 missed=0
 for i in "${!FILES[@]}"; do
   file="${FILES[$i]}"
@@ -73,7 +83,7 @@ for i in "${!FILES[@]}"; do
   text="${text/"${OLDS[$i]}"/"${NEWS[$i]}"}"
   # written through, never moved over, so the copy keeps its mode
   printf '%s' "${text%.}" >"$COPY/$file"
-  said="$(timeout -k 30 "$WITHIN" bash "$COPY/.play/permanent/$PLAY.play.sh" 2>&1 </dev/null)"; rc=$?
+  said="$(run_copy)"; rc=$?
   cp -a "$file" "$COPY/$file" || exit 1
   # the play's own failed claims: its last word on the run names no claim
   claims="$(grep -E '^ *(✋|💥) ' <<<"$said" | grep -v 'a claim failed')"

@@ -147,7 +147,7 @@ freeze_sweep_plan() {
     freeze_sweep_let_go_say "would let go"
     freeze_sweep_iron_say
     freeze_sweep_room_say
-    [[ "$ARG_INTO" != warm && "$ARG_INTO" != cool ]] && echo "   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed"
+    [[ "$ARG_INTO" != warm && "$ARG_INTO" != cool ]] && echo "   ├─ no plan can foresee: too little room for a pack, a put denied, a pack that reads back unlike, a file that moves as it is packed"
     freeze_sweep_next_say "$rc" 0
   } | verb_sink
   return "$rc"
@@ -302,7 +302,7 @@ freeze_sweep_note() { # <rc> <secs it took>
   [[ "$1" -ne 0 && "$FREEZE_TOUCHED" -eq 1 ]] && how=partway
   jq -cn --arg how "${FREEZE_SWEEP_CLASS:-$how}" --argjson rc "$1" --argjson secs "$2" --arg why "$FREEZE_WHY" --slurpfile line "$tmp/line.json" --slurpfile facts "$tmp/facts.json" --slurpfile record "$tmp/record.json" \
     --argjson let_go "$(printf '%s\n' "${FREEZE_LET_GO[@]}" | freeze_as_list)" --argjson fix "$(printf '%s\n' "${FREEZE_FIX[@]}" "${FREEZE_REST:-}" | freeze_as_list)" '
-    ($facts[0] // $line[0]) | { name: $line[0].name, path, kind, tier, target: $line[0].target, idle: $line[0].idle, own: $line[0].own, ram: ([$line[0].processes[].rss] | add // 0),
+    ($facts[0] // ($line[0] | .tier = "a tier that could not be read")) | { name: $line[0].name, path, kind, tier, target: $line[0].target, idle: $line[0].idle, own: $line[0].own, ram: ([$line[0].processes[].rss] | add // 0),
       how: $how, rc: $rc, secs: $secs, why: (if $rc == 0 then null else $why end), fix: (if $rc == 0 then [] else $fix end),
       let_go: $let_go, counts: ($record[0].counts // null), laid: ($record[0].bytes.laid // $line[0].own) }'
 }

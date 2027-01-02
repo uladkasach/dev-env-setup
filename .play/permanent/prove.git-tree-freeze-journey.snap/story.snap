@@ -32,7 +32,7 @@
    ├─ left alone: 1 not idle yet · 1 there already
    ├─ would let go: 2 .env, 2 .log, over 2 crews
    ├─ iron back: at least <size> of disk, <size> of ram
-   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed
+   ├─ no plan can foresee: too little room for a pack, a put denied, a pack that reads back unlike, a file that moves as it is packed
    └─ ✋ 2 would be refused, the rest go: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --mode apply
 
 ## t2 · exit 2
@@ -78,7 +78,7 @@
 🌅 git.tree.rethaw --name gadget.quotes --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: another tree sits at gadget.quotes's path
-      ├─ it is as it was, cool
+      ├─ each is as it was: the one here, cool, and the frozen one, deep
       ├─ there now: quotes-2, no clone up
       ├─ frozen: quotes, at deep
       ├─ move the one that is there, then call both back
@@ -109,6 +109,7 @@
 you were frozen <when>, and called back <when>. your files, commits, and .temp are as you left them.
 - your process ended, so any watch, loop, timer, or open ask you had is gone. origin may have moved
 - not kept: .env · .log, 1 file, 11 B
+- a login is among those. fetch it again: rhx keyrack unlock --owner ehmpath --env test
 - this asks naught of you: say ok, start no work, and rest until you are asked
 
 ## t10 · exit 0

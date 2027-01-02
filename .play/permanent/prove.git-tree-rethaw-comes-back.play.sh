@@ -197,6 +197,7 @@ t=gadget.r; crew_up "$t"; was="$(crew_digest "$t")"; freeze "$t" deep
 key="$(find "$(bucket_of "$t")" -mindepth 1 -maxdepth 1 -name 'freeze=*')"
 
 STUB_LIST=5 GROVE_BACKUP_AWS_ERR="the endpoint reset the connection"; refuses "at deep, and the backup is out of reach" 1; STUB_LIST=0
+claim "it says that naught was changed, and what to do next" "$(grep -c -e 'naught was changed' -e 'run this again' "$fixture/out")" 2
 cp "$key/crew.json" "$fixture/crew.json"
 jq '.seats[0].session = "--print"' "$fixture/crew.json" >"$key/crew.json"; refuses "a field of its record that no crew could have" 2; cp "$fixture/crew.json" "$key/crew.json"
 STUB_CLASS=DEEP_ARCHIVE; refuses "in the slow archive" 2
@@ -222,6 +223,35 @@ freeze "$t" deep
 gx -C "$gadget" branch r "$(jq -r .head_sha "$fixture/crew.json")" && gx -C "$gadget" worktree add -q "$seat/elsewhere" r; refuses "from deep" 2
 gx -C "$gadget" worktree remove --force "$seat/elsewhere"
 back "$t" --into warm; claim "and back" "$? · $(unlike "$was" "$t")" "0 · "
+
+echo "   its packed file is torn, and the way back it prints is typed, line by line"
+t=gadget.torn; crew_up "$t"; run; freeze "$t" cold; printf 'x' >>"$(frozen_of "$t")/packed/contribution.tar.gz"
+back "$t"; claim "no line sends it back to the same refusal" "$? · $(grep -c 'the same line goes on' "$fixture/out")" "1 · 0"
+mapfile -t lines < <(sed -nE 's/^ +(├|└)─ ((mkdir|rhx) .*)$/\2/p' "$fixture/out")
+typed() {
+  rhx() { local verb="$1"; shift; case "$verb" in git.tree.backup.restore) restore_main "$@" ;; git.tree.rethaw) rethaw_main "$@" ;; *) return 1 ;; esac; }
+  eval "$1"
+}
+rc=""; for line in "${lines[@]}"; do ( typed "$line" ) >"$fixture/out" 2>&1; rc+="$? "; done
+claim "three lines, and the crew is back from its daily copy, the torn pack whole beside it" \
+  "$rc· $(who "$t" | grep -o 'mechanic:....') · $(tail -n 1 "$(tree_of "$t")/src/quote.ts") · $(gx -C "$(tree_of "$t")" log -1 --format=%s) · $(has "$(frozen_of "$t")") · $(has "$seat/aside/$t.torn/packed/contribution.tar.gz")" \
+  "0 0 0 · mechanic:0b7e · // an edit · a commit no one has seen · no · yes"; note "the last of the three lines"
+
+echo "   two acts on one crew: the second waits, and reads again where it is"
+t=gadget.twice; crew_up "$t"; freeze "$t" deep
+eval "lock_as_ever$(declare -f grove_backup_crew_lock_set | sed '1s/^grove_backup_crew_lock_set//')"
+# the first act goes, whole, as the second one waits for the lock
+grove_backup_crew_lock_set() {
+  [[ -n "${FIRST:-}" ]] || { lock_as_ever "$@"; return; }
+  [[ "$3" != 0 ]] || { GROVE_BACKUP_CREW_LOCK_WHO="the first one"; return 1; }
+  local first="$FIRST"; FIRST=""
+  ( eval "$first" ) >"$fixture/first" 2>&1 || cat "$fixture/first" >&2
+  lock_as_ever "$@"
+}
+FIRST="rethaw_main --name $t --mode apply" back "$t"; claim "two rethaws: the second finds it live" "$? · $(tail -n 1 "$fixture/out") · $(who "$t")" "0 ·    └─ it is at live already: naught to do · $all_up"
+FIRST="freeze_main set --name $t --into deep --mode apply" freeze "$t" deep; claim "two freezes to deep: the second finds it there" "$(grep -c 'it is at deep already: naught to do' "$fixture/out") · $(find "$(bucket_of "$t")" -mindepth 1 -maxdepth 1 -name 'freeze=*' | wc -l)" "1 · 2"
+back "$t" --into warm; ( FIRST="freeze_main set --name $t --into deep --mode apply"; freeze_main set --name "$t" --into warm --mode apply ) >"$fixture/out" 2>&1
+claim "a freeze to warm that waited on one to deep: refused, and it says the crew is at deep" "$? · $(grep -c 'is at deep already, below warm' "$fixture/out")" "2 · 1"
 
 echo "   a commit that no one has any more"
 t=gadget.lost

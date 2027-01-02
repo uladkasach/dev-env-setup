@@ -61,6 +61,8 @@ idle_up() { # <tree> <days idle> <mb of files> [<status>]
 }
 # the longest idle is the largest, so smallest first would name another order
 idle_up first 9 6; idle_up turn 7 6 busy; idle_up second 5 3; idle_up third 3 2; idle_up fourth 3 9
+# an hour longer than the third: two of one age go by name, unless a second passes between the two
+crew_sat gadget.fourth $(( 3 * day + 3600 ))
 all=(first turn second third fourth)
 
 LACKS_KB=$(( 8 * 1024 ))

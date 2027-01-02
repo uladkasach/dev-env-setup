@@ -2,7 +2,9 @@
 🌅 git.tree.rethaw --name gadget.r --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ 💥 MalfunctionError: the bucket could not be listed
-      └─ the endpoint reset the connection
+      ├─ naught was changed: each crew is where it was, whole
+      ├─ the endpoint reset the connection
+      └─ once it answers, run this again
 
 ## a field of its record that no crew could have
 🌅 git.tree.rethaw --name gadget.r --mode apply
@@ -66,7 +68,7 @@
 🌅 git.tree.rethaw --name gadget.r --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: another tree sits at gadget.r's path
-      ├─ it is as it was, warm
+      ├─ each is as it was: the one here, warm, and the frozen one, deep
       ├─ there now: r-2, no clone up
       ├─ frozen: r, at deep
       ├─ move the one that is there, then call both back
@@ -87,8 +89,11 @@
    ├─ on: grove-1 (cloud), as <seat>
    ├─ from: cold, frozen <a while> ago
    └─ 💥 MalfunctionError: its packed contribution is not the file its record names: <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.r/packed/contribution.tar.gz
-      ├─ naught was laid or deleted. each pass puts a copy of it in the backup: rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.r --into ~/aside/gadget.r
-      └─ it is at cold. the same line goes on from there: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+      ├─ it is at cold
+      ├─ naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:
+      ├─ mkdir -p ~/aside && mv -T <fixture>/dead/<seat>/.local/share/grove-freeze/acme/gadget/gadget.r ~/aside/gadget.r.torn
+      ├─ rhx git.tree.backup.restore --from grove-1 --of acme/gadget --tree gadget.r
+      └─ rhx git.tree.rethaw --name gadget.r --mode apply
 
 ## from cold
 🌅 git.tree.rethaw --name gadget.r --mode apply
@@ -103,6 +108,15 @@
    └─ ✋ ConstraintError: its branch r is checked out in another tree: <fixture>/dead/<seat>/elsewhere
       ├─ it is as it was, deep
       └─ check out another branch there, then: cd ~/git/more/dev-env-setup && rhx git.tree.rethaw --name gadget.r --mode apply
+
+## the last of the three lines
+🌅 git.tree.rethaw --name gadget.torn --mode apply
+   ├─ on: grove-1 (cloud), as <seat>
+   ├─ from: cool
+   ├─ installed: its packages
+   ├─ mechanic: up, in the conversation it left · duct:///gadget.torn/mechanic
+   ├─ reviewer: up, in the conversation it left · duct:///gadget.torn/reviewer
+   └─ live
 
 ## neither the clone beside it nor origin has a commit of it
 🌅 git.tree.rethaw --name gadget.lost --mode apply
@@ -120,6 +134,6 @@
 🌅 git.tree.rethaw --name gadget.none --mode apply
    ├─ on: grove-1 (cloud), as <seat>
    └─ ✋ ConstraintError: no crew is named 'gadget.none' on this grove
-      └─ the closest: gadget.lost · gadget.r · gadget
+      └─ the closest: gadget.lost · gadget.r · gadget.torn
 
 

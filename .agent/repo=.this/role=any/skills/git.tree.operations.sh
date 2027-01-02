@@ -178,13 +178,15 @@ crew_names_close() { # <name> <each name here…>
 ######################################################################
 # .what = take a crew's lock for a verb: at once where it is free, else say who has it and wait
 # usage: crew_lock_await <unit> <verb> <lead of the ⏳ line>
-# rc: as grove_backup_crew_lock_set
+# rc: as grove_backup_crew_lock_set · CREW_LOCK_WAITED=1 where it waited: what was read before is old by then
 ######################################################################
 crew_lock_await() {
   local rc
+  CREW_LOCK_WAITED=0
   grove_backup_crew_lock_set "$1" "$2" 0
   rc=$?
   [[ "$rc" -eq 1 ]] || return "$rc"
+  CREW_LOCK_WAITED=1
   echo "$3⏳ under another act: $GROVE_BACKUP_CREW_LOCK_WHO. waits up to $(( GROVE_BACKUP_CREW_LOCK_WAIT_SECS / 60 ))m"
   grove_backup_crew_lock_set "$1" "$2" "$GROVE_BACKUP_CREW_LOCK_WAIT_SECS"
 }

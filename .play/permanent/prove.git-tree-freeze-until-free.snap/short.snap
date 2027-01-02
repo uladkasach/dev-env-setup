@@ -13,5 +13,5 @@
    ├─ would let go: 2 .env, 2 .log, over 2 crews
    ├─ iron back: at least <size> of disk, <size> of ram
    ├─ 🌙 short of 1gb free: these give back <size> of the <size> it asks for
-   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed
+   ├─ no plan can foresee: too little room for a pack, a put denied, a pack that reads back unlike, a file that moves as it is packed
    └─ ✋ 1 would be refused, the rest go: cd ~/git/more/dev-env-setup && rhx git.tree.freeze set --idle 2d --into deep --until-free 1gb --mode apply

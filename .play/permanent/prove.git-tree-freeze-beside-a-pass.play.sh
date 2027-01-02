@@ -272,7 +272,7 @@ tail -n 3 "$fixture/out" >"$fixture/tail"; snap restore.all.frozen "$fixture/tai
 fresh_restore --of acme/gadget --tree "$q"; claim "--tree: refused, with its call back" "$? · $(test -e "$(fresh_tree "$q")" && echo laid || echo not)" "2 · not"; snap restore.tree.frozen "$fixture/out"
 fresh_restore --of acme/gadget --tree "$q" --into "$fresh/aside"; claim "--into: its daily copy, aside" "$? · $(cat "$fresh/aside/notes.md")" "0 · notes"
 fresh_restore --of acme/gadget --tree "$q" --day "$freeze_at"; claim "--day <freeze>, with no --into" "$?" 2; snap_restore restore.freeze.no-into
-fresh_restore --of acme/gadget --tree "$q" --day 2020-01-01T000000Z --into "$fresh/none"; claim "--day <no freeze of it>" "$?" 2; snap restore.freeze.none "$fixture/out"
+fresh_restore --of acme/gadget --tree "$q" --day 2020-01-01T000000Z --into "$fresh/none"; claim "--day <no freeze of it>: it names the one it has" "$? · $(grep -c "it has: $freeze_at\$" "$fixture/out")" "2 · 1"; snap_restore restore.freeze.none
 fresh_restore --of acme/gadget --tree "$q" --day "$freeze_at" --into "$fresh/frozen"
 claim "--day <freeze> --into: the frozen copy, with its scratch and its conversation" "$? · $(cat "$fresh/frozen/.temp/plan.md") · $(cat "$fresh/frozen/$ACTOR_AMBIENT/projects/p/"*.jsonl | grep -c hello)" "0 · scratch · 1"
 snap_restore restore.freeze.into

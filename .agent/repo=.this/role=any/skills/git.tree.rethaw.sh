@@ -210,10 +210,21 @@ rethaw_tell_write() {
   [[ -n "$down" ]] || printf 'your process had ended, and you were called back %s. your files, commits, and .temp are as you left them.\n' "$RETHAW_TELL_MARK"
   printf '%s\n' '- your process ended, so any watch, loop, timer, or open ask you had is gone. origin may have moved'
   [[ -z "$let_go" ]] || printf -- '- not kept: %s\n' "$let_go"
+  rethaw_login_is_let_go && printf '%s\n' '- a login is among those. fetch it again: rhx keyrack unlock --owner ehmpath --env test'
   [[ -z "${CREW_INSTALL_WHY:-}" ]] || printf -- '- the install failed, and went on with no scripts: %s\n' "$CREW_INSTALL_WHY"
   [[ "${#CREW_INSTALL_CHANGED[@]}" -eq 0 ]] || printf -- '- the install changed: %s\n' "$(rethaw_changed_said)"
   # a clone that reads "you are called back" takes it for an order, and goes on with work no one asked for since
   printf '%s\n' '- this asks naught of you: say ok, start no work, and rest until you are asked'
+}
+
+# .what = did the freeze let go of a login the crew works with? rc 0 = yes
+# .why claude's own is passed over: the grove signs it in, and no keyrack has it
+rethaw_login_is_let_go() {
+  local line
+  while IFS= read -r line; do
+    [[ "${line##*/}" != .credentials.json ]] && grove_backup_frozen_is_fetched_again "$line" && return 0
+  done < <(rethaw_fact '(.of.let_go // [])[]')
+  return 1
 }
 
 ######################################################################
@@ -337,7 +348,9 @@ rethaw_stopped() { # <rc> <the same line>
   local why="$FREEZE_WHY" tier
   local -a fix=("${FREEZE_FIX[@]}")
   freeze_facts_set && tier="$(freeze_fact .tier)" && freeze_tombstone_of_facts || tier="${tier:-a tier that could not be read}"
-  freeze_stop "$1" "$why" "${fix[@]}" "it is at $tier. the same line goes on from there: $2"
+  # a torn pack is as torn at the next try, so its fix alone leads back
+  [[ "${GROVE_BACKUP_FROZEN_TORN:-0}" -eq 1 ]] && fix=("it is at $tier" "${fix[@]}") || fix+=("it is at $tier. the same line goes on from there: $2")
+  freeze_stop "$1" "$why" "${fix[@]}"
   freeze_refuse "$1"
 }
 

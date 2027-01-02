@@ -283,7 +283,7 @@ freeze_ready() {
 freeze_go() {
   local into="$1" by="$2" tmp="$GROVE_BACKUP_RUN_TMP" step rc tier why
   local -a fix=()
-  FREEZE_TOUCHED=0 FREEZE_REST=""
+  FREEZE_TOUCHED=0 FREEZE_REST="" GROVE_BACKUP_FROZEN_TORN=0
   tier="$(freeze_fact .tier)"
   if [[ -z "$FREEZE_STEPS" ]]; then
     [[ "$into" != deep ]] || freeze_deep_again
@@ -301,7 +301,9 @@ freeze_go() {
     if [[ "$rc" -ne 0 ]]; then
       why="$FREEZE_WHY" fix=("${FREEZE_FIX[@]}")
       freeze_facts_set && tier="$(freeze_fact .tier)" || tier="a tier that could not be read"
-      FREEZE_REST="it is at $tier. to call it back: $GIT_TREE_AT rhx git.tree.rethaw --name $CREW_NAME --mode apply"
+      FREEZE_REST="it is at $tier"
+      # a call back reads the same torn pack, so its fix alone leads back
+      [[ "${GROVE_BACKUP_FROZEN_TORN:-0}" -eq 1 ]] || FREEZE_REST+=". to call it back: $GIT_TREE_AT rhx git.tree.rethaw --name $CREW_NAME --mode apply"
       freeze_stop "$rc" "$why" "${fix[@]}"
       return
     fi
@@ -326,7 +328,7 @@ freeze_render_plan() { # <into>
   [[ "$steps" == *cool* && "$(freeze_fact .modules)" == true ]] && echo "   ├─ would take out: node_modules, $(grove_backup_bytes_human "$(jq -r .bytes.modules "$GROVE_BACKUP_RUN_TMP/record.json")")"
   [[ -s "$GROVE_BACKUP_RUN_TMP/record.json" ]] && echo "   ├─ rides along: $(freeze_carried_said "$GROVE_BACKUP_RUN_TMP/record.json")"
   [[ "${#FREEZE_LET_GO[@]}" -gt 0 ]] && echo "   ├─ would let go: $(freeze_let_go_said)"
-  [[ "$steps" == *cold* ]] && echo "   ├─ no plan can foresee: a put denied, a pack that reads back unlike, a file that moves as it is packed"
+  [[ "$steps" == *cold* ]] && echo "   ├─ no plan can foresee: too little room for its pack, a put denied, a pack that reads back unlike, a file that moves as it is packed"
   echo "   └─ next: $again"
 }
 

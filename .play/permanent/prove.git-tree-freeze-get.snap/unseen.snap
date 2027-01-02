@@ -11,7 +11,9 @@
 🧊 git.tree.freeze get --name gadget.deep
    ├─ on: grove-1 (cloud), as <seat>
    └─ 💥 MalfunctionError: the bucket could not be listed
-      └─ the endpoint reset the connection
+      ├─ naught was changed: each crew is where it was, whole
+      ├─ the endpoint reset the connection
+      └─ once it answers, run this again
 
 🧊 git.tree.freeze get
    ├─ on: grove-1 (cloud), as <seat>

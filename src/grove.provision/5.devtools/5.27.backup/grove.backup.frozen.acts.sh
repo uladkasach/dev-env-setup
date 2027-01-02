@@ -47,10 +47,16 @@ grove_backup_frozen_half_fits() { # <dir of both files> <half> <record>
 }
 
 # .what = a packed file that is not the one its record names: no freeze puts it, and no rethaw lays it
+# .why the way back is its daily copy, in three lines: the torn one is set aside whole, for no pass has its `.temp`
+GROVE_BACKUP_FROZEN_TORN=0
 grove_backup_frozen_half_stop() { # <dir of both files> <half> <unit> <grove>
   local org repo tree
   org="$(grove_backup_unit_field "$3" org)" repo="$(grove_backup_unit_field "$3" repo)" tree="$(grove_backup_unit_field "$3" tree)"
-  grove_backup_frozen_stop 1 "its packed $2 is not the file its record names: $1/$2.tar.gz" "naught was laid or deleted. each pass puts a copy of it in the backup: rhx git.tree.backup.restore --from $4 --of $org/$repo --tree $tree --into ~/aside/$tree"
+  GROVE_BACKUP_FROZEN_TORN=1
+  grove_backup_frozen_stop 1 "its packed $2 is not the file its record names: $1/$2.tar.gz" "naught was laid or deleted. its last daily copy is in the backup, less its .temp. to go on from that one:" \
+    "mkdir -p ~/aside && mv -T $(grove_backup_frozen_dir_of "$3") ~/aside/$tree.torn" \
+    "rhx git.tree.backup.restore --from $4 --of $org/$repo --tree $tree" \
+    "rhx git.tree.rethaw --name $tree --mode apply"
 }
 
 # .what = a path as a line prints it: each odd byte as `?`, cut at 200
@@ -708,6 +714,8 @@ grove_backup_frozen_marks_del() { # <unit>
 GROVE_BACKUP_FROZEN_SHARED=0
 grove_backup_frozen_s3_stop() { # <rc>
   GROVE_BACKUP_FROZEN_SHARED=1
+  # s3 did answer here: what reached it is not what was sent
+  [[ "$GROVE_BACKUP_AWS_ERR" != *BadDigest* ]] || { grove_backup_frozen_stop 1 "the backup did not take it: $GROVE_BACKUP_AWS_ERR" "run this again: it puts the file again"; return; }
   [[ "$1" -eq 3 || "$1" -eq 4 ]] || { grove_backup_frozen_stop 1 "the backup did not take it: $GROVE_BACKUP_AWS_ERR" "run this again once it answers"; return; }
   grove_backup_cause_denied
   grove_backup_frozen_stop 2 "the backup refused it: $GROVE_BACKUP_CAUSE" "$GROVE_BACKUP_FIX"

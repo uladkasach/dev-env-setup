@@ -201,6 +201,15 @@ restore_frozen_key_of() {
   awk -F'\t' -v k="$key" '$1 == k { print k; exit }' "$LAY_WORK/keys"
 }
 
+# .what = the times --day takes for one crew: each of its freezes whose record is up, the newest first
+restore_freezes_said() { # <subject>
+  local said
+  said="$(awk -F'\t' -v lead="$(grove_backup_frozen_key "$LAY_FROM" "${1%/actors}" "" "")" '
+    BEGIN { sub(/\/*$/, "", lead) } index($1, lead) == 1 && $1 ~ /\/crew\.json$/ { k = substr($1, length(lead) + 1); sub(/\/crew\.json$/, "", k); print k }' "$LAY_WORK/keys" \
+    | sort -r | tr -dc '0-9TZ\n-' | paste -sd' ' | sed 's/ / · /g')"
+  printf '%s' "${said:-none, for it was never put into the backup by a freeze}"
+}
+
 # .what = does the bucket have a chain of <subject> begun by the day asked for, and past <day>, the day of
 #   its newest whole file? rc 0 = yes
 # usage: restore_has_chain <subject> [<day of its whole file>]
@@ -516,7 +525,7 @@ restore_main() {
     # a tree whose contribution never landed is named by its tree, and its conversation is what there is
     awk -F'\t' -v u="$unit/actors" '$1 == u { f = 1; exit } END { exit !f }' "$LAY_WORK/latest" && unit="$unit/actors"
     grove_backup_freeze_is_valid "$DAY" && [[ -z "$(restore_key_of "$unit")" ]] \
-      && constraint "no freeze of this crew has that time: $DAY" "see each frozen crew and its freeze: rhx git.tree.freeze get"
+      && constraint "no freeze of this crew has that time: $DAY" "it has: $(restore_freezes_said "$unit")"
     grove_backup_freeze_is_valid "$DAY" || restore_unit_assert_held "$unit"
     targets=("$unit")
   fi

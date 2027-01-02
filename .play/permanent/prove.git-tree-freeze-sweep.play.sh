@@ -220,7 +220,7 @@ for t in stray turn typed busy young unread kept; do rm -f "$(tree_of "gadget.$t
 crew_sat gadget.stray $((3 * day)); crew_sat gadget.turn $((3 * day)); fat turn 300000
 grove_was="$(grove_whole)"
 STUB_LIST=5 GROVE_BACKUP_AWS_ERR="the endpoint reset the connection"; sweep --mode apply; rc=$?; STUB_LIST=0
-claim "the backup is out of reach before it starts: no crew is touched" "$rc · $(diff <(printf '%s\n' "$grove_was") <(grove_whole) | head -n 3)" "1 · "; snap fault.before
+claim "the backup is out of reach before it starts: no crew is touched" "$rc · $(diff <(printf '%s\n' "$grove_was") <(grove_whole) | head -n 3) · $(grep -c -e 'naught was changed' -e 'run this again' "$fixture/out")" "1 ·  · 2"; snap fault.before
 eval "orig_$(declare -f crew_tmux)"
 crew_tmux() { echo 'lost server' >&2; return 1; }; sweep --mode apply; rc=$?; eval "$(declare -f orig_crew_tmux | sed '1s/orig_//')"
 claim "[freeze.i003] tmux does not answer, so no one can say who is at work: no crew is touched" "$rc · $(grep -c 'tmux did not answer' "$fixture/out") · $(diff <(printf '%s\n' "$grove_was") <(grove_whole) | head -n 3)" "1 · 1 · "
@@ -251,6 +251,12 @@ eval "orig_$(declare -f freeze_facts_set)"
 freeze_facts_set() { : >"$GROVE_BACKUP_RUN_TMP/facts.json"; freeze_stop 1 "a read of it failed"; }
 sweep --skip gadget.unread --mode apply; rc=$?; eval "$(declare -f orig_freeze_facts_set | sed '1s/orig_//')"
 claim "its facts cannot be read at its turn: it is in the report all the same, and it ends 1" "$rc · $(wheres young) · $(grep -c 'gadget.young · 💥 a read of it failed' "$fixture/out")" "1 · live · 1"
+said="$(
+  GROVE_BACKUP_RUN_TMP="$fixture/note"; mkdir -p "$GROVE_BACKUP_RUN_TMP"; cd "$GROVE_BACKUP_RUN_TMP" || exit 1
+  : >facts.json; : >record.json; jq -nc '{ name: "gadget.x", path: "/x", kind: "worktree", tier: "live", target: "deep", idle: 9, own: 1, processes: [] }' >line.json
+  FREEZE_TOUCHED=1 FREEZE_SWEEP_CLASS="" FREEZE_WHY="its packages would not go" FREEZE_FIX=() FREEZE_LET_GO=(); freeze_sweep_note 1 0 | jq -r '"\(.name) \(.how) at \(.tier)"'
+)"
+claim "one that stopped partway, and cannot be read since: no tier is claimed of it" "$said" "gadget.x partway at a tier that could not be read"
 # another act has its lock until a word ends it, so a slow box changes no claim
 lock_till() { # <command that says the other act is over>
   rm -f "$fixture/locked"
